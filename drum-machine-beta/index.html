@@ -3831,7 +3831,7 @@ function kPart(p,C,o){const R=KS.R,S=KST[C.sty]||KST.pop,n=steps(),dt=60/bpm/sub
  const push=e=>{e.P=p;e.x=1;e.lag=e.lag==null?kLag(S,R):e.lag;ev.push(e);return e},cellBar=arr=>{const c=arr[KS.cell[p].i%arr.length];const F=clvFlip()?1:0;return beats===8?c[F].concat(c[1-F].map(h=>({b:h.b+4,k:h.k,f:h.f}))):beats===2?c[(Math.floor(barN/2)+F)%2].filter(h=>Math.floor(h.b/2)===barN%2).map(h=>({b:h.b-2*(barN%2),k:h.k,f:h.f})):c[(barN+F)%2]};
  if(!KS.cell[p]||pb===0||KS.cell[p].sty!==C.sty+role+C.snd)KS.cell[p]={sty:C.sty+role+C.snd,i:Math.floor(R()*12),alt:R()<0.6,cl:Math.floor(R()*12),fx:Math.floor(R()*100)};if(pb===4&&KS.cell[p].alt&&!KS.cell[p].d){KS.cell[p].i++;KS.cell[p].d=1}
  // --- pad / hold: a thin chord per change, common notes carried over without a new attack; an organ's "fill" is its Leslie and its swell ---
- if(role==='pad'){const pn=o.other&&o.other.on&&o.other.role!=='pad';for(const [a,b,ch] of o.segs){if(!ch)continue;if(!halfAt&&barN%bpc!==0)continue;const V=voice(ch,isO||KPADS.test(C.snd)||pn?'pad':'pop',{pn,noL:1,nt:o.top}),ms=V.rh,old=KS.pad[p]||[],d=halfAt?b-a:n*bpc;
+ if(role==='pad'){const pn=o.other&&o.other.on&&o.other.role!=='pad';for(const [a,b,ch] of o.segs){if(!ch)continue;if(!halfAt&&cBar()%bpc!==0)continue;const V=voice(ch,KHP>=6?'jazz3':KHP>=4?'ballad':KHP===3?'pop7':KHP>=1?'pop':isO||KPADS.test(C.snd)||pn?'pad':'pop',{pn,noL:1,nt:o.top}),ms=V.rh,old=KS.pad[p]||[],d=halfAt?b-a:n*cSpan(bpc);
    const keep=isO?ms.filter(m=>old.includes(m)):[],neu=ms.filter(m=>!keep.includes(m)),v=0.52+(pb===7?0.1:0)+(pb===0&&a===0?0.04:0);
    if(neu.length)push({s:a,d,ms:neu,v,k:'p',tail:isO?0.012:0.3,lag:kLag(S,R)+(isO?0:0.004)});if(keep.length)push({s:a,d,ms:keep,v,k:'p',leg:1,tail:0.012,lag:0});KS.pad[p]=ms}
   if(isO)kLesPlan(p,ev,n,pb,C);return ev}
@@ -3854,7 +3854,7 @@ function kPart(p,C,o){const R=KS.R,S=KST[C.sty]||KST.pop,n=steps(),dt=60/bpm/sub
  if(land&&role!=='fills'&&!H.some(h=>h.s===0)&&!/reggae|r_skank|os5|os1|os3/.test(key))H.push({s:0,k:'s',f:'a'});
  H.sort((a,b)=>a.s-b.s);
  // --- lock with the kick and the bass (K = kick steps, S2 = backbeats, B = bass notes, bp = the bass pushes the next chord) ---
- const K=o.K,B=o.B,S2=o.S,nxCh=o.segs[o.segs.length-1][3],chg=nxCh&&nxCh!==o.segs[o.segs.length-1][2]&&barN%bpc===bpc-1||halfAt;
+ const K=o.K,B=o.B,S2=o.S,nxCh=o.segs[o.segs.length-1][3],chg=nxCh&&nxCh!==o.segs[o.segs.length-1][2]&&(cBar()%bpc===bpc-1||cLast())||halfAt;
  if(role!=='fills'){let clash=0;const occ=new Set(H.map(h=>h.s));
   for(const h of H){const onK=K.has(h.s),onB=B.has(h.s),onS=S2.has(h.s);h.cls=onK&&onB?'U':onS?'S':onK?'C':onB?(B.size<=n/4?'C':'B'):'G';
    if(/p/.test(h.f)){if(!chg){h.f=h.f.replace('p','')}else if(S.gap&&!onK&&!onB){h.f=h.f.replace('p','')}continue}
@@ -3875,7 +3875,7 @@ function kPart(p,C,o){const R=KS.R,S=KST[C.sty]||KST.pop,n=steps(),dt=60/bpm/sub
   v*=0.97+R()*0.06;let d,tail=0,x=1;
   if(h.k==='c')d=Math.max(0.5,Math.min(sub*0.3,(isO?0.11:0.075)/dt));
   else if(h.k==='s'){const gb=S.gate[slot]*(h.soft?0.8:1);d=Math.max(0.5,Math.round(gb*sub*2)/2);if(d*dt<0.06)d=Math.ceil(0.06/dt*2)/2;d=Math.min(d,Math.max(0.5,nxS-h.s))}
-  else{d=Math.max(1,nxS-h.s);if(S.hb&&!isO)d=Math.min(d,Math.max(1,Math.round(S.hb*sub)));if(S.ped&&!isO){d=g[1]-h.s;tail=!halfAt&&bpc>1&&barN%bpc!==bpc-1&&g[1]===n?60/bpm:0.05}else if(nx&&nxS-h.s>=1)tail=-Math.min(0.03,d*dt*0.2);else tail=isO?0:0.02}
+  else{d=Math.max(1,nxS-h.s);if(S.hb&&!isO)d=Math.min(d,Math.max(1,Math.round(S.hb*sub)));if(S.ped&&!isO){d=g[1]-h.s;tail=!halfAt&&bpc>1&&!(cBar()%bpc===bpc-1||cLast())&&g[1]===n?60/bpm:0.05}else if(nx&&nxS-h.s>=1)tail=-Math.min(0.03,d*dt*0.2);else tail=isO?0:0.02}
   if(pushN){d=n-h.s+(S.gap?0:sub);tail=0.04;KS.tied[p]=1}
   const nL=/l/.test(h.f)?ms.length:ms.length>V.rh.length?V.lh.length:0,vs=ms.map((m,k)=>(k<nL?0.86:k===ms.length-1?1.08:0.9)*(0.97+R()*0.06)),off=ms.map(()=>(R()-.5)*0.0016),e={s:h.s,d,ms,v:Math.min(0.98,v),vs,off,tail,k:h.k,cls:h.cls,gc:gk?1:0,hand:/l/.test(h.f)?'l':/r/.test(h.f)?'r':''};
   // ornaments, on a budget: a rake (the one rolled chord), a crushed grace note or a slide into the top, a tremolo on a long held chord
@@ -4083,7 +4083,7 @@ function kPart2(p,C,o){const R=KS.R,S=KST[C.sty]||KST.pop,n=steps(),dt=60/bpm/su
  if(tiedIn)H=H.filter(h=>h.s!==0||/l/.test(h.f));
  if(land&&role!=='fills'&&!H.some(h=>h.s===0)&&!/reggae|r_skank|os5|os1|os3/.test(key))H.push({s:0,k:'s',f:'a'});
  H.sort((a,b)=>a.s-b.s);
- const K=o.K,B=o.B,S2=o.S,chg=nxCh&&nxCh!==lastCh&&barN%bpc===bpc-1||halfAt,skank=/reggae|r_skank|os5|r_off/.test(key)||C.sty==='reggae';
+ const K=o.K,B=o.B,S2=o.S,chg=nxCh&&nxCh!==lastCh&&(cBar()%bpc===bpc-1||cLast())||halfAt,skank=/reggae|r_skank|os5|r_off/.test(key)||C.sty==='reggae';
  if(role!=='fills'){let clash=0;const occ=new Set(H.map(h=>h.s));
   for(const h of H){const onK=K.has(h.s),onB=B.has(h.s),onS=S2.has(h.s);h.cls=onK&&onB?'U':onS?'S':onK?'C':onB?(B.size<=n/4?'C':'B'):'G';
    if(/p/.test(h.f)){if(!chg){h.f=h.f.replace('p','')}else if(S.gap&&!onK&&!onB){h.f=h.f.replace('p','')}continue}
@@ -4142,7 +4142,7 @@ function kPart2(p,C,o){const R=KS.R,S=KST[C.sty]||KST.pop,n=steps(),dt=60/bpm/su
   else if(h.k==='s'){const gb=S.gate[slot]*(h.soft?0.8:1);d=Math.max(0.5,Math.round(gb*sub*2)/2);if(d*dt<0.06)d=Math.ceil(0.06/dt*2)/2;d=Math.min(d,Math.max(0.5,nxS-h.s));if(isO&&/funk|jbfunk|jam|afro|disco|horns|orgfunk/.test(C.sty))d=Math.min(d,Math.max(0.5,Math.round(0.11/dt*2)/2))}
   else{d=Math.max(1,nxS-h.s);if(bbRel&&!S.ped){let bb=null;for(let s=h.s+1;s<=h.s+d;s++)if(S2.has(s)){bb=s;break}if(bb!=null&&bb-h.s>=Math.max(1,sub/2))d=bb-h.s}
    if(S.hb&&!isO&&kb>=25)d=Math.min(d,Math.max(1,Math.round(S.hb*sub)));
-   if(S.ped&&!isO&&/ballad|jballad|sustain/.test(C.sty)){d=g[1]-h.s;tail=!halfAt&&bpc>1&&barN%bpc!==bpc-1&&g[1]===n?60/bpm:0.05}}
+   if(S.ped&&!isO&&/ballad|jballad|sustain/.test(C.sty)){d=g[1]-h.s;tail=!halfAt&&bpc>1&&!(cBar()%bpc===bpc-1||cLast())&&g[1]===n?60/bpm:0.05}}
   if(h.dmax!=null)d=Math.max(0.5,Math.min(d,h.dmax));
   dLo=h.k==='h'?Math.max(d,Math.min(nxLo-h.s,S.hb&&!isO&&kb>=25?Math.max(1,Math.round(S.hb*sub)):99)):/jazz|soul|bossa|ballad|gospel|quartal|blues|pop/.test(vf)&&h.k==='s'?Math.max(d,Math.min(nxLo-h.s,sub)):d;
   if(h.pushN){d=dLo=n-h.s+(S.gap?0:sub);tail=0.04;KS.tied[p]=1}
@@ -4512,6 +4512,10 @@ function songBar(){if(barN===0||!SGhome||!P[SGhome])SGhome=SG.m&&P[SG.m]?SG.m:cu
  return SGlast}
 function songOn(){return !!(SG&&SGc&&(playing||simming||xBusy))}
 function bpcV(){return songOn()?SGc.sp:+$('bpc').value}
+// the bar inside the section, and whether it is the last bar before another section (2026-11-29.4): held chords and pedals end with the section's chord, not with the bar count of the whole song
+function cBar(){return songOn()?SGb:barN}
+function cLast(){return songOn()&&SGlast}
+function cSpan(bpc){return songOn()?Math.max(1,Math.min(bpc,SGc.b-SGb)):bpc}
 function secParse(sec){SGp=sec;try{return hRe(parseProg())}finally{SGp=null}}
 function songProg(){SGnxF=SGlast&&SGnx!==SGc?secParse(SGnx)[0]:null;return secParse(SGc)}
 function songStop(){SGc=null;if(simming||xBusy)return;const s=songGet();if(s&&SGhome&&P[SGhome]&&curName!==SGhome){preset(SGhome);$('pre').value=SGhome;try{uiRefresh();draw()}catch(e){}}}
@@ -4584,8 +4588,8 @@ function barStart(){try{mstTr()}catch(e){}isCount=cin>0;if(isCount)return;if(pen
   trInfo=bpm>=goal?'Goal '+goal+' BPM reached':'Now '+bpm+' → goal '+goal+' · next +'+Math.min(inc,goal-bpm)+' in '+left+' bar'+(left===1?'':'s')}
  const mu0=muted,dm=$('do').value;muted=dm==='1of4'?barN%4==3:dm==='2of8'?barN%8>=6:dm==='rand'?(barN>=2&&!muted&&h32(runSeed,barN,773)<0.25):false;
  crashNow=prevFill&&$('fc').checked&&!muted;if(muted&&!mu0&&ctx)try{nkChoke(Math.max(ctx.currentTime,next))}catch(e){}
- const fe=feV();fillBar=!muted&&((fe>0&&(barN+1)%fe==0)||barN===forceBar||secEnd);
- fillCap=fillBar&&!secEnd&&barN!==forceBar&&(barN+1)%8!==0?Math.max(1,Math.ceil(fillMax()/2)):0;
+ const fe=feV();fillBar=!muted&&((fe>0&&((SG?SGb:barN)+1)%fe==0)||barN===forceBar||secEnd);
+ fillCap=fillBar&&!secEnd&&barN!==forceBar&&((SG?SGb:barN)+1)%8!==0?Math.max(1,Math.ceil(fillMax()/2)):0;
  if(fillBar){curFill=genFill(fillBeats()*sub);if(curFill.none)fillBar=false}prevFill=fillBar;barGrid();drumPost();planRolls();
  if($('bon').checked)bassAuto();
  // Key changes (2026-11-24.2, Derek): the parent key moves around the circle of 5ths, 4ths or chromatically; numerals stay, so the progression follows.
@@ -5281,7 +5285,7 @@ prInit();prDraw();
   if(sp.get('xp')){setSel($('xlen'),sp.get('xp'));history.replaceState(null,'',location.pathname);$('xst').textContent='Your settings from Notion are loaded. Tap Export to build and save your MP3.';setTimeout(()=>{if(window.mmShowTab)mmShowTab('Export');$('xbtn').scrollIntoView({block:'center'});$('xbtn').focus()},300)}}})();
 ['xby','xtimes','xci','bon','kon','arr','ab','cb','av','ac','prog','cprog','bpc','fe','bmode','kmode','rbars','pre','ts'].forEach(id=>{const e=$(id);if(e)e.addEventListener('change',()=>setTimeout(xInfo,0))});xInfo();
 
-</script><script>(function(){const C=['#e8412c','#f28c28','#f6c33b','#efe6d2'];document.querySelectorAll('.sec>h4').forEach((h,i)=>h.style.setProperty('--band',C[i%4]))})();</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Modal Metronome · Version 2026-11-29.3</p>
+</script><script>(function(){const C=['#e8412c','#f28c28','#f6c33b','#efe6d2'];document.querySelectorAll('.sec>h4').forEach((h,i)=>h.style.setProperty('--band',C[i%4]))})();</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Modal Metronome · Version 2026-11-29.4</p>
 <script>/* 2026-11-29.1: the sliders that follow the groove until they are touched (Loose to tight, Simple to busy). The saved value is "auto" or a number. */
 (function(){const $=id=>document.getElementById(id),sv=()=>{try{if(typeof window.save==='function')window.save()}catch(e){}};
  [['dtg','dtgr','dtga'],['kbusy','kbusyr','kbusya']].forEach(([h,r,b])=>{const H=$(h),R=$(r),B=$(b);if(!H||!R)return;
@@ -5827,7 +5831,7 @@ function cards(){try{
  [0,1].forEach(p=>{const k=C['keys'+(p+1)],c=cf&&cf[p],on=!!(c&&c.on&&$('kon').checked);k.want=on;k.sw.setAttribute('aria-checked',on?'true':'false');k.c.classList.toggle('off',!on);const bid=p?'k2busy':'k1busy',hidd=p?'k2har':'k1har',rid=p?'k2reg':'k1reg';
   let kb=50;try{kb=kbV()}catch(e){}k.busy.value=av(bid,kb);const rv=$(rid).value;k.reg.value=rv==='low'?0:rv==='high'?2:1;const clav=c&&c.snd==='clav';
   let dl=1;try{dl=lyHarDef(p)}catch(e){}const hv=isA(hidd)?dl:+$(hidd).value;k.har.value=hv;k.busy.disabled=k.har.disabled=k.reg.disabled=!!clav;
-  k.cap.textContent=clav?'The Clav plays its own written parts: these sliders do not change it.':hv+' · '+HN[hv]+(isA(hidd)?' (the style\'s own)':'');
+  const pad=!clav&&c&&c.role==='pad';k.busy.disabled=!!clav||!!pad;k.cap.textContent=clav?'The Clav plays its own written parts: these sliders do not change it.':hv+' · '+HN[hv]+(isA(hidd)?' (the style\'s own)':'')+(pad&&on?' · Holding pads: Simple to busy has no effect (pick another Job in the band).':'');
   const a=$(p?'k2snd':'ksnd').value==='auto';k.sub.textContent=(on?(a?'Auto · ':''):'Off · ')+(c?optName('ksnd',c.snd):'');k.auto.setAttribute('aria-pressed',isA(bid)&&isA(hidd)&&rv==='auto'?'true':'false')})}catch(e){dbg(e)}}
 // the level a style plays at when the Harmony slider is on Auto
 window.lyHarDef=p=>{const kv=$('kvoice').value;if(kv==='triad')return 1;if(kv==='seventh')return 3;if(kv==='rootless')return 6;const st=keysStyle(),V=(typeof KV2!=='undefined'&&KV2[st])||['pop',1];return ({pop:1,rock:1,reggae:1,motown:2,nola:2,blues:3,ballad:4,funk:4,gospel:4,bossa:5,soul:5,quartal:5,jazz:6})[V[0]]||1};
