@@ -1696,6 +1696,7 @@ function nkVoice0(n,t,vel,o,art){const id=nkId();if(!id)return;const K=NKD[id],M
  if(d==='hat'){const R=nkRing.hat;if(R.length){const tc=openish?0.03:0.016;for(const g of R)try{g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,tc)}catch(e){}R.length=0}}
  if(o&&o.roll&&!o.bz)vv*=0.86; // drags and diddles sit under the single ghost notes
  if(a==='flam'){if(t-0.05<ctx.currentTime+0.005)a='center';else po={em:NKFLAM,nr:1,nb:1}}
+ {const lm=NKLM[id]&&NKLM[id][d+'.'+a];if(lm)po=Object.assign({},po,{off:(po&&po.off||0)+lm})}
  const gg=nkPlay(S,K,M,d,a,vv,t,base,st,c,po);
  if(!gg)return;
  if(flam&&t-0.034>ctx.currentTime){const dl=v>=1.1?0.016:0.03-0.014*Math.max(0,(v-0.93)/0.17);nkPlay(S,K,M,'snare','center',vv,t-dl,base,st,c,{off:-13,hand:'L'})}
@@ -1716,6 +1717,8 @@ function nkRoomIR(C){const sr=C.sampleRate;if(nkIRs[sr])return nkIRs[sr];const n
  return nkIRs[sr]=b}
 // The multi-sampled kits keep their natural stick attacks, which are far taller than the older, pre-levelled samples. A soft clipper on the drum bus rounds only the tips
 // (straight below NKSAT[0], bending toward NKSAT[1]), the way an engineer tames drum peaks, so the drums can sit as loud as before without the limiter ducking the band.
+// 2026-11-29.2 level-matched hand-over between articulations (dB added to the level a stroke asks for, so the recorded level that fits is the one that plays): the Studio kit's edge hat, tip-played open hat, rim click and crash bows, the Vintage kit's edge hats. Measured one stroke at equal strength over 250 ms; each leaves a step of about 2 dB.
+const NKLM={studio:{'hat.closed_edge':-6.6,'hat.open_tip':4,'snare.rimclick':5,'crash1.bow':4.5,'crash2.bow':7},vintage:{'hat.closed_edge':-2,'hat.tight_edge':-1.6,'hat.loose_edge':-1.8,'hat.open14_edge':-2}};
 const NKSATR=4,NKSAT=[0.6,1.25];let nkSatC=null,nkLinC=null;
 function nkSatCurve(on){if(!nkSatC){const N=4097,T=NKSAT[0],Cc=NKSAT[1];nkSatC=new Float32Array(N);nkLinC=new Float32Array(N);for(let i=0;i<N;i++){const x=i/(N-1)*2-1,u=Math.abs(x)*NKSATR,y=u<=T?u:T+(Cc-T)*Math.tanh((u-T)/(Cc-T));nkLinC[i]=x;nkSatC[i]=Math.sign(x)*y/NKSATR}}return on?nkSatC:nkLinC}
 // kit-in-a-room mix for the multi-sampled kits: kick out of the plate, the short room for the dry kits, and a gentler master compressor (glue, not squash)
@@ -1724,8 +1727,12 @@ const JZMK={ride:2,hat:1.6,snare:1.5};function nkJz(d){if(PKG[curName]!=='jazz'|
 function nkMix(){const id=nkId(),S=id&&NKS[id],on=!!(S&&S.ready),M=on?NKM[id]:null;
  try{if(MX&&MX.kRv)MX.kRv.gain.value=on?0:1;if(MX&&MX.rmS)MX.rmS.gain.value=on?M.room:0;if(MX&&MX.sat&&MX.satOn!==on){MX.sat.curve=nkSatCurve(on);MX.satOn=on}
   if(comp){const q=on?(window.__NKC||[-12,2,20,0.02,0.2]):[-10,3,30,0.003,0.25];comp.threshold.value=q[0];comp.ratio.value=q[1];comp.knee.value=q[2];comp.attack.value=q[3];comp.release.value=q[4]}
-  if(MXO&&MXO.tr)MXO.tr.gain.value=on?(window.__NKT||NKTRIM):0.85}catch(e){}}
-const NKTRIM=0.85;
+  mstTr()}catch(e){}}
+// 2026-11-29.2 gain staging: the trim after the bus compressor (it was 0.85 for every kit). The sampled kits leave the drum bus at up to +1.9 dBFS and the sum reached the limiter at +2.5 to +6 dBFS, 6 to 8 dB of gain reduction on every kick.
+// NKTRIM = sampled kits (6 dB lower), MTRIM = drum machines (4.5 dB lower; 7.5 dB on the 808 grooves, whose sub bass carries the level), FTRIM = make-up for the groove families that never reached the limiter (jazz, less for the big-band grooves whose cymbals overshoot between samples; latin grooves without a full kick; the brush kit).
+const NKTRIM=0.426,MTRIM=0.506,FTRIM={jazz:1.41,jazzLoud:1.19,latin:1.33,br:1.5,brJazz:1.6},FTLOUD=/^(bigband|basie|uptempo|bebop)$/;
+function fTrim(){const f=PKG[curName],T=window.__FT||FTRIM;let br=false;try{br=nkId()==='brushes'}catch(e){}const lat=f==='latin'&&!((typeof grid!=='undefined'&&grid&&grid[36])||[]).some(v=>v>=0.7)?T.latin:1;const jz=f==='jazz'||KJAZZ.test(curName||'');return br?(jz?T.brJazz:T.br*lat):jz?(FTLOUD.test(curName||'')?T.jazzLoud:T.jazz):lat}
+function mstTr(){if(!MXO||!MXO.tr)return;const id=nkId(),S=id&&NKS[id],on=!!(S&&S.ready),v=(on?(window.__NKT||NKTRIM):(window.__MT||MTRIM)*(PKG[curName]==='machine'?0.71:1))*fTrim(),g=MXO.tr.gain;if(Math.abs(g.value-v)>1e-4)g.value=v}
 const RIDE={zil:(t,a)=>smp('av_rz'+rideLayer(velOf(51,a)),t,a*0.85,0.995+Math.random()*0.01),
  sab:(t,a)=>smp(velOf(51,a)<.8?'av_rs3':'av_rs5',t,a*0.62,0.995+Math.random()*0.01),soft:(t,a)=>{const v=Math.min(1,a/0.55);return smp('p_ride1',t,a*0.85,0.985+Math.random()*0.02,2600+4200*v)},
  bright:(t,a)=>smp('p_ride1',t,a,0.99+Math.random()*0.02,11000),linn:(t,a)=>smp('l_ride',t,a*0.8,1,7000),classic:null};
@@ -3046,7 +3053,7 @@ function b2Cents(srcs,fn){for(const s of srcs)if(s.detune)try{fn(s.detune)}catch
 function vEnd(srcs,last){let n=srcs.length;if(!n||!last)return;for(const s of srcs)s.addEventListener('ended',()=>{if(--n<=0)try{last.disconnect()}catch(e){}})}
 // the same for a node whose sources are not at hand: a silent source that stops at the given time lets it go
 function vEndT(last,t){try{if(!ctx.createConstantSource)return;const c=ctx.createConstantSource();c.offset.value=0;c.connect(last);c.start(Math.max(ctx.currentTime,t-0.05));c.stop(Math.max(ctx.currentTime+0.01,t));c.addEventListener('ended',()=>{try{last.disconnect()}catch(e){}})}catch(e){}}
-function b2One(S,x,t,g,dst,dur){const s=ctx.createBufferSource(),gn=ctx.createGain();s.buffer=S.buf[x.f];gn.gain.value=g;s.connect(gn);gn.connect(dst);s.start(t,b2Dly||0);if(dur)s.stop(t+dur);return s}
+function b2One(S,x,t,g,dst,dur){const s=ctx.createBufferSource(),gn=ctx.createGain();s.buffer=S.buf[x.f];gn.gain.value=g;s.connect(gn);gn.connect(dst);s.start(t,b2Dly||0);if(dur){gn.gain.setValueAtTime(g,t+dur-0.03);gn.gain.linearRampToValueAtTime(0,t+dur-0.002);s.stop(t+dur)}s.gn=gn;s.g0=g;return s}
 function bass2Note(ty,t,mi,dur,vel,vol,glide,art){const H=b2H;if(H.c!==ctx){H.c=ctx;H.pos=3;H.str=1;H.v=null}
  const prof=bassProf(),mm=B2[ty].up||B2[ty].mute?0:bassMuteMode(),fn=$('bfn')?+$('bfn').value/100:0.4;
  let id=ty;if(mm===2||mm===1&&vel<0.72&&art!==GHOST&&art!==POP)id='mute2';let S=b2S[id];if(!S||!S.ok_core){if(id!==ty)b2Load(id);id=ty;S=b2S[id]}if(!S||!S.ok_core||!S.have.length){bassLoad(ty);return false}
@@ -3058,7 +3065,7 @@ function bass2Note(ty,t,mi,dur,vel,vol,glide,art){const H=b2H;if(H.c!==ctx){H.c=
  // the last note: stopped by the new one on its string, lifted when the hand moves on, carried through a hammer-on, let ring a moment under a legato step
  if(pv&&pv.d){if(ham){pv.d.gain.setValueAtTime(1,t);pv.d.gain.setTargetAtTime(0,t,0.012);b2Cents(pv.srcs,p=>{p.setValueAtTime(pv.ct||0,t);p.linearRampToValueAtTime((pv.ct||0)+(mi-pv.m)*100,t+0.012)})}
   else if(live||pv.off>t-0.05){const tc=art===LEG?0.024:same?0.005:prof.len==='s'?0.007:prof.len==='m'?0.01:0.014;pv.d.gain.setValueAtTime(1,t);pv.d.gain.setTargetAtTime(0,t,tc)}
-  if(pv.rs&&pv.rt>t-0.01)try{pv.rs.stop(Math.max(ctx.currentTime,t))}catch(e){}}
+  if(pv.rs&&pv.rt>t-0.01)try{const tk=Math.max(ctx.currentTime,t),G=pv.rs.gn&&pv.rs.gn.gain;if(pv.rt>=tk||!G)pv.rs.stop(tk);else{G.cancelScheduledValues(tk);G.setValueAtTime(pv.rs.g0,tk);G.linearRampToValueAtTime(0,tk+0.006);pv.rs.stop(tk+0.008)}}catch(e){}}
  const d=ctx.createGain();d.connect(bassBus);const V={str,m:mi,t,d,srcs:[],off:end,ct:0,gh:art===GHOST};
  // fret noise: the hand shifting along the string between two notes
  if(fn>0&&AX&&!C.up&&pv&&art!==GHOST&&!pv.gh&&shift>=3&&t-pv.t<1.2&&Math.random()<fn*(shift>=5?1.4:0.8)){const a=AX.I.nz['fingering'+B2NZ[str]]||AX.I.nz.fingeringall,x=a&&b2Pick(AX,'fz'+B2NZ[str],a);if(x)b2One(AX,x,Math.max(ctx.currentTime,t-0.035),b2dB(x.g+6+14*fn)*vol*C.gm,bassBus)}
@@ -3487,7 +3494,7 @@ let keysPrev=-1,keysTied=false,kRng=null;
 // place per style plus a tiny seeded scatter (SD about 2.5 ms, never past 4 ms). Everything comes from the seed, so the same seed plays the
 // same part and "Copy auto to roll" gets the same notes.
 let KS=kFresh();
-function kFresh(){return {R:null,prev:[null,null],prevL:[null,null],tied:[0,0],cell:[null,null],fo:1,lastFill:-9,lastOrn:[-9,-9],land:[0,0],wah:'env',les:'slow',lesBar:-9,pad:[null,null],seq:[0,0],log:null,coll:{n:0,up:0,thin:0,shift:0,drop:0},fk:[0,0]}}
+function kFresh(){return {R:null,prev:[null,null],prevL:[null,null],tied:[0,0],cell:[null,null],fo:1,lastFill:-9,lastOrn:[-9,-9],land:[0,0],wah:'env',les:'slow',lesBar:-9,pad:[null,null],seq:[0,0],log:null,coll:{n:0,up:0,thin:0,shift:0,drop:0},fk:[0,0],ltop:[null,null],lch:[null,null],pushV:[null,null]}}
 // ----- which style, which pair -----
 const KSTYG={"fvulf":"soul","jbwhip12":"shuffle","fnola2":"funk","fswfloor":"jam","fsteady":"funk","fpocket":"funk","fgogo2":"funk","flinear":"funk","mjstraight":"sustain","mjdnb":"soul","jwaltz1":"jwaltz","swing8":"shuffle","mambo":"latin","sonmontuno":"latin","cascarajazz":"latin","clave_son":"latin","clave_rumba":"latin","mjafro":"jazz","partido":"samba","batucada":"samba","break1":"soul","break2":"soul","break3":"soul","sd_peg_verse":"funk","sd_peg_chorus":"funk","toto_hold_the_line":"shuffle","p54swing":"jwaltz"},KSNDG={"fmeters":["organ","comp","auto","off"],"fnola2":["organ","comp","auto","off"],"fvulf":["wurli2","comp","auto","off"],"fgogo":["organ","comp","rhodes73","comp"],"fgogo2":["organ","comp","rhodes73","comp"],"jbwhip12":["rockorgan","comp","auto","off"],"gd_nfa":["organ","comp","grand2","comp"],"shuffle":["grand2","comp","auto","off"],"halfshuf":["rhodes73","comp","auto","off"],"swing8":["grand2","comp","auto","off"]}; // 2026-11-27.14 groove studies: the comping style and the keyboards a groove asks for (Comping = Auto)
 const KJAZZ=/jazz|swing|bebop|basie|twofeel|uptempo|bigband|mjelvin|mjtony|mjbroken|mjstraight|brmed|brfast|snapswing/;
@@ -3613,7 +3620,7 @@ function kRecipes(ch,fam,pn){if(KRX&&fam.charCodeAt(1)===95&&fam.charCodeAt(0)==
 function kVoice(p,ch,fam,o){o=o||{};const F=KFR[fam]||KFR.pop,bassOn=$('bon').checked,ro=o.ro||0,low=bassOn?Math.max(48,Math.min(57,(o.bt||36)+12)):36,pb=barN%8,arch=[0,0,.7,1.4,2,2,1.4,0][pb];
  let rc=[],lh=[];const prev=KS.prev[p],sc=(c,pv,ctr,t)=>{let best=null,bs=1e9;for(const ms of c){const top=ms[ms.length-1];let s=Math.abs(ms.reduce((a,x)=>a+x,0)/ms.length-ctr)*0.4+(ms.rk||0)*0.35;
    if(t){if(top<t[0])s+=(t[0]-top)*1.5;if(top>t[1])s+=(top-t[1])*1.5}
-   if(pv){const d=Math.abs(top-pv[pv.length-1]);s+=d===0?0:d<=2?1:d<=4?3:8;let vl=0;for(const m of ms){let mn=99;for(const q of pv)mn=Math.min(mn,Math.abs(m-q));vl+=Math.min(mn,7)}s+=vl*0.5+Math.abs(ms.length-pv.length)}
+   if(pv){const d=Math.abs(top-(o.pt!=null?o.pt:pv[pv.length-1]));s+=o.tw?(d<=2?d*0.3:d<=4?6+d:14+d):d===0?0:d<=2?1:d<=4?3:8;let vl=0;for(const m of ms){let mn=99;for(const q of pv)mn=Math.min(mn,Math.abs(m-q));vl+=Math.min(mn,7)}s+=vl*0.5+Math.abs(ms.length-pv.length)}
    if(o.nt!=null&&mod12(top)===o.nt)s+=4;if(o.jz&&mod12(top-ch.pc)===0)s+=1.5;if(s<bs){bs=s;best=ms}}return best||[]};
  const b0=Math.max(low,F.b[0]+ro),b1=Math.max(b0+5,F.b[1]+ro),tmax=F.t[1]+ro+3;let lc=[];
  if(ch.x){const lowpc=mod12((ch.bass!=null?ch.bass:ch.pc)-ch.pc),n=ch.pow?3:fam==='pad'?(o.pn?2:3):/^(funk|jazz3|organ|reggae|quartal)$/.test(fam)?3:/^(pop|motown|ballad)$/.test(fam)?Math.min(5,1+(ch.t3!=null?1:0)+(ch.t7!=null||ch.t6!=null?1:0)+Math.min(2,xMembers(ch).filter(q=>q[3]).length)+(ch.t5!=null?1:0)):4;
@@ -3622,6 +3629,7 @@ function kVoice(p,ch,fam,o){o=o||{};const F=KFR[fam]||KFR.pop,bassOn=$('bon').ch
  else{const Q=kRecipes(ch,fam,o.pn),alt=kDomAlt(ch,o.sty,o.seed);Q.rh.forEach((r,k)=>{stack(ch,kIvs(ch,r,alt),b0,b1,tmax).forEach(ms=>{ms.rk=k;rc.push(ms)});
    if(alt)stack(ch,tn(ch,r),b0,b1,tmax).forEach(ms=>{ms.rk=k+4;rc.push(ms)})}); // the plain reading stays available if no altered voicing fits the hand
   if(Q.lh&&!o.noL){if(bassOn){if(/^(soul|bossa|gospel)$/.test(Q.fam))Q.lh.forEach(r=>{lc=lc.concat(stack(ch,tn(ch,r),low,low+9,low+21))})}else Q.lh.forEach(r=>{lc=lc.concat(stack(ch,tn(ch,r),36,47,60))})}}
+ /* 2026-11-29.2 top voice at a chord change (new comping engine only, o.tw / o.pt): the chooser may turn each voicing over and weighs the top note against the one played last */if(o.tw&&o.pt!=null){const ex=[],gap=a=>{let g=99;for(let i=1;i<a.length;i++)g=Math.min(g,a[i]-a[i-1]);return g};for(const ms of rc){if(ms.length<2)continue;const g0=Math.min(3,gap(ms));let a=ms.slice(),b=ms.slice();for(let k=1;k<ms.length;k++){a=a.slice(1).concat([a[0]+12]).sort((x,y)=>x-y);if(a[a.length-1]<=tmax+2&&gap(a)>=g0&&a[a.length-1]-a[0]<=14){const c=a.slice();c.rk=(ms.rk||0)+1;ex.push(c)}b=[b[b.length-1]-12].concat(b.slice(0,-1)).sort((x,y)=>x-y);if(b[0]>=Math.max(low,b0-5)&&gap(b)>=g0&&b[b.length-1]-b[0]<=14){const c=b.slice();c.rk=(ms.rk||0)+1;ex.push(c)}}}rc=rc.concat(ex)}
  let rh=sc(rc.filter(ms=>lilOK(ms)),prev,F.c+ro+arch,[F.t[0]+ro,F.t[1]+ro]);
  if(!rh.length){const fb=stack(ch,ch.x?[0].concat(ch.t3!=null?[ch.t3]:[]).concat(ch.t5!=null?[ch.t5]:[7]):tn(ch,[1,3,5]),Math.max(low,53),Math.max(low,53)+11,84);rh=fb[0]||[60+ch.pc,67+ch.pc]}
  else{lh=sc(lc.filter(l=>l[l.length-1]<rh[0]-1&&lilOK(l.concat(rh))),KS.prevL[p],bassOn?low+5:44)}
@@ -3856,8 +3864,8 @@ function kPart2(p,C,o){const R=KS.R,S=KST[C.sty]||KST.pop,n=steps(),dt=60/bpm/su
  const isEP=/rhodes|wurli|pianet|fmep/.test(C.snd),split=(ch,V)=>{let all=V.rh.slice().sort((a,b)=>a-b);if(isEP&&all.length>3){const i3=all.findIndex((m,k)=>k>0&&k<all.length-1&&mod12(m-ch.pc)!==third(ch)&&mod12(m-ch.pc)!==mod12(cTone(ch,7)||99));all.splice(i3>0?i3:1,1);if(all.length>3)all.splice(1,1)}const t3=third(ch),t7=ch.x?(ch.t7!=null?ch.t7:ch.t6!=null?9:-1):cTone(ch,7),g=all.filter(m=>{const iv=mod12(m-ch.pc);return iv===t3||(t7>=0&&iv===mod12(t7))});
    let sh=g.slice(0,2);for(const m of all){if(sh.length>=2)break;if(!sh.includes(m)&&m!==all[all.length-1])sh.push(m)}if(sh.length<2&&all.length>=2)sh=all.slice(0,2);sh.sort((a,b)=>a-b);
    let up=all.filter(m=>!sh.includes(m));if(!up.length)up=all.slice(-1);if(up.length===1&&all.length>=3&&!isO)up=all.slice(-2);return {all,sh,up,top:all[all.length-1]}};
- const voice=(ch,peek)=>{const k=ch.label+(peek?'|pk':'');if(VC.has(k))return VC.get(k);const sv=KS.prev[p],svL=KS.prevL[p],dmn=nxCh&&nxCh!==ch&&nxCh.q==='min'&&mod12(ch.pc-nxCh.pc)===7;
-   KRX=(c,f)=>kRec2(c,f,hl,pp,w7,kvm==='rootless');let V;try{V=kVoice(p,ch,ch.x?lfam:'v_'+vf,{ro,bt:o.bt,sty:ch.sev==='7'&&(pp===2||dmn)?C.sty:'',seed:KS.cell[p]?KS.cell[p].fx:0,jz:/jazz|bossa|soul|quartal/.test(vf),noL:1})}finally{KRX=null}
+ const voice=(ch,peek)=>{const k=ch.label+(peek?'|pk':'');if(VC.has(k))return VC.get(k);{const q=KS.pushV[p];if(!peek&&q&&q.lab===ch.label&&q.bar===barN-1){VC.set(k,q.r);return q.r}}const sv=KS.prev[p],svL=KS.prevL[p],dmn=nxCh&&nxCh!==ch&&nxCh.q==='min'&&mod12(ch.pc-nxCh.pc)===7;
+   KRX=(c,f)=>kRec2(c,f,hl,pp,w7,kvm==='rootless');let V;try{V=kVoice(p,ch,ch.x?lfam:'v_'+vf,{ro,bt:o.bt,sty:ch.sev==='7'&&(pp===2||dmn)?C.sty:'',seed:KS.cell[p]?KS.cell[p].fx:0,jz:/jazz|bossa|soul|quartal/.test(vf),noL:1,tw:KS.ltop[p]!=null&&ch.label!==KS.lch[p]?1:0,pt:KS.ltop[p]!=null&&ch.label!==KS.lch[p]?KS.ltop[p]:null})}finally{KRX=null}
    if(peek){KS.prev[p]=sv;KS.prevL[p]=svL}const r=split(ch,V);VC.set(k,r);return r};
  const push=e=>{if(e.ms&&e.ms.length&&e.tail!==0.04){const gq=chAt(Math.min(n-1,Math.max(0,Math.floor(e.s))));if(e.s+e.d>gq[1]+1e-6&&(gq[1]<n||(nxCh&&nxCh!==lastCh))){e.d=Math.max(0.25,gq[1]-e.s);if(e.tail>0.05)e.tail=0.05}}e.P=p;e.x=1;e.lag=e.lag==null?kLag(S,R):e.lag;if(e.tail==null)e.tail=0;if(!e.vs)e.vs=e.ms.map(()=>1);if(!e.off)e.off=e.ms.map(()=>0);ev.push(e);return e};
  const cellBar=arr=>{const c=arr[KS.cell[p].i%arr.length];const F=clvFlip()?1:0;return beats===8?c[F].concat(c[1-F].map(h=>({b:h.b+4,k:h.k,f:h.f}))):beats===2?c[(Math.floor(barN/2)+F)%2].filter(h=>Math.floor(h.b/2)===barN%2).map(h=>({b:h.b-2*(barN%2),k:h.k,f:h.f})):c[(barN+F)%2]};
@@ -3983,6 +3991,7 @@ function kPart2(p,C,o){const R=KS.R,S=KST[C.sty]||KST.pop,n=steps(),dt=60/bpm/su
    if(gr){const slip=/blues|gospel|nola|motown|soul/.test(vf),gl=kLag(S,R),ti=e.ms.indexOf(gr[0]+1);push({s:h.s,d:Math.min(0.045,ld+0.004)/dt,ms:gr,v:e.v*0.74,lag:slip?gl:gl-ld,k:'g',tail:0});if(slip&&ti>=0){e.off=e.off.slice();e.off[ti]+=ld}e.orn='crush';orn++;lastOrnS=h.s}}
   else if(can&&long&&d>=sub*2&&/blues|gospel|nola/.test(vf)&&R()<0.12*oc&&ms.length>=2){const a=ms[ms.length-1],b2=ms[ms.length-2],per=60/bpm/(bpm>130?4:bpm>88?6:8),cnt=Math.min(14,Math.floor(Math.min(d,sub*2)*dt/per));e.ms=ms.slice(0,-2);e.vs=e.vs.slice(0,-2);e.off=e.off.slice(0,-2);
    for(let k=0;k<cnt;k++){const tt=k*per,ss=Math.floor(tt/dt);if(h.s+ss<n)push({s:h.s+ss,d:Math.max(0.4,per*1.15/dt),ms:[k%2?b2:a],v:e.v*(0.8+0.02*k),lag:tt-ss*dt+(S.lag>0?S.lag/1000:0),k:'f',tail:0})}e.orn='trem';orn++;lastOrnS=h.s}
+  {let tp=null;for(const x of E)if(x.ms.length&&x.hand!=='l'){const m=x.ms[x.ms.length-1];if(tp==null||m>tp)tp=m}if(tp!=null){KS.ltop[p]=tp;KS.lch[p]=ch.label}if(h.pushN)KS.pushV[p]={lab:ch.label,r:V,bar:barN}}
   for(const x of E)if(x.ms.length)push(x)}
  if(orn)KS.lastOrn[p]=barN;if(isO)kLesPlan(p,ev,n,pb,C);return ev}
 
@@ -3995,8 +4004,8 @@ function kArb(ev,C,n){try{const isC=p=>C[p]&&C[p].snd==='clav',be=($('bon').chec
   let bm=null;for(const b of be)if(b.s<=e.s+1e-6&&b.s+Math.max(0.5,b.d)>e.s+1e-6)bm=b.m;if(bm!=null)e.ms.forEach((m,i)=>{if(mod12(m-bm)===1)kill.add(i)});
   const ix=e.ms.map((m,i)=>i).filter(i=>!kill.has(i)).sort((a,b)=>e.ms[a]-e.ms[b]);let semis=0;for(let k=1;k<ix.length;k++)if(e.ms[ix[k]]-e.ms[ix[k-1]]===1){if(++semis>1||!/soul|chop/.test(C[p].sty)&&e.k!=='f')kill.add(ix[k-1])}
   if(kill.size){const keep=e.ms.map((m,i)=>i).filter(i=>!kill.has(i));e.ms=keep.map(i=>e.ms[i]);if(e.vs)e.vs=keep.map(i=>e.vs[i]);if(e.off)e.off=keep.map(i=>e.off[i])}}}catch(e){}}
-function kBal(C){if(C.snd==='clav')return 1;const f=PKG[curName],br=nkId&&nkId()==='brushes';return C.role==='pad'?0.7:(f==='jazz'||br||KJAZZ.test(curName||''))?0.45:(f==='latin'||f==='shuffle')?0.75:0.71}
-function bBal(){const f=PKG[curName];let br=false;try{br=nkId()==='brushes'}catch(e){}return br?0.42:(f==='jazz'||KJAZZ.test(curName||''))?0.45:(f==='latin'||f==='shuffle')?0.63:0.71}
+function kBal(C){if(C.snd==='clav')return 1;const f=PKG[curName],br=nkId&&nkId()==='brushes';const jz=f==='jazz'||KJAZZ.test(curName||'');return C.role==='pad'?(jz?0.5:0.7):jz?0.32:br?0.45:(f==='latin'||f==='shuffle')?0.75:0.71}
+function bBal(){const f=PKG[curName];let br=false;try{br=nkId()==='brushes'}catch(e){}const jz=f==='jazz'||KJAZZ.test(curName||'');return br?(f==='latin'?0.3:jz?0.28:0.4):jz?0.255:f==='latin'?0.5:f==='shuffle'?0.63:0.66}
 // the drums come up by the same family's share, so the band's loudness stays about where it was while the bass and keys sit lower against the kit
 function dBal(){const f=PKG[curName];return (f==='jazz'||KJAZZ.test(curName||''))?1.41:(f==='latin'||f==='shuffle')?1.26:f==='machine'?1:1.19}
 function kStrict(ch,rh){const has7=!!(ch.sev&&ch.sev!=='add9'&&ch.sev!=='6'),o=rh.map(r=>r.filter(d=>(d!==7||has7)&&(d!==9||ch.sev==='add9'||has7)&&d!==11&&(d!==13||ch.sev==='6'||ch.sev==='7'))).filter(r=>r.length>=2);return o.length?o:[[3,5],[5,3]]}
@@ -4018,7 +4027,7 @@ function genKeys(){if(!$('kon').checked){KS.tied=[0,0];if(KN)KN.tied=[0,0];retur
  // played by the new one (kPart2) on its own state and stream; while a Clav is in the band the old engine still writes those parts silently, so the
  // Clav hears exactly what it heard before and plays the same notes for the same seed.
  const isLeg=(c,p)=>c.snd==='clav'||c.role==='pad'||(c.role==='rhythm'&&c.sty==='latin'&&!ORG[c.snd]&&!kGrooveCell(p,c.role)),hasClav=C.some(c=>c.on&&c.snd==='clav'),evL=[],kb=kbV();
- if(barN===0||!KN||!KN.R){KN=kFresh();KN.R=rng((bassSeed*7+29)|0)}
+ if(barN===0||!KN||!KN.R){KN=kFresh();KN.R=rng((bassSeed*7+29)|0)}/* 2026-11-29.2: each bar draws from its own stream (seed, bar), so a bass control that changes one bar cannot shift the bars after it */KN.R=rng((((bassSeed*7+29)|0)^Math.imul(barN+1,0x9E3779B1))|0);
  for(let p=0;p<2;p++){if(!C[p].on)continue;const leg=isLeg(C[p],p),src=hasClav?evL:ev;o.other=C[1-p];o.busy=p?new Set(src.filter(e=>e.P===0&&e.ms.length&&e.k!=='p').map(e=>e.s)):null;o.top=p&&src.length?(x=>x?mod12(x.ms[x.ms.length-1]):null)(src.find(e=>e.P===0&&e.ms.length&&e.k!=='g')):null;
   let pe;
   o.bt=C[p].snd==='clav'||hasClav?btO:bt;if(leg){KSTRICT=C[p].snd!=='clav'?1:0;try{pe=kPart(p,C[p],o)}finally{KSTRICT=0}if(hasClav)for(const e of pe)evL.push(e)}
@@ -4191,7 +4200,7 @@ const d2l=d=>Math.pow(10,d/20),l2d=x=>20*Math.log10(x);
 function autoMk(T,K,R){const lt=d2l(T),kc=(x,k)=>x<lt?x:lt+(1-Math.exp(-k*(x-lt)))/k,sl=(x,k)=>{if(x<lt)return 1;const x2=x*1.001;return (l2d(kc(x2,k))-l2d(kc(x,k)))/(l2d(x2)-l2d(x))};
  const xk=d2l(T+K);let lo=0.1,hi=10000,k=5;for(let i=0;i<15;i++){if(sl(xk,k)<1/R)hi=k;else lo=k;k=Math.sqrt(lo*hi)}
  const ykt=l2d(kc(xk,k)),sat=x=>x<xk?kc(x,k):d2l(ykt+(l2d(x)-(T+K))/R);return Math.pow(1/sat(1),0.6)}
-function clipCv(lin){const N=8193,c=new Float32Array(N),k=0.88*lin,w=lin-k;for(let i=0;i<N;i++){const x=i/(N-1)*2-1,a=Math.abs(x);c[i]=a<=k?x:Math.sign(x)*(k+w*Math.tanh((a-k)/w))}return c}
+function clipCv(lin){const N=8193,c=new Float32Array(N),k=0.965*lin,w=lin-k;for(let i=0;i<N;i++){const x=i/(N-1)*2-1,a=Math.abs(x);c[i]=a<=k?x:Math.sign(x)*(k+w*Math.tanh((a-k)/w))}return c}
 // one plugin instance: {ty, i, o, lat(samples), set(S,inst,setp), gr()}
 function fxMake(C,ty,N,opt){const G=()=>N(C.createGain()),F=t=>{const f=N(C.createBiquadFilter());f.type=t;return f};const P={ty,lat:0};
  if(ty==='eq'){const hp=F('highpass'),B=(opt.bands||'aLbPcPdH').match(/../g).map(s=>{const f=F(s[1]==='L'?'lowshelf':s[1]==='H'?'highshelf':'peaking');f.__b=s[0];return f});
@@ -4225,7 +4234,7 @@ function fxChain(C,c,N){const h=N(C.createGain()),t=N(C.createGain()),L=FXS[c].m
 // the master section: persistent (built with the output, not swapped with the buses), so the reverb tail and the meters never jump
 function buildOut(C,vol){out=C.createGain();out.gain.value=vol;
  comp=C.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=3;
- const nodes=[],N=x=>(nodes.push(x),x),trim=C.createGain(),of=C.createGain();trim.gain.value=0.85;comp.connect(trim);trim.connect(of);
+ const nodes=[],N=x=>(nodes.push(x),x),trim=C.createGain(),of=C.createGain();trim.gain.value=MTRIM;comp.connect(trim);trim.connect(of);
  const fx=fxChain(C,'o',N);of.connect(fx.h);fx.t.connect(out);
  // reverb return strip: plate -> EQ -> fader -> master
  retIn=C.createGain();const rfx=fxChain(C,'r',N),rF=C.createGain();retIn.connect(rfx.h);rfx.t.connect(rF);rF.connect(comp);
@@ -4292,7 +4301,7 @@ function guardBass(ev){if(!ev||!ev.length)return ev;const sorted=ev.map((e,k)=>(
  sorted.forEach(({e},k)=>{if(e.m==null||e.x||e.ap||e.a===GHOST)return;const ch=halfAt&&e.s>=halfAt?chordB:chordNow;if(!ch)return;const nx=sorted[k+1]&&sorted[k+1].e.m;e.m=guardNote(e.m,ch,nx)});return ev}
 // "Crash every 4 bars": every 4th bar, and in Verse / Chorus the first bar of each section too
 function crashBar(){if(!$('crash').checked)return false;if(barN%4===0)return true;if(!$('arr').checked)return false;const A=+$('ab').value,C=+$('cb').value,pb=barN%(A+C);return pb===0||pb===A}
-function barStart(){isCount=cin>0;if(isCount)return;if(pendGroove&&!simming){const g=pendGroove;pendGroove=null;switchGroove(g)}pocketBar();
+function barStart(){try{mstTr()}catch(e){}isCount=cin>0;if(isCount)return;if(pendGroove&&!simming){const g=pendGroove;pendGroove=null;switchGroove(g)}pocketBar();
  let secEnd=false;
  if($('arr').checked){const A=+$('ab').value,C=+$('cb').value,pb=barN%(A+C),sec=pb<A?'VERSE':'CHORUS',gname=$(sec==='VERSE'?'av':'ac').value;
   secName=sec;secLeft=pb<A?A-pb:A+C-pb;secNext=pb<A?'CHORUS':'VERSE';if(curName!==gname){preset(gname);$('pre').value=gname}secEnd=pb==A-1||pb==A+C-1}else secName='';
@@ -4516,7 +4525,7 @@ function stopClock(){if(clockW)clockW.postMessage(0);if(timer){clearInterval(tim
 // Background tab (reading music in another tab or app): Safari can pause timers for many seconds, so while hidden we
 // queue about a minute of music ahead. Coming back, we hand over at the next barline: the queued audio fades out on
 // the old buses right at the bar and the scheduler picks up from that bar on fresh buses, so new settings apply at once.
-function swapBuses(T){if(!ctx||!master)return;const now=ctx.currentTime,OM=MX,old=(OM?Object.values(OM.g):[master]).concat([bassBus,keysBus]).concat(keysChain?[keysChain.org]:[]);T=Math.max(now+0.01,T);
+function swapBuses(T){if(!ctx||!master)return;const now=ctx.currentTime,OM=MX,old=(OM?Object.values(OM.g):[master]).concat([bassBus,keysBus]).concat(keysChain?[keysChain.org]:[]).concat(OM&&OM.dF&&OM.b&&OM.y?[OM.dF,OM.dRev,OM.b.f,OM.y.f]:[]);T=Math.max(now+0.01,T);
  old.forEach(g=>{const v=g.gain.value;g.gain.cancelScheduledValues(0);g.gain.setValueAtTime(v,Math.max(now,T-0.008));g.gain.linearRampToValueAtTime(0,T)});
  buildMix(ctx);
  openHat=null;setTimeout(()=>{old.forEach(g=>{try{g.disconnect()}catch(e){}});mixFree(OM)},(T-now)*1000+1500)}
@@ -4528,9 +4537,9 @@ function wake(){if(!ctx||!playing||ctx.state==='running')return;ctx.resume().the
 window.addEventListener('focus',wake);['pointerdown','keydown'].forEach(t=>document.addEventListener(t,wake,true));
 let starting=null; // one start at a time: a second Space/tap while the sounds load must not start a second loop
 function start(){if(playing)return Promise.resolve();if(xBusy){$('blm').textContent='Building your MP3. Play works again when it is ready.';return Promise.resolve()}return starting||(starting=start0().finally(()=>{starting=null}))}
-async function start0(){await init();if(xBusy||playing)return;await kitHold();await bassHold();await keysHold();if(xBusy||playing)return;playing=true;runReset();pos=0;barN=0;cin=+$('ci').value;muted=false;prevFill=false;fillBar=false;forceBar=-1;secName='';lastBassM=null;bassPrevM=null;bassPlan=null;bassRun=0;bassLastCk='';bassReset();trMsg='';q=[];next=ctx.currentTime+0.08;timer=startClock();sched();cancelAnimationFrame(rafId);anim();mmSession(true);p.innerHTML=mmIcon('stop')+'Stop';if(ctx.state!=='running')$('blm').textContent='Sound paused by the device. Tap anywhere to bring it back.';logStart()}
+async function start0(){await init();if(xBusy||playing)return;await kitHold();await bassHold();await keysHold();if(xBusy||playing)return;playing=true;try{const g=retIn.gain,t=ctx.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(1,t,0.02)}catch(e){}runReset();pos=0;barN=0;cin=+$('ci').value;muted=false;prevFill=false;fillBar=false;forceBar=-1;secName='';lastBassM=null;bassPrevM=null;bassPlan=null;bassRun=0;bassLastCk='';bassReset();trMsg='';q=[];next=ctx.currentTime+0.08;timer=startClock();sched();cancelAnimationFrame(rafId);anim();mmSession(true);p.innerHTML=mmIcon('stop')+'Stop';if(ctx.state!=='running')$('blm').textContent='Sound paused by the device. Tap anywhere to bring it back.';logStart()}
 function mmSession(on){try{if(!('mediaSession' in navigator))return;const ms=navigator.mediaSession;if(on&&window.MediaMetadata){const o=$('pre').selectedOptions[0];ms.metadata=new MediaMetadata({title:'Modal Metronome',artist:(o?o.textContent.trim():'Groove')+' · '+bpm+' BPM',album:'Clarendon Hills Music Academy'})}ms.playbackState=on?'playing':'paused';if(!mmSession.h){mmSession.h=1;ms.setActionHandler('play',()=>{start()});ms.setActionHandler('pause',()=>{if(playing)stop()});try{ms.setActionHandler('stop',()=>{if(playing)stop()})}catch(e){}}}catch(e){}}
-function stop(){playing=false;mmSession(false);try{if(ctx&&MXO&&MXO.rF){const g=MXO.rF.gain,v=g.value,t=ctx.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(v,t);g.linearRampToValueAtTime(v*0.15,t+0.08);g.setValueAtTime(v*0.15,t+1.2);g.linearRampToValueAtTime(v,t+1.4)}}catch(e){} /* 2026-11-29.1: Stop also pulls the reverb return down for a moment, so a held organ chord does not ring on in the plate */if(kcBase!=null){$('key').value=kcBase;kcBase=null;try{buildProgMenu()}catch(e){}}if(pendGroove){const g=pendGroove;pendGroove=null;switchGroove(g)}stopClock();prTick(null);if(ctx&&master)swapBuses(ctx.currentTime+0.01);q=[];forceBar=-1;document.querySelectorAll('.now').forEach(c=>c.classList.remove('now'));[...$('dots').children].forEach(d=>d.classList.remove('on'));$('blm').innerHTML='Press '+mmIcon('play')+' Play or Space';p.innerHTML=mmIcon('play')+'Play';chordPreview();logStop()}
+function stop(){playing=false;mmSession(false);try{if(ctx&&retIn){const g=retIn.gain,t=ctx.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0.12,t+0.05);g.setValueAtTime(0.12,t+1.3);g.linearRampToValueAtTime(1,t+1.6)}}catch(e){} /* 2026-11-29.2: the dip sits on the plate output (retIn): on MXO.rF it was reset at once by the fresh mix Stop builds */ /* 2026-11-29.1: Stop also pulls the reverb return down for a moment, so a held organ chord does not ring on in the plate */if(kcBase!=null){$('key').value=kcBase;kcBase=null;try{buildProgMenu()}catch(e){}}if(pendGroove){const g=pendGroove;pendGroove=null;switchGroove(g)}stopClock();prTick(null);if(ctx&&master)swapBuses(ctx.currentTime+0.01);q=[];forceBar=-1;document.querySelectorAll('.now').forEach(c=>c.classList.remove('now'));[...$('dots').children].forEach(d=>d.classList.remove('on'));$('blm').innerHTML='Press '+mmIcon('play')+' Play or Space';p.innerHTML=mmIcon('play')+'Play';chordPreview();logStop()}
 function fillNow(){if(!playing){start().then(()=>{forceBar=0});return}if(isCount){forceBar=0;return}fillCap=0;const n=steps(),fl=fillBeats()*sub;
  if(pos<n-fl&&!muted){fillBar=true;curFill=genFill(fl);prevFill=true}else forceBar=barN+1}
 // ===== practice log =====
@@ -4999,7 +5008,7 @@ prInit();prDraw();
   if(sp.get('xp')){setSel($('xlen'),sp.get('xp'));history.replaceState(null,'',location.pathname);$('xst').textContent='Your settings from Notion are loaded. Tap Export to build and save your MP3.';setTimeout(()=>{if(window.mmShowTab)mmShowTab('Export');$('xbtn').scrollIntoView({block:'center'});$('xbtn').focus()},300)}}})();
 ['xby','xtimes','xci','bon','kon','arr','ab','cb','av','ac','prog','cprog','bpc','fe','bmode','kmode','rbars','pre','ts'].forEach(id=>{const e=$(id);if(e)e.addEventListener('change',()=>setTimeout(xInfo,0))});xInfo();
 
-</script><script>(function(){const C=['#e8412c','#f28c28','#f6c33b','#efe6d2'];document.querySelectorAll('.sec>h4').forEach((h,i)=>h.style.setProperty('--band',C[i%4]))})();</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Modal Metronome · Version 2026-11-29.1</p>
+</script><script>(function(){const C=['#e8412c','#f28c28','#f6c33b','#efe6d2'];document.querySelectorAll('.sec>h4').forEach((h,i)=>h.style.setProperty('--band',C[i%4]))})();</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Modal Metronome · Version 2026-11-29.2</p>
 <script>/* 2026-11-29.1: the sliders that follow the groove until they are touched (Loose to tight, Simple to busy). The saved value is "auto" or a number. */
 (function(){const $=id=>document.getElementById(id),sv=()=>{try{if(typeof window.save==='function')window.save()}catch(e){}};
  [['dtg','dtgr','dtga'],['kbusy','kbusyr','kbusya']].forEach(([h,r,b])=>{const H=$(h),R=$(r),B=$(b);if(!H||!R)return;
