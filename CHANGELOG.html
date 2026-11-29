@@ -314,6 +314,25 @@
 <h2>Modal Metronome — drum-machine/</h2>
 <p class="note">Started 2026-11-03 as "Groove Metronome"; renamed Modal Metronome 2026-11-05. Sound folders: <code>drum-machine/kits/</code>, <code>drum-machine/bass/</code>, <code>drum-machine/keys/</code>.</p>
 
+<h3>Version 2026-11-29.4 (beta 2026-11-29)</h3>
+<p class="note">Fix-up of 2026-11-29.3, found by that build's own checks on the same day. Folder <code>drum-machine/</code>, beta page <code>drum-machine-beta/</code>. No new sound files, no new settings keys, no control renamed. Measured on scheduled notes; nobody listened.</p>
+<h4>Fixed</h4>
+<ul>
+  <li><strong>Held pads in a song with sections.</strong> When a section's chords last 2 or 4 bars and a section's length is not a multiple of that, a pad (the organ pad that Auto gives Keys 2 on rock, pop, ballad and salsa grooves; strings and synth pads) counted bars from the start of the song, struck in the wrong bar and held a note of the old chord into the next. Test song of 3 + 4 + 5 bars with 2-bar and 4-bar chords, 28 bars: 2 held pad notes outside the chord of their bar before, 0 now. Pads, the sustain-pedal tails of the piano parts and the early chords before a change now count bars from the section start and end with the section. A setup without sections is not touched (145 of 145 grooves identical to 2026-11-29.2).</li>
+  <li><strong>Fills every 2, 4 or 8 bars</strong> count from the section start in a song with sections; they counted from the start of the song.</li>
+</ul>
+<h4>Changed</h4>
+<ul>
+  <li><strong>The Harmony slider reaches a keyboard that holds pads</strong>: levels 1 and 2 play triads, 3 adds the 7th, 4 and 5 the 9th, 6 and up rootless shapes; on Auto the pad plays as before. In 2026-11-29.3 a pad ignored the slider. Simple to busy has no effect on a pad: its slider is greyed and the card says so.</li>
+</ul>
+<h4>Measured on this file</h4>
+<ul>
+  <li>All gates of 2026-11-29.3 were run again on this file: 145 of 145 grooves schedule 32 bars with no error; a setup without the new keys is identical to 2026-11-29.2 for keyboard, bass and drum events on 145 of 145 grooves; Clav 32 of 32 cases identical; 112 of 112 older setups and song codes (2026-11-25.1, 2026-11-27.15, 2026-11-29.1, 2026-11-29.2) load the same; 208 of 208 old control ids present and 400 of 400 scripted control checks identical; the 4-section round trip 5 of 5 identical; no sideways overflow and no target under 44 px at 390, 760, 1280 and in iframes 760 and 390 (mixer window, beat grid and piano roll apart); MP3 export of the 3-section song 52.06 s for 52.03 s planned; hidden tab 0 late notes and 0 skipped steps in 30 s.</li>
+  <li>Finish, 12 reference grooves: Punchy -14.8 to -19.0 LUFS with 1.7 to 3.4 dB of limiter gain reduction at the kick (median per groove); Loud -11.0 to -13.7 LUFS, 3.4 to 5.3 LU louder, 8.2 to 9.9 dB at the kick, true peak -1.1 to -2.0 dBTP.</li>
+  <li>Long play, real time, 10.6 minutes of the Funk style with three sections: audio nodes made per 30 s 3745 to 4465 with no upward trend, heap 169 MB at the start and 169 MB at the end, 0 full-scale samples, 0 page errors.</li>
+  <li>Pad with the Harmony slider, 16 bars of I V vi IV: the pad's notes change at every level from 1 to 8 against Auto; 0 held notes outside the chord (triad, 6th, 7th or 9th) of their bar at any level.</li>
+</ul>
+
 <h3>Version 2026-11-29.3 (beta 2026-11-29)</h3>
 <p class="note">Song and layout round. A new screen (a pinned transport, a Style button, the song's sections, one card per player), sections with their own chords, a slider set for each keyboard, Simple to busy for drums and percussion, a Loud switch, a new typeface. Folder <code>drum-machine/</code>, beta page <code>drum-machine-beta/</code>. No new sound files. Ten new settings keys, all additive: <code>song</code>, <code>k1busy</code>, <code>k2busy</code>, <code>k1har</code>, <code>k2har</code>, <code>dbusy</code>, <code>pbusy</code>, <code>ptg</code>, <code>fin</code>, <code>stl</code>; a setup without them loads and plays as it did in 2026-11-29.2. No control id renamed or removed. Everything below was measured on scheduled notes, rendered audio and scripted taps in headless Chromium; nobody listened and nobody tapped it on a real phone.</p>
 <h4>Added</h4>
