@@ -1327,6 +1327,25 @@
 <h2>Modal Metronome — drum-machine/</h2>
 <p class="note">Started 2026-11-03 as "Groove Metronome"; renamed Modal Metronome 2026-11-05. Sound folders: <code>drum-machine/kits/</code>, <code>drum-machine/bass/</code>, <code>drum-machine/keys/</code>.</p>
 
+<h3>Version 2026-12-01.1 (beta 2026-12-01)</h3>
+<p class="note">Owner report: "I just want it to play the Moondance progression and it just kept freaking out." Folder <code>drum-machine/</code>, beta page <code>drum-machine-beta/</code>. No new sound files, no control renamed. One new optional key in the <code>song</code> setting (<code>w</code>) and one new device key (<code>drumMachine:songMode</code>); older versions ignore both. Checked on computed chords in a headless browser; nobody listened.</p>
+<h4>Fixed</h4>
+<ul>
+  <li><strong>A looped section now walks through all its chords.</strong> A loop shorter than its chords (2 bars of Dm7 Em7 at Half time, the Bossa nova style's own speed, or 1 bar of two chords) restarted on the first chord every pass and held Dm7 forever. The chord now keeps counting across passes.</li>
+  <li><strong>Play loops the section you pick.</strong> It used to run the whole song by default, so after the 4-bar Intro the band left the chords you typed for the style's starter Verse and Bridge chords. Song mode is now a switch, "Play the whole song (sections left to right)", under the sections. The last choice is remembered on the device. A setup that already loops a section, or that has song mode turned on in this version, keeps it; an older setup that said nothing loops its first section (migration).</li>
+  <li><strong>Changing the style keeps the chords you set.</strong> It used to replace every section with the style's starter chords. Sections still holding a style's starter chords are replaced as before.</li>
+  <li><strong>Style chords stay in the key.</strong> The Bossa nova starter had II7 (D7 in C, outside the key) and VI7; Jazz trio had VI7. Now Bossa nova: Verse Imaj7 vi7 ii7 V7, Bridge ii7 V7 Imaj7 IVmaj7; Jazz trio: Verse ii7 V7 Imaj7 vi7, Bridge iii7 vi7 ii7 V7. The Blues shuffle keeps its dominant 7ths. Every modal preset was already in its parent key (checked: 7 modes, 12 keys).</li>
+</ul>
+<h4>Added</h4>
+<ul>
+  <li><code>tools/check_drum_machine.js</code>: offline checks through the app's own engine: loop chords (1, 2 and 4-bar loops at Normal, Double and Half time), song mode, every modal preset and style starter inside the parent key, and the Clav regression against a baseline page.</li>
+  <li>Footer dots script <code>shared/footdots.js</code> loaded after <code>shared/brand.js</code>.</li>
+</ul>
+<h4>Measured on this file</h4>
+<ul>
+  <li><code>tools/check_drum_machine.js</code> on this file: 8 of 8 loop cases, song mode, an older setup and the diatonic check (1176 chords) pass; the same file at 2026-11-29.4 fails 5 of them (1-bar and Half-time loops held one chord, the older setup ran into the Verse, three style chords outside the key). Clav 32 of 32 cases identical to 2026-11-29.4 (setups without sections, seeded).</li>
+</ul>
+
 <h3>Version 2026-11-29.4 (beta 2026-11-29)</h3>
 <p class="note">Fix-up of 2026-11-29.3, found by that build's own checks on the same day. Folder <code>drum-machine/</code>, beta page <code>drum-machine-beta/</code>. No new sound files, no new settings keys, no control renamed. Measured on scheduled notes; nobody listened.</p>
 <h4>Fixed</h4>
