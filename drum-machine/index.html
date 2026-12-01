@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Modal Metronome · Clarendon Hills Music Academy</title><meta name="description" content="A drum machine metronome with real grooves, bass lines and fills. Practice with a band, not a click."><meta property="og:type" content="website"><meta property="og:site_name" content="Clarendon Hills Music Academy"><meta property="og:title" content="Modal Metronome · Clarendon Hills Music Academy"><meta property="og:description" content="A drum machine metronome with real grooves, bass lines and fills. Practice with a band, not a click."><meta property="og:url" content="https://phishykeys555.github.io/piano_rebellion_apps/drum-machine/"><meta property="og:image" content="https://phishykeys555.github.io/piano_rebellion_apps/share/groove-metronome.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Modal Metronome · Clarendon Hills Music Academy"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Modal Metronome · Clarendon Hills Music Academy"><meta name="twitter:description" content="A drum machine metronome with real grooves, bass lines and fills. Practice with a band, not a click."><meta name="twitter:image" content="https://phishykeys555.github.io/piano_rebellion_apps/share/groove-metronome.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="../shared/chma.css"><script src="../shared/brand.js"></script><style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="../shared/chma.css"><script src="../shared/brand.js"></script><script src="../shared/footdots.js"></script><style>
 :root{--bg:#fff;--fg:#37352f;--mut:#787774;--bd:#e3e2e0;--btn:#f7f6f3;--cell:#efeeec;--on:#2383e2;--acc:#e03e3e;--pan:#f7f6f3}
 @media (prefers-color-scheme:dark){:root{--bg:#191919;--fg:#e6e6e5;--mut:#9b9b9b;--bd:#3a3a3a;--btn:#2a2a2a;--cell:#2c2c2c;--pan:#222}}
 body{margin:0;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--fg)}
@@ -4488,10 +4488,15 @@ function guardBass(ev){if(!ev||!ev.length)return ev;const sorted=ev.map((e,k)=>(
    k1busy k2busy = 'auto' (follow the shared Simple to busy) or 0-100.   k1har k2har = 'auto' (the style's own level) or 1-8.
    dbusy pbusy = 'auto' (50, the groove as written) or 0-100.   ptg = 'auto' (with the drums) or 0-100.   fin = punchy | loud.   stl = the style tile last picked. */
 const SECT={intro:'Intro',verse:'Verse',pre:'Pre-chorus',chorus:'Chorus',bridge:'Bridge',solo:'Solo',brk:'Break',outro:'Outro'};
-let SG=null,SGtxt=null,SGc=null,SGk=-1,SGb=0,SGv='',SGhome='',SGnx=null,SGnxF=null,SGlast=false,SGlift=false,SGdrop=false,SGp=null,KHP=0;
+let SGq=0,SGlpK=-2,SGlpAt=0,SG=null,SGtxt=null,SGc=null,SGk=-1,SGb=0,SGv='',SGhome='',SGnx=null,SGnxF=null,SGlast=false,SGlift=false,SGdrop=false,SGp=null,KHP=0;
 function songParse(t){try{if(!t)return null;const o=JSON.parse(t);if(!o||!Array.isArray(o.s)||!o.s.length)return null;
  const s=o.s.slice(0,24).map(x=>({t:SECT[x.t]?x.t:'verse',n:typeof x.n==='string'?x.n.slice(0,24):'',b:Math.max(1,Math.min(64,Math.round(+x.b)||8)),p:typeof x.p==='string'&&x.p?x.p.slice(0,200):'I V vi IV',c:typeof x.c==='string'?x.c.slice(0,300):'',sp:[0.5,1,2,4].includes(+x.sp)?+x.sp:1,g:typeof x.g==='string'&&x.g?x.g.slice(0,40):'main'}));
- return {s,lp:Number.isInteger(o.lp)&&o.lp>=0&&o.lp<s.length?o.lp:-1,m:typeof o.m==='string'?o.m.slice(0,40):''}}catch(e){return null}}
+ // w (2026-12-01.1, Derek: "Loop this section. Don't go to song mode by default."): w 1 = play the whole song left to right. Without it Play loops one section:
+ // lp, or the first section when lp is -1 (older setups wrote -1 by default). Older versions ignore w; the layout writes lp = the open section, so they loop it too.
+ // A setup that says nothing (lp -1, no w) follows the last choice on this device (drumMachine:songMode, 1 = whole song); with nothing stored it loops.
+ const lp=Number.isInteger(o.lp)&&o.lp>=0&&o.lp<s.length?o.lp:-1,w=o.w===1?1:o.w===0||lp>=0?0:songModePref();
+ return {s,w,lp:w?-1:lp<0?0:lp,m:typeof o.m==='string'?o.m.slice(0,40):''}}catch(e){return null}}
+function songModePref(){try{return localStorage.getItem('drumMachine:songMode')==='1'?1:0}catch(e){return 0}}
 function songGet(){const e=$('song'),t=e?e.value:'';if(t!==SGtxt){SGtxt=t;SG=songParse(t)}return SG}
 function secLabel(x){return x.n||SECT[x.t]||'Verse'}
 function songTotal(){const s=songGet();return !s?0:s.lp>=0?s.s[s.lp].b:s.s.reduce((a,x)=>a+x.b,0)}
@@ -4502,6 +4507,9 @@ function songGrooves(){const s=songGet();if(!s){const on=$('arr').checked;return
 // one bar of the song: which section, its groove, what comes next. Returns true on the last bar before another section (a fill leads into it).
 function songBar(){if(barN===0||!SGhome||!P[SGhome])SGhome=SG.m&&P[SG.m]?SG.m:curName;else if(SG.m&&P[SG.m])SGhome=SG.m;
  const S=SG.s,[k,sb]=songAt(barN),sec=S[k],multi=S.length>1&&SG.lp<0,last=sb===sec.b-1;
+ // SGq (2026-12-01.1): the bar that picks the chord. A looped section keeps counting across its passes, so a loop shorter than its chords
+ // (2 bars of Dm7 Em7 at half time, 1 bar of two chords) walks through every chord instead of restarting on the first one each pass.
+ if(barN===0||SG.lp!==SGlpK){SGlpK=SG.lp;SGlpAt=barN-sb}SGq=SG.lp>=0?barN-SGlpAt:sb;
  SGc=sec;SGk=k;SGb=sb;SGlast=last&&multi;SGnx=multi?S[(k+1)%S.length]:sec;
  SGv=/^(light|big|half|drop)$/.test(sec.g)?sec.g:'';SGlift=SGv==='big'||(SGv===''&&multi&&(sec.t==='chorus'||sec.t==='solo'));
  secName=multi||SG.lp>=0?secLabel(sec).toUpperCase():'';secLeft=sec.b-sb;secNext=multi?secLabel(SGnx).toUpperCase():secName;
@@ -4510,7 +4518,7 @@ function songBar(){if(barN===0||!SGhome||!P[SGhome])SGhome=SG.m&&P[SG.m]?SG.m:cu
 function songOn(){return !!(SG&&SGc&&(playing||simming||xBusy))}
 function bpcV(){return songOn()?SGc.sp:+$('bpc').value}
 // the bar inside the section, and whether it is the last bar before another section (2026-11-29.4): held chords and pedals end with the section's chord, not with the bar count of the whole song
-function cBar(){return songOn()?SGb:barN}
+function cBar(){return songOn()?SGq:barN}
 function cLast(){return songOn()&&SGlast}
 function cSpan(bpc){return songOn()?Math.max(1,Math.min(bpc,SGc.b-SGb)):bpc}
 function secParse(sec){SGp=sec;try{return hRe(parseProg())}finally{SGp=null}}
@@ -4593,7 +4601,7 @@ function barStart(){try{mstTr()}catch(e){}isCount=cin>0;if(isCount)return;if(pen
  kcInfo='';{const kc=$('kcm').value,stp={c5:7,c4:5,up:1,dn:11}[kc];if(stp){const kv=$('kce').value,ev=Math.max(1,kv==='pass'?passBars():+kv||4),kn=v=>{const o=[...$('key').options].find(x=>x.value===v);return o?o.textContent.trim():v};
   if(barN>0&&barN%ev==0){if(kcBase==null)kcBase=$('key').value;$('key').value=NOTES[(keyPc()+stp)%12];trMsg=(trMsg?trMsg+' · ':'')+'Key change: '+kn($('key').value);if(!simming)setTimeout(()=>{try{buildProgMenu()}catch(e){}},0)}
   const left=ev-(barN%ev);kcInfo='next key '+kn(NOTES[(keyPc()+stp)%12])+' in '+left+' bar'+(left===1?'':'s')}}
- const prog=SG?songProg():hRe(parseProg()),bpc=bpcV(),cB=SG?SGb:barN,sL=SG?SGlast:false,nxF=sL?SGnxF:null;
+ const prog=SG?songProg():hRe(parseProg()),bpc=bpcV(),cB=SG?SGq:barN,sL=SG?SGlast:false,nxF=sL?SGnxF:null;
  if(bpc<1){ // half a bar per chord: two chords in every bar, the change lands on the middle beat
   const L=prog.length,a=(2*cB)%L,n=steps();halfAt=Math.round(beats/2)*sub;chordNow=prog[a];chordB=prog[(a+1)%L];chordC=nxF||prog[(a+2)%L];chordNext=chordB;
   if($('bon').checked){const seed=(2*cB)%(L*2),A=(bassIB=0,bassSpan=Math.round(halfAt/sub),genBass(chordNow,chordB,true,seed)),B=(bassSpan=beats-Math.round(halfAt/sub),genBass(chordB,chordC,true,seed+1)),clip=(e,end)=>({...e,d:Math.min(e.d,end-e.s)});
@@ -4687,7 +4695,7 @@ function sched(h){if(typeof h!=='number'&&ctx){const nowT=performance.now(),gap=
  const dt=60/bpm/sub,n=steps(),i=pos,t=next+((sub!==3&&i%2)?(swNow()-.5)*2*dt:0)+liltAt(pos)*60/bpm/sub,H=+$('hu').value/100;
  const item={t,i,b:i%sub==0?i/sub:-1};if(snap&&!isCount)item.st=snap;
  if(isCount){if(i%sub==0)clickV(t,i==0);item.cnt=Math.floor(i/sub)+1;item.cb=cin}
- else{const fl=fillBeats()*sub,inFill=fillBar&&i>=n-fl;Object.assign(item,{f:inFill,mu:muted,sk:SG?SGk:-1,sq:SG?SGb:-1,ssp:SG&&SGc?SGc.sp:0,h2:!!(halfAt&&i>=halfAt),sec:secName,sl:secLeft,sn:secNext,tp:trInfo,kc:kcInfo,ch:halfAt&&i>=halfAt?chordB:chordNow,nx:halfAt&&i>=halfAt?chordC:chordNext,tr:trMsg,sb:rollSbNow,sc:rollSecNow});
+ else{const fl=fillBeats()*sub,inFill=fillBar&&i>=n-fl;Object.assign(item,{f:inFill,mu:muted,sk:SG?SGk:-1,sq:SG?SGq:-1,ssp:SG&&SGc?SGc.sp:0,h2:!!(halfAt&&i>=halfAt),sec:secName,sl:secLeft,sn:secNext,tp:trInfo,kc:kcInfo,ch:halfAt&&i>=halfAt?chordB:chordNow,nx:halfAt&&i>=halfAt?chordC:chordNext,tr:trMsg,sb:rollSbNow,sc:rollSecNow});
   if(!muted){const hj=()=>H?(hr()-.5)*0.02*H*tgM():0,hv=()=>H?1+(hr()-.5)*0.3*H:1,now=ctx.currentTime;
    const fIdx=i-(n-fl),fillOn=inFill&&fIdx>=fillFirst,fHere=fillOn&&curFill[fIdx]&&curFill[fIdx].length>0;
    const fEv=fillOn?(curFill[fIdx]||[]):[],fKeep=fillOn&&!!(curFill.keep&&curFill.keep[Math.floor(fIdx/sub)]),fKick=fEv.some(e=>(e.n==36||e.n==35)&&!e.o),fCym=fEv.some(e=>e.n==42||e.n==46);
@@ -5282,7 +5290,7 @@ prInit();prDraw();
   if(sp.get('xp')){setSel($('xlen'),sp.get('xp'));history.replaceState(null,'',location.pathname);$('xst').textContent='Your settings from Notion are loaded. Tap Export to build and save your MP3.';setTimeout(()=>{if(window.mmShowTab)mmShowTab('Export');$('xbtn').scrollIntoView({block:'center'});$('xbtn').focus()},300)}}})();
 ['xby','xtimes','xci','bon','kon','arr','ab','cb','av','ac','prog','cprog','bpc','fe','bmode','kmode','rbars','pre','ts'].forEach(id=>{const e=$(id);if(e)e.addEventListener('change',()=>setTimeout(xInfo,0))});xInfo();
 
-</script><script>(function(){const C=['#e8412c','#f28c28','#f6c33b','#efe6d2'];document.querySelectorAll('.sec>h4').forEach((h,i)=>h.style.setProperty('--band',C[i%4]))})();</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Modal Metronome · Version 2026-11-29.4</p>
+</script><script>(function(){const C=['#e8412c','#f28c28','#f6c33b','#efe6d2'];document.querySelectorAll('.sec>h4').forEach((h,i)=>h.style.setProperty('--band',C[i%4]))})();</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Modal Metronome · Version 2026-12-01.1</p>
 <script>/* 2026-11-29.1: the sliders that follow the groove until they are touched (Loose to tight, Simple to busy). The saved value is "auto" or a number. */
 (function(){const $=id=>document.getElementById(id),sv=()=>{try{if(typeof window.save==='function')window.save()}catch(e){}};
  [['dtg','dtgr','dtga'],['kbusy','kbusyr','kbusya']].forEach(([h,r,b])=>{const H=$(h),R=$(r),B=$(b);if(!H||!R)return;
@@ -5572,6 +5580,7 @@ document.addEventListener('click',function(e){var t=e.target&&e.target.closest&&
 <div class="lsong"><button type="button" class="big style" id="lyStyle" aria-haspopup="dialog"><small>Style (sets the whole band)</small><b id="lyStyleV">Rock</b></button><button type="button" class="big" id="lySong" aria-haspopup="dialog"><small>Song</small><b id="lySongV">Untitled song</b></button></div>
 <h2 id="lySecH">Sections: the song plays left to right</h2>
 <div class="secs" id="lySecs" role="group" aria-labelledby="lySecH"></div>
+<div class="swrow" id="lyWholeR" hidden><span>Play the whole song (sections left to right)</span><button type="button" class="sw" id="lyWhole" role="switch" aria-checked="false" aria-label="Play the whole song"><i></i></button></div>
 <section class="panel" id="lyPanel" aria-label="The picked section">
 <div class="hrow"><h3 class="ptitle" id="lyPT">Verse</h3><div class="stp" role="group" aria-label="Bars in this section"><button type="button" id="lyBm" aria-label="Fewer bars">&minus;</button><span id="lyBars">8 bars</span><button type="button" id="lyBp" aria-label="More bars">+</button></div></div>
 <div><div class="hint" id="lyCH" style="margin-bottom:6px">Chords in this section</div><div class="chords" id="lyChords"></div></div>
@@ -5713,17 +5722,23 @@ function keyUI(){const v=$('key').value;[...keyGrid.children].forEach(b=>b.setAt
 const SEC=(t,b,c,g,sp)=>({t,n:'',b,p:'custom',c,sp:sp||1,g:g||'main'});
 const STY=[
  ['Rock','rock',112,'I V vi IV','IV I V V',{pb:50}],['Pop','pop',116,'vi IV I V','I V vi IV',{pb:60}],['Funk','funk',98,'ii7 V9','IVmaj7 iii7 ii7 V7',{pb:70}],
- ['Motown','motown',118,'I vi IV V','IV V I vi',{pb:75}],['Jazz trio','jazz',132,'ii7 V7 Imaj7 VI7','iii7 VI7 ii7 V7',{pair:'piano',pb:50,t2:'bridge'}],['Reggae','onedrop',76,'I IV','vi IV I V',{pb:60}],
- ['Blues shuffle','shuffle',104,'I7 IV7 I7 I7 IV7 IV7 I7 I7 V7 IV7 I7 V7','',{pb:50,one:12}],['Bossa nova','bossa',128,'Imaj7 II7 ii7 V7','ii7 V7 Imaj7 VI7',{pair:'piano',pb:50,sp:2,t2:'bridge'}],['Ballad','ballad',68,'I iii IV V','vi IV I V',{pb:50}],
+ ['Motown','motown',118,'I vi IV V','IV V I vi',{pb:75}],['Jazz trio','jazz',132,'ii7 V7 Imaj7 vi7','iii7 vi7 ii7 V7',{pair:'piano',pb:50,t2:'bridge'}],['Reggae','onedrop',76,'I IV','vi IV I V',{pb:60}],
+ ['Blues shuffle','shuffle',104,'I7 IV7 I7 I7 IV7 IV7 I7 I7 V7 IV7 I7 V7','',{pb:50,one:12}],['Bossa nova','bossa',128,'Imaj7 vi7 ii7 V7','ii7 V7 Imaj7 IVmaj7',{pair:'piano',pb:50,sp:2,t2:'bridge'}],['Ballad','ballad',68,'I iii IV V','vi IV I V',{pb:50}],
  ['Salsa','salsa',92,'I IV V IV','ii7 V7',{pb:50}],['Hip-hop','boombap',90,'vi7 ii7','IVmaj7 iii7 vi7 vi7',{pb:55,sp:2}],['Just a click','click',0,'','',{click:1}]];
-function applyStyle(i){const [name,g,bp,v,c,o]=STY[i],P_=typeof P!=='undefined'?P:{};if(!P_[g])return;
+// chords a style tile writes; any other chords in a section were set by the user, and a style change keeps them (2026-12-01.1)
+// (2026-12-01.1) every style chord is in the parent major key, except the blues shuffle's dominant 7ths. The older starters stay listed, so a song
+// still holding one is known as a starter (not typed by the user) and a style change replaces it.
+const STYC=new Set(['I7 IV7 I7 V7','ii7 V7 Imaj7 VI7','iii7 VI7 ii7 V7','Imaj7 II7 ii7 V7']);STY.forEach(x=>{if(x[3])STYC.add(x[3]);if(x[4])STYC.add(x[4])});
+function userSong(){try{const s=songParse($('song').value);if(s&&s.s.some(x=>x.p!=='custom'||!STYC.has(x.c)))return s}catch(e){}return null}
+function applyStyle(i){const [name,g,bp,v,c,o]=STY[i],P_=typeof P!=='undefined'?P:{};if(!P_[g])return;const mine=o.click?null:userSong();
  if($('arr').checked)setv('arr',false);setv('pre',g);
  for(const id of ['dbusy','k1busy','k2busy','k1har','k2har','ptg','dtg','kbusy'])$(id).value='auto';
  $('pbusy').value='auto';setv('bbusy',50);setv('brange','normal');
  if(o.click){setv('bon',false);setv('kon',false);$('song').value=''}
  else{setv('bon',true);$('kpair').value=o.pair||'auto';try{kPairSet()}catch(e){}fire($('kpair'));setv('kon',true);setv('kcomp','auto');setv('kvoice','auto');try{if(window.mixSet){mixSet('p','m',0);mixSet('d','m',0)}}catch(e){}
   const sp=o.sp||1,S=o.one?[SEC('intro',4,'I7 IV7 I7 V7','light'),SEC('verse',o.one,v)]:[SEC('intro',4,v,'light',sp),SEC('verse',8,v,'main',sp),SEC(o.t2||'chorus',8,c,o.t2?'main':'big',o.t2?sp:1)];
-  $('song').value=JSON.stringify({s:S,lp:-1,m:g})}
+  if(mine){const k={s:mine.s.map(x=>Object.assign({},x,{c:x.p==='custom'?x.c:''})),lp:mine.lp,m:g};if(mine.w)k.w=1;$('song').value=JSON.stringify(k)}
+  else{const k={s:S,lp:1,m:g};if(songModePref()){k.w=1;k.lp=-1}$('song').value=JSON.stringify(k)}}
  $('stl').value=name;const t=bp||(P_[g]&&P_[g].bpm);if(t&&!(typeof playing!=='undefined'&&playing))try{setBpm(t)}catch(e){}
  try{autoUI()}catch(e){}pick=0;lastSong=null;sync(true);sv();closeSheet()}
 STY.forEach((s,i)=>{const b=E('button','tile','<b>'+s[0]+'</b>');b.type='button';b.onclick=()=>applyStyle(i);b.dataset.n=s[0];styTiles.appendChild(b)});
@@ -5741,27 +5756,29 @@ const domSig=()=>JSON.stringify([dom(),$('arr').checked,$('av').value,$('ac').va
 function song(){const t=$('song').value;let s=null;try{s=songParse(t)}catch(e){}if(s)return s;const d=dom();
  if($('arr').checked)return {legacy:1,lp:-1,m:$('av').value,s:[{t:'verse',n:'',b:+$('ab').value||8,p:d.p,c:d.c,sp:d.sp,g:$('av').value},{t:'chorus',n:'',b:+$('cb').value||8,p:d.p,c:d.c,sp:d.sp,g:$('ac').value}]};
  let b=8;try{b=Math.max(1,Math.min(64,progBars()))}catch(e){}return {legacy:1,lp:-1,m:$('pre').value,s:[{t:'verse',n:'',b,p:d.p,c:d.c,sp:d.sp,g:'main'}]}}
-function commit(s,quiet){const o={s:s.s.map(x=>({t:x.t,n:x.n||'',b:x.b,p:x.p,c:x.p==='custom'?x.c:'',sp:x.sp,g:x.g})),lp:s.lp,m:s.m||$('pre').value};
+function commit(s,quiet){const n=s.s.length,pk=Math.max(0,Math.min(n-1,pick)),o={s:s.s.map(x=>({t:x.t,n:x.n||'',b:x.b,p:x.p,c:x.p==='custom'?x.c:'',sp:x.sp,g:x.g})),lp:s.w?-1:pk,m:s.m||$('pre').value};if(s.w)o.w=1;
  if($('arr').checked){$('arr').checked=false;try{if(window.mmVcUI)mmVcUI()}catch(e){}}const t=JSON.stringify(o);$('song').value=t;lastSong=t;if(pick>=o.s.length)pick=o.s.length-1;sv();if(!quiet)secUI();try{xInfo()}catch(e){}}
 function loadSec(s){const x=s.s[pick];if(!x)return;applying=true;try{const pr=$('prog');if(x.p==='custom'||![...pr.options].some(o=>o.value===x.p)){if(x.p!=='custom'){pr.value='custom';$('cprog').value=x.p}else{pr.value='custom';$('cprog').value=x.c}}else pr.value=x.p;$('bpc').value=String(x.sp);$('cpl').style.display=pr.value==='custom'?'':'none';try{chordPreview()}catch(e){}}finally{applying=false}}
 const secName=x=>x.n||TN[x.t]||'Verse';
 function secUI(){const s=song(),box=$('lySecs');if(pick>=s.s.length)pick=s.s.length-1;if(pick<0)pick=0;let h='';
- s.s.forEach((x,i)=>{h+='<button type="button" class="chip'+(i===playK?' playing':'')+'" data-i="'+i+'" aria-pressed="'+(i===pick?'true':'false')+'"><b>'+esc(secName(x))+'</b><small>'+(s.legacy&&s.s.length===1?'repeats':x.b+' bar'+(x.b===1?'':'s'))+(s.lp===i?' · loop':'')+'</small></button>'});
+ s.s.forEach((x,i)=>{h+='<button type="button" class="chip'+(i===playK?' playing':'')+'" data-i="'+i+'" aria-pressed="'+(i===pick?'true':'false')+'"><b>'+esc(secName(x))+'</b><small>'+(s.legacy&&s.s.length===1?'repeats':x.b+' bar'+(x.b===1?'':'s'))+(!s.w&&s.lp===i&&s.s.length>1?' · loop':'')+'</small></button>'});
  h+='<button type="button" class="chip add" id="lyAdd" aria-haspopup="dialog"><b>+ Add</b></button>';box.innerHTML=h;
  const x=s.s[pick];$('lyPT').textContent=secName(x);$('lyBars').textContent=s.legacy&&s.s.length===1?'repeats':x.b+' bar'+(x.b===1?'':'s');
- $('lyLoop').setAttribute('aria-checked',s.lp===pick?'true':'false');$('lyEar').disabled=pick===0;$('lyLat').disabled=pick===s.s.length-1;$('lyDel').disabled=s.s.length<2;
+ $('lyLoop').setAttribute('aria-checked',!s.w&&s.lp===pick?'true':'false');{const one=s.s.length<2;$('lyWhole').setAttribute('aria-checked',s.w?'true':'false');$('lyWholeR').hidden=one;$('lySecH').textContent=one?'Sections':s.w?'Sections: the song plays left to right':'Sections: Play loops the one you pick'}$('lyEar').disabled=pick===0;$('lyLat').disabled=pick===s.s.length-1;$('lyDel').disabled=s.s.length<2;
  const sg=$('lySecG');if(sg.dataset.built!=='1'){let o='<option value="main">The style\'s main groove</option><option value="light">Lighter (the same groove, played down)</option><option value="big">Bigger (the same groove, lifted)</option><option value="half">Half-time</option><option value="drop">Drums drop out</option>';for(const og of $('pre').querySelectorAll('optgroup')){o+='<optgroup label="'+esc(og.label)+'">';for(const q of og.children)o+='<option value="'+esc(q.value)+'">'+esc(q.textContent)+'</option>';o+='</optgroup>'}sg.innerHTML=o;sg.dataset.built='1'}
  sg.value=[...sg.options].some(o=>o.value===x.g)?x.g:'main';chordsUI()}
 function keyName(){try{if(typeof parentName==='string'&&parentName&&!(typeof playing!=='undefined'&&playing&&$('kcm').value!=='off'))return parentName.replace(/b$/,'\u266d').replace(/#$/,'\u266f')}catch(e){}const o=$('key').selectedOptions[0];return o?o.textContent.trim().split(' / ')[0]:'C'}
 function chordsUI(){const box=$('lyChords');let pr=[];{const g0=[tonicNow,modeNow,chLiteral,badToks];try{pr=hRe(parseProg())}catch(e){}if(typeof playing!=='undefined'&&playing){tonicNow=g0[0];modeNow=g0[1];chLiteral=g0[2];badToks=g0[3]}}const kn=keyName();
  $('lyCH').textContent='Chords in this section (key of '+kn+')'+(pr.length&&typeof hLvl==='function'&&hLvl()>=7?' · rewritten by the Harmony slider':'');
  const h=pr.slice(0,32).map(c=>'<div class="chd"><b>'+esc(c.label)+'</b><small>'+esc(c.rn||'')+'</small></div>').join('')||'<p class="note">No chords yet. Tap Change chords.</p>';if(h!==box.dataset.h){box.dataset.h=h;box.innerHTML=h;if(playK===pick||playK<0)[...box.children].forEach((t,i)=>t.classList.toggle('now',i===playCh))}}
-$('lySecs').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;if(b.id==='lyAdd'){addSheet();return}pick=+b.dataset.i;const s=song();if(!s.legacy)loadSec(s);secUI()});
+$('lySecs').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;if(b.id==='lyAdd'){addSheet();return}pick=+b.dataset.i;const s=song();if(!s.legacy){if(!s.w&&s.lp!==pick)commit(s,true);loadSec(s)}secUI()});
 function edit(fn){const s=song();fn(s,s.s[pick]);delete s.legacy;commit(s);loadSec(song())}
 $('lyBm').onclick=()=>edit((s,x)=>{const i=BARS.findIndex(b=>b>=x.b);x.b=BARS[Math.max(0,(i<0?BARS.length:i)-1)]});
 $('lyBp').onclick=()=>edit((s,x)=>{const n=BARS.find(b=>b>x.b);x.b=n||x.b});
 $('lySecG').onchange=()=>edit((s,x)=>{x.g=$('lySecG').value});
-$('lyLoop').onclick=()=>edit(s=>{s.lp=s.lp===pick?-1:pick});
+$('lyLoop').onclick=()=>edit(s=>{if(!s.w&&s.lp===pick)s.w=1;else s.w=0;remember(s.w)});
+const remember=w=>{try{localStorage.setItem('drumMachine:songMode',w?'1':'0')}catch(e){}};
+$('lyWhole').onclick=()=>{const s=song();if(s.legacy&&s.s.length<2)return;edit(s2=>{s2.w=s2.w?0:1;remember(s2.w)})};
 $('lyEar').onclick=()=>{if(pick>0)edit(s=>{const a=s.s.splice(pick,1)[0];s.s.splice(pick-1,0,a);if(s.lp===pick)s.lp=pick-1;else if(s.lp===pick-1)s.lp=pick;pick--})};
 $('lyLat').onclick=()=>edit(s=>{if(pick<s.s.length-1){const a=s.s.splice(pick,1)[0];s.s.splice(pick+1,0,a);if(s.lp===pick)s.lp=pick+1;else if(s.lp===pick+1)s.lp=pick;pick++}});
 $('lyCopy').onclick=()=>edit((s,x)=>{if(s.s.length<24){s.s.splice(pick+1,0,Object.assign({},x));if(s.lp>pick)s.lp++;pick++}});
@@ -5839,7 +5856,7 @@ function top(){try{$('lyBpm').textContent=bpm;$('lyKeyV').textContent=keyName();
 function sheetUI(name){if(name==='chords')progList();if(name==='key')keyUI();if(name==='more')finUI();if(name==='style'&&G.grooves.open)grooveList()}
 let lastDom='';
 function sync(force){try{const t=$('song').value;
- if(force||t!==lastSong){lastSong=t;const s=song();pick=0;if(!s.legacy)loadSec(s);secUI();lastDom=domSig()}
+ if(force||t!==lastSong){lastSong=t;const s=song();pick=!s.w&&s.lp>=0?s.lp:0;if(!s.legacy)loadSec(s);secUI();lastDom=domSig()}
  else{const d=domSig();if(d!==lastDom){lastDom=d;const s=song();if(!s.legacy&&!applying&&!(typeof restoring!=='undefined'&&restoring)){const x=s.s[pick],v=dom();if(x&&(x.p!==v.p||(v.p==='custom'&&x.c!==v.c)||x.sp!==v.sp)){x.p=v.p;x.c=v.c;x.sp=v.sp;commit(s,true)}}secUI()}}
  top();cards();if(!(typeof restoring!=='undefined'&&restoring)&&!(typeof playing!=='undefined'&&playing))chordsUI();if(curSheet==='more')finUI();if(curSheet==='chords'&&document.activeElement!==$('cprog'))progList();{const sb=$('songBack'),A=$('lyA');if(sb&&sb.parentNode!==A){sb.className='btn';sb.style.cssText='';A.insertBefore(sb,A.querySelector('.lsong'))}}}catch(e){dbg(e)}}
 document.addEventListener('change',()=>setTimeout(sync,0),true);document.addEventListener('input',e=>{if(e.target&&(e.target.id==='cprog'))setTimeout(sync,0)},true);
