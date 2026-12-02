@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* check_bgaudio.js v1.0.0 (2026-12-02). Checks the background-playback hand-over (shared/bgaudio.js) in simple-metronome/index.html.
+/* check_bgaudio.js v1.1.0 (2026-12-02). Checks the background-playback hand-over (shared/bgaudio.js) in simple-metronome/index.html.
    Usage:  node tools/check_bgaudio.js <page url> [--webkit]
      Serve the repo root first (python3 -m http.server 8765) and pass e.g. http://localhost:8765/simple-metronome/index.html
      Chromium by default; --webkit uses Playwright's WebKit build (needs its system libraries). Works on the beta copy (gate unlocked as in
@@ -13,20 +13,27 @@
         spacing across the seam equals the beat.
      4. Visible again: Web Audio takes over at the element's point in the bar (reported in ms), the element stops, the volume comes back.
      5. Speed trainer: hidden mid-climb holds the speed reached; coming back, the climb carries on from that bar.
-     6. Stop while hidden stops the element. No page errors. */
+     6. Stop while hidden stops the element. No page errors.
+   v1.1.0 (2026-12-02, shared/bgaudio.js v1.1.0): the hand-over checks above run on the iOS branch (window.__bgForce = 'ios', the test hook),
+   since that is where it happens; a desktop block checks the real desktop branch: hidden, Web Audio keeps playing and nothing hands over;
+   if the audio engine then stalls (the test suspends it), the hand-over follows within about a second; visible again, Web Audio is back.
+     7. The hidden loop carries Simple Metronome's beat grid, level sounds and level volumes (lv=3021, l3=wood, l2=bongo, Timpani, v1=40): the WAV
+        is the app's bar, beat 2 silent.
+     8. Platform detection: iPhone/iPad (Safari, Chrome, Firefox) and iPadOS as a Mac with touch = ios; Mac Safari, Windows, Linux = desktop. */
 const pw = require('playwright');
 const argv = process.argv.slice(2), WK = argv.includes('--webkit'), url = argv.find(a => !a.startsWith('--'));
 if (!url) { console.log('usage: node tools/check_bgaudio.js <page url> [--webkit]'); process.exit(2) }
 const GATE_KEY = 'chmaGate', GATE_HASH = 'cc4e6ddd43692b4072bc164e645ceea2d471f89b4168fc7b1443e21d127652c2';
 let fail = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fail++ };
 const wait = ms => new Promise(r => setTimeout(r, ms));
-async function open(b, q) {
+async function open(b, q, force) {
   const ctx = await b.newContext(); const p = await ctx.newPage(); const errs = [];
   p.on('pageerror', e => errs.push(e.message));
-  await p.addInitScript(([GK, GH]) => { localStorage.setItem(GK, GH); localStorage.removeItem('chma-simple-metronome');
+  await p.addInitScript(([GK, GH, F]) => { localStorage.setItem(GK, GH); localStorage.removeItem('chma-simple-metronome'); if (F) window.__bgForce = F;
+    const A = window.AudioContext; window.__acs = []; window.AudioContext = function (o) { const c = new A(o); window.__acs.push(c); return c }; window.AudioContext.prototype = A.prototype;
     // let the test flip visibility: document.visibilityState / hidden read window.__vis
     window.__vis = 'visible'; Object.defineProperty(Document.prototype, 'visibilityState', { configurable: true, get: () => window.__vis });
-    Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => window.__vis === 'hidden' }) }, [GATE_KEY, GATE_HASH]);
+    Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => window.__vis === 'hidden' }) }, [GATE_KEY, GATE_HASH, force === undefined ? 'ios' : force]);
   await p.goto(url.replace(/[?#].*$/, '') + q); await p.waitForFunction(() => window.__sm, null, { timeout: 15000 });
   return { p, ctx, errs };
 }
@@ -104,5 +111,45 @@ const WAVCHK = () => fetch(window.__sm.bg().el.src).then(r => r.arrayBuffer()).t
     const sg = await p.evaluate(() => window.__sm.segs().map(x => x.bpm + 'x' + (x.bars === null ? 'inf' : x.bars) + '@' + x.b0).join(' '));
     ok(/^80x2@2 84x4@4 88x4@8 /.test(sg), `climb carries on from the held bar: ${sg}`);
     ok(!errs.length, 'climb: no page errors ' + errs.join(' | ')); await ctx.close() }
+  // 7 (v1.1.0): the hidden loop carries a custom beat grid and level sounds (Simple Metronome 2026-12-02.5): lv=3010, Woodblock on level 3
+  { const { p, ctx, errs } = await open(b, '?ts=4/4&bpm=120&snd=timp&sub=1&lv=3021&l3=wood&l2=bongo&v1=40');
+    await p.click('#go'); await p.waitForFunction(() => window.__sm.state().loop, null, { timeout: 10000 }); await wait(1500);
+    const g = await p.evaluate(() => window.__sm.bg().gain); await setVis(p, 'hidden');
+    await p.waitForFunction(() => window.__sm.bg().on && window.__sm.bg().el && !window.__sm.bg().el.paused, null, { timeout: 5000 }).catch(() => {});
+    const r = await p.evaluate(g => fetch(window.__sm.bg().el.src).then(x => x.arrayBuffer()).then(ab => { const v = new DataView(ab), nc = v.getUint16(22, true), sr = v.getUint32(24, true), fr = v.getUint32(40, true) / 2 / nc;
+      const L = window.__sm.state().loop.buf.getChannelData(0), n = L.length; let cmp = 0; for (let i = 0; i < n; i++) cmp = Math.max(cmp, Math.abs(v.getInt16(44 + i * nc * 2, true) / 32768 - Math.max(-1, Math.min(1, L[i] * g))));
+      const pk = (a, b) => { let m = 0; for (let i = Math.round(a * sr); i < Math.round(b * sr); i++) m = Math.max(m, Math.abs(v.getInt16(44 + i * nc * 2, true) / 32768)); return m };
+      return { cmp, frames: fr, n, beats: [pk(0, 0.1), pk(0.5, 0.6), pk(1, 1.1), pk(1.5, 1.6)], loaded: ['bongh', 'timpl'].every(n => window.__sm.state().loaded.includes(n)) } }), g);
+    ok(r.cmp < 1e-4 && r.frames % r.n === 0 && r.beats[0] > 0.05 && r.beats[2] > 0.05 && r.beats[3] > 0.02 && r.beats[1] < 1e-3 && r.loaded,
+      `custom grid lv=3021, Woodblock on level 3, Bongos on level 2, Timpani at 40 % on level 1: the WAV is the app's own bar (diff ${r.cmp.toExponential(1)}), beat 2 silent (peaks ${r.beats.map(x => x.toFixed(3)).join(' ')}), recordings loaded ${r.loaded}`);
+    ok(!errs.length, 'custom grid: no page errors ' + errs.join(' | ')); await ctx.close() }
+  // 8 (v1.1.0): which user agents count as iOS (hand over at once): iPhone/iPad (Safari, Chrome, Firefox), iPadOS reporting as a Mac with touch
+  { const UAS = [['Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1', 5, 'ios'],
+      ['Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/126.0 Mobile/15E148 Safari/604.1', 5, 'ios'],
+      ['Mozilla/5.0 (iPad; CPU OS 16_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/127.0 Mobile/15E148 Safari/605.1.15', 5, 'ios'],
+      ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15', 5, 'ios'],
+      ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15', 0, 'desktop'],
+      ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36 Edg/126.0', 0, 'desktop'],
+      ['Mozilla/5.0 (X11; Linux x86_64; rv:127.0) Gecko/20100101 Firefox/127.0', 0, 'desktop']];
+    const got = []; for (const [ua, tp, want] of UAS) { const c = await b.newContext({ userAgent: ua }), p = await c.newPage();
+      await p.addInitScript(tp => Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { configurable: true, get: () => tp }), tp);
+      await p.goto(url.replace(/[?#].*$/, '').replace(/simple-metronome\/.*$/, 'shared/chma.css')); await p.addScriptTag({ url: url.replace(/simple-metronome\/.*$/, 'shared/bgaudio.js') });
+      got.push([want, await p.evaluate(() => BgAudio.platform())]); await c.close() }
+    ok(got.every(([w, g]) => w === g), 'platform detection: ' + got.map(([w, g]) => g + (w === g ? '' : ' (want ' + w + ')')).join(', ') + ' (iPhone Safari, iPhone Chrome, iPad Firefox, iPadOS as Mac, Mac Safari, Windows Edge, Linux Firefox)') }
+  // desktop branch (real user agent): no hand-over while Web Audio keeps running; a stall hands over; back to Web Audio when visible
+  { const { p, ctx, errs } = await open(b, '?ts=4/4&bpm=120&snd=click&sub=1&lv=3121&l3=wood', null);
+    await p.click('#go'); await p.waitForFunction(() => window.__sm.state().loop, null, { timeout: 10000 }); await wait(1200);
+    const g0 = await p.evaluate(() => window.__sm.bg().gain); await setVis(p, 'hidden'); await wait(2500);
+    const d = await p.evaluate(() => ({ plat: BgAudio.platform(), mode: BgAudio.lastHidden && BgAudio.lastHidden.mode, on: window.__sm.bg().on, gain: window.__sm.bg().gain, st: window.__acs[0].state, el: !!(window.__sm.bg().el && !window.__sm.bg().el.paused) }));
+    ok(d.plat === 'desktop' && d.mode === 'watch' && !d.on && !d.el && d.gain === g0 && d.st === 'running', `desktop, hidden 2.5 s: no hand-over, Web Audio plays on (platform ${d.plat}, ${d.mode}, element playing ${d.el}, gain ${d.gain.toFixed(3)}, context ${d.st})`);
+    await p.evaluate(() => window.__acs[0].suspend()); await p.waitForFunction(() => window.__sm.bg().on, null, { timeout: 4000 }).catch(() => {}); await wait(600);
+    const s = await p.evaluate(() => ({ on: window.__sm.bg().on, stalled: BgAudio.lastHidden.stalled, el: !window.__sm.bg().el.paused }));
+    ok(s.on && s.stalled && s.el, `desktop, the audio engine stalls while hidden: the element takes over (on ${s.on}, stalled ${s.stalled}, element playing ${s.el})`);
+    await setVis(p, 'visible'); await p.waitForFunction(() => !window.__sm.bg().on, null, { timeout: 5000 }).catch(() => {}); await wait(300);
+    const v = await p.evaluate(() => ({ on: window.__sm.bg().on, st: window.__acs[0].state, gain: window.__sm.bg().gain }));
+    ok(!v.on && v.st === 'running' && Math.abs(v.gain - g0) < 1e-6, `desktop, visible again: Web Audio back (on ${v.on}, context ${v.st})`);
+    await setVis(p, 'hidden'); await wait(300); await setVis(p, 'visible'); await wait(1500);
+    ok(await p.evaluate(() => !window.__sm.bg().on && BgAudio.lastHidden.mode === 'watch' && !BgAudio.lastHidden.stalled), 'desktop, a quick switch away and back: no hand-over');
+    ok(!errs.length, 'desktop: no page errors ' + errs.join(' | ')); await ctx.close() }
   await b.close(); console.log(fail ? fail + ' check(s) failed' : 'all checks passed'); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1) });

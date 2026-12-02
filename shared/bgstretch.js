@@ -1,4 +1,5 @@
-/* bgstretch.js v1.0.0 (2026-12-02, owner request: every app that plays sound keeps playing in another tab or app; CLAUDE.md "Background playback").
+/* bgstretch.js v1.1.0 (2026-12-02; v1.1.0 adds h.hidden(): hand over only where hidden-page audio stops, see shared/bgaudio.js v1.1.0;
+   owner report on desktop: switching tabs made the sound stutter. v1.0.0 2026-12-02, owner request: every app that plays sound keeps playing in another tab or app; CLAUDE.md "Background playback").
    Background playback for the players built on Signalsmith Stretch (speed + key on Web Audio): Blues Shuffle and Major 7th play-alongs,
    Song Dissector. Needs shared/bgaudio.js first (BgAudio.create and BgAudio.wav); plain script, gives window.BgStretch.
 
@@ -23,7 +24,10 @@
                              span starts, in seconds of the track), at the engine's scale (16384 = full scale)
      opt.cfg(sr)            optional: engine.configure() options
      opt.ctx(), opt.mute(on), opt.resume(pos, at), opt.halt(pos), opt.toggle()
-   then h.update() whenever settings change (cheap; it debounces), h.unlock() from the Play tap, h.hide() / h.show() on visibilitychange. */
+   then h.update() whenever settings change (cheap; it debounces), h.unlock() from the Play tap, h.hidden() / h.show() on visibilitychange.
+   h.hidden() (v1.1.0) goes through BgAudio.onHidden: h.hide() at once on iPhone/iPad, elsewhere only if the audio engine actually stalls
+   (desktop browsers keep a hidden tab's Web Audio playing, and a hand-over there is only an audible seam). h.hide() itself is unchanged and
+   still hands over at once, so an app that has not moved to h.hidden() behaves exactly as v1.0.0. */
 (function () {
   'use strict';
   var BS = {}, WINDOW = 120, SECTION_MAX = 60, PAD = 0.5, XF = 0.01;
@@ -166,7 +170,9 @@
           return pl.play(Math.min(w.secs - 0.05, (Date.now() - t1) / 1000)) });
       start.then(function () { if (g === gen) muteNow() }, fail);
     };
+    H.hidden = function () { var c = null; try { c = opt.ctx() } catch (e) {} if (BG && BG.onHidden) BG.onHidden(c, H.hide); else H.hide() };
     H.show = function () {
+      if (BG && BG.onShown) BG.onShown();
       if (!H.on) return; var g = ++gen, c = opt.ctx(), e0 = el();
       // paused from the lock screen (or it ran out): show paused at that spot, whatever state the audio engine is in
       if (userPaused || !e0 || e0.paused) { var p0 = where(0); H.on = false; H.mode = null; ours = true; try { if (P && e0 === P.el) P.stop(); else if (e0) e0.pause() } catch (x) {} ours = false;

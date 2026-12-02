@@ -42,6 +42,14 @@
 
 <!-- ============================================================ -->
 <h2>Shared and site</h2>
+<h3>shared/bgaudio.js v1.1.0 and shared/bgstretch.js v1.1.0 2026-12-02 (beta 2026-12-02)</h3>
+<h4>Added</h4>
+<ul>
+  <li><code>shared/bgaudio.js</code>: <code>BgAudio.platform()</code>, <code>BgAudio.onHidden(ac, go)</code> and <code>BgAudio.onShown()</code>. Owner report on desktop: "when I switch pages and put it in the background, the audio stutters". Desktop browsers keep a hidden tab's Web Audio running, so the hand-over to the <code>&lt;audio&gt;</code> element there was only an audible seam. <code>onHidden</code> hands over at once on iOS/iPadOS (iPhone/iPad/iPod in the user agent, or "Macintosh" with touch points), and elsewhere watches the audio context (every 300 ms and on statechange) and hands over only if it stops (state not running, or its clock running at under half speed). Test hook <code>window.__bgForce</code> ('ios' or 'desktop') for the checkers.</li>
+  <li><code>shared/bgstretch.js</code>: <code>h.hidden()</code>, the same gate in front of <code>h.hide()</code>; <code>h.show()</code> cancels the watch.</li>
+  <li>Both are additive: an app that still calls its hand-over directly behaves exactly as v1.0.0, so the live apps are unchanged until their new versions leave beta.</li>
+  <li>Checkers: <code>tools/check_bgaudio.js</code> v1.1.0, <code>tools/check_bgaudio_drum.js</code> v1.1.0 and <code>tools/check_bgstretch.js</code> v1.1.0 run the hand-over checks on the iOS branch and add a desktop block (no hand-over while the engine runs, a stall hands over, Web Audio back on return); <code>check_bgaudio.js</code> also checks the platform detection on seven user agents and that the hidden loop carries Simple Metronome's beat grid.</li>
+</ul>
 <h3>shared/bgstretch.js v1.0.0 2026-12-02 (beta 2026-12-02)</h3>
 <h4>Added</h4>
 <ul>
@@ -165,6 +173,22 @@
 </ul>
 
 <h2>Simple Metronome — simple-metronome/</h2>
+<h3>Version 2026-12-02.5 (beta 2026-12-02)</h3>
+<h4>Added</h4>
+<ul>
+  <li>Beat grid: tap a beat to set it loud/medium/soft/silent; choose a sound for each level (owner request). One column per beat of the time signature (4/4 has 4, 7/8 has 7, 9/8 (2+2+2+3) has 9), each a stack of three blocks lit to its level; a tap cycles 3, 2, 1, 0 (silent) and back to 3. The grid replaces the beat dots and shows the playing beat (orange outline during the count-in). Columns are buttons ("Beat 2, level 1 of 3"); Enter cycles, Up and Down change the level, Left and Right move between beats.</li>
+  <li>Level 3 (loudest), Level 2 and Level 1 menus: "Same sound" (the default, today's sound at that level) or any click sound (Click, Beep, Woodblock, Claves, Cowbell, Cat and so on). With the Drum beat the menus are greyed out and the levels shape the groove instead (3 = the big kick, 2 = the group kick, 1 = the normal beat, 0 = silent). A silent beat silences its subdivisions too. The 1st beat extra sound is unchanged (on beat 1, unless beat 1 is silent).</li>
+  <li>The defaults are exactly the old accents (beat 1 = 3, group starts = 2, other beats = 1), so an untouched grid sounds as before: every audited song link renders sample for sample the same bar as 2026-12-02.4 (<code>tools/check_simple_metronome.js --baseline</code>).</li>
+  <li>Links and saved settings: <code>lv</code> (one digit per beat, e.g. <code>lv=3010</code>) and <code>l3</code>, <code>l2</code>, <code>l1</code> (e.g. <code>l3=cow&amp;l2=wood&amp;l1=click</code>), saved additively (<code>lv</code>, <code>lvTs</code>, <code>l3</code>, <code>l2</code>, <code>l1</code>). A song link (<code>pre=</code>) takes the defaults unless it names them; changing the time signature by hand resets the grid to that meter's defaults. The background loop carries the grid and the level sounds.</li>
+  <li>A volume slider for each level, beside its sound (0 to 100 %, default 100 % = as before; owner request "level options for each sound, simple"). It scales everything on that level's beats, the Drum beat included; subdivisions keep their volume. Saved (<code>v3</code>, <code>v2</code>, <code>v1</code>) and in links (<code>?v2=60</code>); the background loop carries it.</li>
+  <li>Four new sounds in the Sound, level, 1st beat and subdivision menus (owner request): Timpani (kettle drum), Toms, Snare and Bongos. Real CC0 recordings: timpani from VCSL (new <code>simple-metronome/sounds/timpani-hi.mp3</code>, <code>timpani-lo.mp3</code>, 18 KB together), toms and snare from the Modal Metronome's CC0 Virtuosity Drums jazz kit, bongos from its VCSL bongos (reused, no new bytes). Timpani, Toms and Bongos play the high drum on level 3 and the low drum on the other levels. Levels matched to the hand clap and tambourine; a synthesized stand-in plays if a recording can't load. Sources in <code>simple-metronome/sounds/SOURCES.md</code> v2.1.0.</li>
+  <li>The level menus use short names (Same sound, Cat, Dog, Timpani) so they fit beside the sliders on a phone.</li>
+  <li><code>tools/check_simple_metronome.js</code> v1.2.0: checks 16-23 (defaults, muting, level sounds by sample and pitch, tap cycling and keyboard, link round trip, phone layout at 375/390/430 px, the new sounds on every level, level volumes).</li>
+</ul>
+<h4>Fixed</h4>
+<ul>
+  <li>Desktop: switching tabs no longer makes the sound stutter (owner report). The background hand-over to the <code>&lt;audio&gt;</code> element now runs only where a hidden page's audio actually stops: at once on iPhone/iPad (iPadOS reporting as a Mac included; Chrome and Firefox there are WebKit too), and elsewhere only if the audio engine really stalls. Chrome, Edge, Firefox and Mac Safari keep playing the normal engine untouched, so there is no seam. Through <code>shared/bgaudio.js</code> v1.1.0 <code>BgAudio.onHidden</code> (<code>simple-metronome/index.html</code>).</li>
+</ul>
 <h3>Version 2026-12-02.4 (beta 2026-12-02)</h3>
 <h4>Fixed</h4>
 <ul>
@@ -1336,6 +1360,11 @@
 
 <!-- ============================================================ -->
 <h2>Song Dissector — song-player/</h2>
+<h3>Version 2026-12-02.2 (beta 2026-12-02)</h3>
+<h4>Fixed</h4>
+<ul>
+  <li>Desktop: switching tabs no longer makes the sound stutter (owner report). The background hand-over to the <code>&lt;audio&gt;</code> element now runs only where a hidden page's audio actually stops: at once on iPhone/iPad (iPadOS reporting as a Mac included; Chrome and Firefox there are WebKit too), and elsewhere only if the audio engine really stalls. Chrome, Edge, Firefox and Mac Safari keep playing the normal engine untouched, so there is no seam. Through <code>shared/bgaudio.js</code> v1.1.0 <code>BgAudio.onHidden</code> (<code>shared/bgstretch.js</code> v1.1.0 <code>h.hidden()</code>). While the page is hidden the player no longer stops itself when the audio engine pauses; the watch hands over to the element instead (<code>song-player/index.html</code>).</li>
+</ul>
 <h3>Version 2026-12-02.1 (beta 2026-12-02)</h3>
 <h4>Fixed</h4>
 <ul>
@@ -1538,6 +1567,11 @@
 
 <!-- ============================================================ -->
 <h2>Modal Metronome — drum-machine/</h2>
+<h3>Version 2026-12-02.3 (beta 2026-12-02)</h3>
+<h4>Fixed</h4>
+<ul>
+  <li>Desktop: switching tabs no longer makes the sound stutter (owner report). The background hand-over to the <code>&lt;audio&gt;</code> element now runs only where a hidden page's audio actually stops: at once on iPhone/iPad (iPadOS reporting as a Mac included; Chrome and Firefox there are WebKit too), and elsewhere only if the audio engine really stalls. Chrome, Edge, Firefox and Mac Safari keep playing the normal engine untouched, so there is no seam. Through <code>shared/bgaudio.js</code> v1.1.0 <code>BgAudio.onHidden</code> (<code>drum-machine/index.html</code>).</li>
+</ul>
 <h3>Version 2026-12-02.2 (beta 2026-12-02)</h3>
 <h4>Fixed</h4>
 <ul>
@@ -2475,6 +2509,11 @@
 
 <!-- ============================================================ -->
 <h2>Blues Shuffle Play-Along — practice-player/blues-shuffle/ (not on the hub)</h2>
+<h3>Version 2026-12-02.2 (beta 2026-12-02)</h3>
+<h4>Fixed</h4>
+<ul>
+  <li>Desktop: switching tabs no longer makes the sound stutter (owner report). The background hand-over to the <code>&lt;audio&gt;</code> element now runs only where a hidden page's audio actually stops: at once on iPhone/iPad (iPadOS reporting as a Mac included; Chrome and Firefox there are WebKit too), and elsewhere only if the audio engine really stalls. Chrome, Edge, Firefox and Mac Safari keep playing the normal engine untouched, so there is no seam. Through <code>shared/bgaudio.js</code> v1.1.0 <code>BgAudio.onHidden</code> (<code>shared/bgstretch.js</code> v1.1.0 <code>h.hidden()</code>). While the page is hidden the player no longer stops itself when the audio engine pauses; the watch hands over to the element instead (<code>practice-player/blues-shuffle/index.html</code>).</li>
+</ul>
 <h3>Version 2026-12-02.1 (beta 2026-12-02)</h3>
 <h4>Fixed</h4>
 <ul>
@@ -2489,6 +2528,11 @@
 </ul>
 
 <h2>Major 7th Play-Along — practice-player/major-7th/ (not on the hub)</h2>
+<h3>Version 2026-12-02.2 (beta 2026-12-02)</h3>
+<h4>Fixed</h4>
+<ul>
+  <li>Desktop: switching tabs no longer makes the sound stutter (owner report). The background hand-over to the <code>&lt;audio&gt;</code> element now runs only where a hidden page's audio actually stops: at once on iPhone/iPad (iPadOS reporting as a Mac included; Chrome and Firefox there are WebKit too), and elsewhere only if the audio engine really stalls. Chrome, Edge, Firefox and Mac Safari keep playing the normal engine untouched, so there is no seam. Through <code>shared/bgaudio.js</code> v1.1.0 <code>BgAudio.onHidden</code> (<code>shared/bgstretch.js</code> v1.1.0 <code>h.hidden()</code>). While the page is hidden the player no longer stops itself when the audio engine pauses; the watch hands over to the element instead (<code>practice-player/major-7th/index.html</code>).</li>
+</ul>
 <h3>Version 2026-12-02.1 (beta 2026-12-02)</h3>
 <h4>Fixed</h4>
 <ul>
