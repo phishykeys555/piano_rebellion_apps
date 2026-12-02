@@ -584,6 +584,9 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text!important;user-
   const volG=()=>0.45*Math.pow(VOL/100,2); // 0.6 (about -4.5 dB, 2026-11-20): 100% now peaks well under full scale instead of leaning on the limiter // squared: the bottom of the slider is truly quiet (20% = 4% gain, about -28 dB)
   function bus(){ const a=ctx(); if(!BUS||BUS.context!==a){ const g=a.createGain(), lim=a.createDynamicsCompressor(); lim.threshold.value=-6; lim.knee.value=0; lim.ratio.value=20; lim.attack.value=0.001; lim.release.value=0.08; g.gain.value=volG(); g.connect(lim).connect(a.destination); BUS=g } return BUS }
   function abortRun(){ hypeStop(120); if(!run&&!sess&&!arc&&!calHook) return; calHook=null; run=null; hush(); if(sess||arc) stopSession(true); $("go").disabled=false; $("hear").disabled=false; $("arcSplash").hidden=true; lockUI(); drawBar(null);
+    // 2026-12-02.2 (CLAUDE.md "Background playback": interactive apps pause cleanly): a practice loop that was running ends too, so the
+    // next "Start" starts a try (it used to only stop the loop), and the button reads "Start" again. The try in progress is never scored.
+    try{ if(loopOn||loopAt!=null||loopRes){ loopAt=null; loopRes=null; $("go").textContent="Start" } }catch(e){}
     msg(null,"Paused","The app was in the background, so this try stopped. Press \"Start\" to go again.") }
   document.addEventListener("visibilitychange",()=>{ if(document.hidden) abortRun() }); window.addEventListener("pagehide",()=>abortRun());
   // every scheduled sound is kept until it ends, so Stop (or the app going to the background) silences the rest of the bar at once
@@ -1568,7 +1571,7 @@ class NoteFlux{
   if(document.fonts) document.fonts.ready.then(()=>{ if(!run) drawBar(curRes) });
 })();
 </script>
-<p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Rhythm Trainer · Version 2026-12-02.1</p>
+<p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Rhythm Trainer · Version 2026-12-02.2</p>
 <div id="chma-beta" style="position:fixed;left:calc(8px + env(safe-area-inset-left,0px));top:calc(8px + env(safe-area-inset-top,0px));z-index:2147483647;background:#c4302b;color:#fff;font:700 12px/1 -apple-system,Helvetica,Arial,sans-serif;letter-spacing:.08em;padding:6px 9px;border-radius:6px;pointer-events:none;opacity:.92">BETA</div>
 </body>
 </html>
