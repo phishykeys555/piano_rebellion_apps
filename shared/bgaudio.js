@@ -1,4 +1,5 @@
-/* bgaudio.js v1.0.0 (2026-12-02, owner report: "a student starts it on one page on her iPad, then goes to her music in another tab, and the player stops").
+/* bgaudio.js v1.1.0 (2026-12-02; v1.1.0 adds BgAudio.onHidden / onShown, owner report on desktop: "when I switch pages ... and put it in the
+   background, the audio stutters". v1.0.0 2026-12-02, owner report: "a student starts it on one page on her iPad, then goes to her music in another tab, and the player stops").
    Keeps an app's sound going when the user switches tabs or apps, or locks the screen. Shared by every app that plays sound (see CLAUDE.md,
    "Background playback"). Plain script, no build step: <script src="../shared/bgaudio.js"></script> gives window.BgAudio.
 
@@ -18,7 +19,18 @@
      5. On show: the app restarts Web Audio at player.phase() (seconds into the bar), then calls player.stop().
    Limits: volume is baked into the WAV (iOS ignores audio.volume); nothing can change while hidden except play/pause from the lock screen;
    the hand-over in each direction is aligned to the bar position but not sample-exact: coming back is within a few ms; going away, the
-   first hand-over of a visit can land up to the element's start-up lag late (about 80 ms in desktop Chromium), later ones are corrected. */
+   first hand-over of a visit can land up to the element's start-up lag late (about 80 ms in desktop Chromium), later ones are corrected.
+   WHEN to hand over (v1.1.0): only where hidden-page audio actually stops. Desktop browsers (Chrome, Edge, Firefox, macOS Safari) keep a
+   hidden tab's AudioContext running, so a hand-over there only adds an audible seam (the stutter the owner heard). BgAudio.onHidden(ac, go)
+   combines two tests, and the app calls it on visibilitychange -> hidden instead of going straight to its hand-over:
+     - iOS/iPadOS (iPhone/iPad/iPod in the user agent, or iPadOS reporting as a Mac: "Macintosh" with navigator.maxTouchPoints > 1;
+       Chrome and Firefox there are WebKit too): go() at once. WebKit suspends the context as the page hides, and timers are frozen, so
+       waiting to see it stall would leave a gap.
+     - Everywhere else: Web Audio keeps playing, no hand-over. A watchdog (every 300 ms, or as often as the hidden tab's timers run, and on
+       the context's statechange) calls go() only if the context really stops: state not 'running', or currentTime advancing at under half
+       the wall clock over 300 ms or more. So an unknown browser that does suspend still gets the <audio> element, a beat or so late.
+   BgAudio.onShown() on visible cancels the watch. Test hook: window.__bgForce = 'ios' or 'desktop' picks the branch (checkers only).
+   Apps opt in by calling onHidden; an app that still calls its hand-over directly behaves exactly as v1.0.0. */
 (function () {
   'use strict';
   var BG = {};
@@ -100,6 +112,31 @@
       ms.playbackState = on ? 'playing' : 'paused';
       if (h) ['play', 'pause', 'stop'].forEach(function (k) { if (h[k]) try { ms.setActionHandler(k, h[k]) } catch (e) {} });
     } catch (e) {}
+  };
+
+  // v1.1.0: the platforms that suspend a hidden page's AudioContext. 'ios' = iPhone/iPad/iPod, or iPadOS's desktop-class Safari (Mac UA + touch)
+  BG.platform = function () {
+    var f = window.__bgForce; if (f === 'ios' || f === 'desktop') return f;
+    var ua = navigator.userAgent || '';
+    return /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1) ? 'ios' : 'desktop';
+  };
+  // v1.1.0: call on visibilitychange -> hidden with the app's AudioContext and its hand-over. Returns 'now' (handed over at once) or 'watch'.
+  var watchEnd = null;
+  BG.onShown = function () { if (watchEnd) watchEnd() };
+  BG.onHidden = function (ac, go) {
+    BG.onShown(); BG.lastHidden = { mode: null, stalled: false };
+    if (BG.platform() === 'ios' || !ac) { BG.lastHidden.mode = 'now'; go(); return 'now' }
+    BG.lastHidden.mode = 'watch';
+    var t0 = performance.now(), c0 = ac.currentTime, iv = null, rec = BG.lastHidden;
+    var end = function () { clearInterval(iv); try { ac.removeEventListener('statechange', check) } catch (e) {} if (watchEnd === end) watchEnd = null };
+    var check = function () {
+      if (!(document.hidden || document.visibilityState === 'hidden')) { end(); return }
+      var t = performance.now(), c = ac.currentTime, dt = (t - t0) / 1000;
+      if (ac.state !== 'running' || (dt >= 0.3 && c - c0 < dt * 0.5)) { end(); rec.stalled = true; go(); return }
+      if (dt >= 0.3) { t0 = t; c0 = c }
+    };
+    iv = setInterval(check, 300); try { ac.addEventListener('statechange', check) } catch (e) {}
+    watchEnd = end; return 'watch';
   };
 
   // onHide / onShow on visibilitychange
