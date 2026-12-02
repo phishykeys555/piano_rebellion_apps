@@ -133,7 +133,7 @@ button,a,label,summary,select,input{-webkit-tap-highlight-color:transparent}
  <ul><li><kbd>Space</kbd> play or pause</li><li><kbd>&uarr;</kbd> <kbd>&rarr;</kbd> faster by 10, <kbd>&darr;</kbd> <kbd>&larr;</kbd> slower by 10</li><li><kbd>Shift</kbd> with an arrow: 1 BPM</li><li><kbd>L</kbd> loop, <kbd>R</kbd> start over, <kbd>T</kbd> tap tempo, <kbd>C</kbd> I played it clean</li></ul>
 </details>
 
-<p class="appver">Hanon Speed Trainer · Version 2026-11-30.1</p>
+<p class="appver">Hanon Speed Trainer · Version 2026-12-02.1</p>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -194,6 +194,7 @@ function render(){
  try{if('mediaSession' in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:'Hanon Exercise '+ex+' · '+bpm+' BPM',artist:'Clarendon Hills Music Academy'})}catch(e){}}
 function draw(){const d=audio.duration||0,c=audio.currentTime||0,p=d?c/d*100:0;$('fill').style.width=p+'%';$('knob').style.left=p+'%';$('cur').textContent=fmt(c);$('dur').textContent=fmt(d);$('bar').setAttribute('aria-valuenow',Math.round(p));$('bar').setAttribute('aria-valuetext',fmt(c)+' of '+fmt(d))}
 audio.addEventListener('timeupdate',draw);
+// Loop is the element's own loop (2026-12-02.1): it keeps looping in another tab or app, or with the screen locked, where page scripts may not run
 audio.addEventListener('ended',()=>{if(loop){audio.currentTime=0;audio.play().catch(()=>{})}else{playing=false;render()}});
 audio.addEventListener('error',()=>{$('msg').textContent='Could not load this track. Check your connection, then tap "Play".'});
 audio.addEventListener('playing',()=>{$('msg').textContent=''});
@@ -203,7 +204,7 @@ audio.addEventListener('play',()=>{if(!playing){playing=true;render()}});
 $('play').onclick=()=>{if(playing){audio.pause();playing=false}else{playing=true;if(audio.error){$('msg').textContent='Loading…';load(true)} /* the last try failed (offline): fetch the track again */audio.play().catch(e=>{playing=false;$('msg').textContent=audio.error||(e&&e.name==='NotSupportedError')?'Could not load this track. Check your connection, then tap "Play".':'Tap "Play" again to start.';render()})}render()};
 $('down').onclick=()=>setBpm(bpm-10);$('up').onclick=()=>setBpm(bpm+10);
 $('restart').onclick=()=>{audio.currentTime=0;draw()};
-$('loop').onclick=()=>{loop=!loop;render()};
+$('loop').onclick=()=>{loop=!loop;audio.loop=loop;render()};
 $('exSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.ex;if(n===ex)return;ex=n;bpm=snap(store.get('bpm'+ex,bpm));load(false)};
 $('levels').onclick=e=>{const b=e.target.closest('button');if(!b)return;level=+b.dataset.l;render()};
 $('hands').onclick=e=>{const b=e.target.closest('button');if(!b)return;hand=b.dataset.h;render()};
@@ -211,7 +212,13 @@ $('grid').onclick=e=>{const b=e.target.closest('button');if(!b)return;setBpm(+b.
 (function(){const bar=$('bar');let drag=false;const seek=x=>{const r=bar.getBoundingClientRect();const f=Math.min(1,Math.max(0,(x-r.left)/r.width));if(audio.duration){audio.currentTime=f*audio.duration;draw()}};
  bar.addEventListener('pointerdown',e=>{drag=true;bar.setPointerCapture(e.pointerId);seek(e.clientX)});bar.addEventListener('pointermove',e=>{if(drag)seek(e.clientX)});bar.addEventListener('pointerup',()=>drag=false);
  bar.addEventListener('keydown',e=>{if(!audio.duration)return;const d=e.key==='ArrowRight'||e.key==='ArrowUp'?5:e.key==='ArrowLeft'||e.key==='ArrowDown'?-5:e.key==='Home'?-1e9:0;if(!d)return;e.preventDefault();e.stopPropagation();audio.currentTime=Math.max(0,Math.min(audio.duration-0.1,audio.currentTime+d));draw()})})();
+// Keeps playing when you switch tabs or apps, or lock the screen (2026-12-02.1, owner request; CLAUDE.md "Background playback"): the track is
+// an <audio> element, which iPad/iPhone Safari lets play on in the background (unlike a Web Audio engine). 'playback' also plays through the
+// silent switch, and pauses music playing in another app or tab. Lock screen / Control Center play and pause drive the Play button.
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+try{const ms=navigator.mediaSession;if(ms){ms.setActionHandler('play',()=>{if(!playing)$('play').click()});ms.setActionHandler('pause',()=>{if(playing)$('play').click()});
+ try{ms.setActionHandler('stop',()=>{if(playing)$('play').click()})}catch(e){}
+ audio.addEventListener('play',()=>{try{ms.playbackState='playing'}catch(e){}});audio.addEventListener('pause',()=>{try{ms.playbackState='paused'}catch(e){}})}}catch(e){}
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='INPUT')return;if(e.code==='Space'){if(e.target.closest&&e.target.closest('button,a,summary'))return; /* Space on a focused button presses that button */e.preventDefault();$('play').click()}else if(e.key==='ArrowUp'||e.key==='ArrowRight')setBpm(bpm+(e.shiftKey?1:10));else if(e.key==='ArrowDown'||e.key==='ArrowLeft')setBpm(bpm-(e.shiftKey?1:10));else if(!e.shiftKey&&!(e.target.closest&&e.target.closest('input,select,textarea'))){const k=e.key.toLowerCase();if(k==='l')$('loop').click();else if(k==='r')$('restart').click();else if(k==='t')tapTempo();else if(k==='c')logClean()}});
 // ---- fine tempo, tap tempo, volume ----
 $('nudge').onclick=e=>{const b=e.target.closest('button[data-n]');if(!b)return;setBpm(bpm+(+b.dataset.n))};
@@ -252,5 +259,6 @@ $('shareRes').onclick=()=>{const b=bestOf(ex,hand),g=GOALS[ex][level][HI[hand]],
 let clr=0;$('clearH').onclick=()=>{if(!clr){$('clearH').textContent='Tap again to clear';clr=setTimeout(()=>{clr=0;$('clearH').textContent='Clear history'},4000);return}
  clearTimeout(clr);clr=0;$('clearH').textContent='Clear history';['best','hist','days','secs'].forEach(k=>{try{localStorage.removeItem('hanon_'+k)}catch(e){}});$('pm').textContent='History cleared.';progRender()};
 load(false);
+window.__hanon=()=>audio; // test hook (tools/check_bg_pause.js)
 </script><style>.chma-share{margin-left:auto;min-height:44px;padding:0 14px;font-size:13px;white-space:nowrap}</style><script src="../shared/share.js"></script><script>/* Share this app: a small button in the brand header, next to the version (shared/share.js adds the short link + studio site) */(function(){function add(){try{if(window.chmaHead)chmaHead()}catch(e){}const h=document.querySelector(".chma-head");if(!h||h.querySelector(".chma-share"))return;const b=document.createElement("button");b.type="button";b.className="chma-share";b.textContent="Share this app";b.setAttribute("aria-label","Share this app");b.addEventListener("click",()=>chmaShare.share({app:"hanon-player",text:"Hanon Speed Trainer: Hanon Exercises 1 and 2, 50 to 280 BPM, with level tempo goals."}));h.insertBefore(b,h.querySelector(".chma-ver"))}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",add);else add()})();</script>
 </body></html>
