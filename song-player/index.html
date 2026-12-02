@@ -3,7 +3,7 @@
 <title>Song Dissector · Clarendon Hills Music Academy</title>
 <meta name="description" content="Play along with your song at any speed and in any key. Section loop and speed-up trainer.">
 <link rel="stylesheet" href="../shared/chma.css">
-<script src="../shared/brand.js"></script>
+<script src="../shared/brand.js"></script><script src="../shared/bgaudio.js"></script><script src="../shared/bgstretch.js"></script>
 <style>
 :root{--bg:#191919;--card:#232323;--line:#3a3a3a;--text:#f0efed;--mut:#a5a29c;--acc:#ff5a3c;--acc2:#ffb020;--ok:#4cc38a}
 @media (prefers-color-scheme:light){:root{--bg:#ffffff;--card:#f7f6f3;--line:#d9d7d2;--text:#2c2c2b;--mut:#6b6964;--acc:#d9411e;--acc2:#b77700;--ok:#1f8a57}}
@@ -160,7 +160,7 @@ function status(t){$('load').hidden=!t;$('load').textContent=t||''}
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 function unlock(){if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC({latencyHint:'playback'});ctx.onstatechange=onState}if(ctx.state!=='running')ctx.resume().catch(()=>{})}
 // Phone locked, a call came in, or Siri spoke: iOS stops the audio clock. Pause at the right spot so the button never shows pause over silence.
-function onState(){if(ctx.state!=='running'&&playing&&ready){stop();status('Paused: the sound was interrupted (screen lock or a call). Tap "▶" to keep going.')}}
+function onState(){if(BGH.on)return; /* hidden: the <audio> element is playing (below) */if(ctx.state!=='running'&&playing&&ready){stop();status('Paused: the sound was interrupted (screen lock or a call). Tap "▶" to keep going.')}}
 // Engine setup: 120 ms blocks, and a hop (the step between analyses, about 30 ms) that is a whole number of the 128-sample audio callbacks.
 // The engine re-reads its input once per callback, so a hop that split a callback put each analysis up to 127 samples off the beat (blurred time).
 // Live, each hop's work is spread over its callbacks (split): the stock setup did it all in one callback every 30 ms, a spike that stalled slower devices.
@@ -193,7 +193,7 @@ async function loadParts(list,boost=1){cancelX();if(lastX){URL.revokeObjectURL(l
 function gains(){return parts.map((_,i)=>solo>=0?(i===solo?pg[i]/100:0):(muted[i]?0:pg[i]/100))}
 // engine gains: with a 'rest' part the first track is the whole record, so rest = record - parts
 function engineGains(){const u=gains();if(src[0]!=='mix'||src.length<2)return u;const r=u[u.length-1];return [r].concat(u.slice(0,-1).map(g=>g-r))}
-function sendGains(){if(node&&node.setGains)node.setGains(engineGains());[...$('parts').children].forEach((r,i)=>{r.classList.toggle('off',gains()[i]===0);const m=r.querySelector('.m'),so=r.querySelector('.s');m.classList.toggle('on',muted[i]);so.classList.toggle('on',solo===i);m.setAttribute('aria-pressed',!!muted[i]);so.setAttribute('aria-pressed',solo===i)});save()}
+function sendGains(){if(node&&node.setGains)node.setGains(engineGains());BGH.update();[...$('parts').children].forEach((r,i)=>{r.classList.toggle('off',gains()[i]===0);const m=r.querySelector('.m'),so=r.querySelector('.s');m.classList.toggle('on',muted[i]);so.classList.toggle('on',solo===i);m.setAttribute('aria-pressed',!!muted[i]);so.setAttribute('aria-pressed',solo===i)});save()}
 const PRESETS=[['Full band',()=>{solo=-1;muted=parts.map(()=>false)}],['No piano (you play it)',()=>{solo=-1;muted=parts.map(k=>k==='piano')},'piano'],['Piano only',()=>{solo=parts.indexOf('piano')},'piano'],['No guitar (you play it)',()=>{solo=-1;muted=parts.map(k=>k==='guitar')},'guitar'],['Guitar only',()=>{solo=parts.indexOf('guitar')},'guitar'],['No vocals',()=>{solo=-1;muted=parts.map(k=>k==='vocals')},'vocals'],['Vocals only',()=>{solo=parts.indexOf('vocals')},'vocals'],['Drums + bass',()=>{solo=-1;muted=parts.map(k=>k!=='drums'&&k!=='bass')},'drums'],['No drums',()=>{solo=-1;muted=parts.map(k=>k==='drums')},'vocals']];
 function buildMix(){PN.other=parts.includes('guitar')||parts.includes('piano')?'Other':'Everything else';const box=$('parts');box.innerHTML='';$('mix').hidden=parts.length<2;$('mixChips').innerHTML='';
  PRESETS.forEach(([n,f,need])=>{if(need&&!parts.includes(need))return;const b=document.createElement('button');b.textContent=n;b.onclick=()=>{f();sendGains()};$('mixChips').appendChild(b)});
@@ -201,7 +201,7 @@ function buildMix(){PN.other=parts.includes('guitar')||parts.includes('piano')?'
   r.querySelector('input').oninput=e=>{pg[i]=+e.target.value;sendGains()};r.querySelector('.m').onclick=()=>{muted[i]=!muted[i];if(solo===i)solo=-1;sendGains()};r.querySelector('.s').onclick=()=>{solo=solo===i?-1:i;sendGains()};box.appendChild(r)});sendGains()}
 function loopRange(){if(!$('loop').checked)return [0,0];return A!=null&&B!=null?[A,B]:[0,dur]}
 function apply(){const r=rate(),k=semi();
- if(node){const [ls,le]=loopRange();node.schedule({rate:r,semitones:k,loopStart:ls,loopEnd:le});if(gain)gain.gain.setTargetAtTime(vol(),ctx.currentTime,0.02)}
+ if(node){const [ls,le]=loopRange();node.schedule({rate:r,semitones:k,loopStart:ls,loopEnd:le});if(gain&&!BGH.on)gain.gain.setTargetAtTime(vol(),ctx.currentTime,0.02)}BGH.update();
  $('spdN').textContent=$('speed').value+'%';$('spdS').textContent=r===1?'speed · original tempo':'speed · '+(r<1?'slowed down':'sped up');
  $('keyN').textContent=(k>0?'+':'')+k;$('keyS').textContent='key · '+IVN[k];
  [...$('spdChips').children].forEach(b=>{const on=+b.dataset.v===+$('speed').value;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
@@ -209,8 +209,8 @@ function apply(){const r=rate(),k=semi();
 [50,60,75,90,100].forEach(v=>{const b=document.createElement('button');b.textContent=v+'%';b.dataset.v=v;b.onclick=()=>{$('speed').value=v;apply()};$('spdChips').appendChild(b)});
 function now(){return playing?Math.min(dur,pos+Math.min(0.2,(performance.now()-posAt)/1000)*rate()):pos}
 function seek(t){t=Math.max(0,Math.min(dur-0.05,t));pos=t;posAt=performance.now();lastPos=t;if(node)jump({input:t})}
-let wake=0;function start(){if(!ready)return;unlock();status('');clearTimeout(wake);wake=setTimeout(()=>{if(playing&&ctx.state!=='running'){stop();status('Tap "▶" to start the sound.')}},1500);if(pos>=dur-0.5)pos=A!=null?A:0;const [ls,le]=loopRange();if(A!=null&&B!=null&&(pos>=B-0.1||$('loop').checked&&pos<A))pos=A; // a section is set: start at A (with Loop off it stops at B, so ▶ plays the section again)
- jump({active:true,input:pos,rate:rate(),semitones:semi(),loopStart:ls,loopEnd:le});posAt=performance.now();lastPos=pos;playing=true;$('play').textContent='❚❚';$('play').setAttribute('aria-label','Pause')}
+let wake=0;function start(){if(!ready)return;unlock();BGH.unlock();status('');clearTimeout(wake);wake=setTimeout(()=>{if(playing&&ctx.state!=='running'){stop();status('Tap "▶" to start the sound.')}},1500);if(pos>=dur-0.5)pos=A!=null?A:0;const [ls,le]=loopRange();if(A!=null&&B!=null&&(pos>=B-0.1||$('loop').checked&&pos<A))pos=A; // a section is set: start at A (with Loop off it stops at B, so ▶ plays the section again)
+ jump({active:true,input:pos,rate:rate(),semitones:semi(),loopStart:ls,loopEnd:le});posAt=performance.now();lastPos=pos;playing=true;$('play').textContent='❚❚';$('play').setAttribute('aria-label','Pause');BGH.update();BGH.media({title:'Song Dissector',artist:'Clarendon Hills Music Academy'})}
 function stop(){if(!node)return;clearTimeout(wake);pos=now();jump({active:false}); /* late reports from the running engine would move the paused spot back */playing=false;$('play').textContent='▶';$('play').setAttribute('aria-label','Play')}
 $('play').onclick=async()=>{if(!ready)return;if(playing)stop();else start()};
 function onLoop(){if($('ramp').checked){const mx=+$('rampMax').value,nv=Math.min(mx,+$('speed').value+ +$('rampStep').value);$('speed').value=nv;apply()}}
@@ -233,7 +233,31 @@ function showAB(){const xr=$('xrep');if(xr)xr.hidden=!(A!=null&&B!=null);const e
 $('setA').onclick=()=>{A=now();if(B!=null&&B<=A)B=null;showAB()};$('setB').onclick=()=>{if(A==null)A=0;const t=now();if(t>A+0.5){B=t;showAB();if(playing&&$('loop').checked)seek(A)}else{showAB();$('abTxt').textContent='B has to come after A. Play past A, then tap "Set B".'}};$('clrAB').onclick=()=>{A=B=null;showAB()};
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT'||e.target.type==='range')return;const k=e.key;if(k===' '){if(e.target.closest&&e.target.closest('button,a,summary,[role=button],input[type=checkbox]'))return;e.preventDefault();$('play').click()}else if(k==='ArrowLeft')seek(now()-5);else if(k==='ArrowRight')seek(now()+5);
  else if(k==='ArrowUp'){e.preventDefault();nudge('speed',1)}else if(k==='ArrowDown'){e.preventDefault();nudge('speed',-1)}else if(k==='[')nudge('key',-1);else if(k===']')nudge('key',1);else if(k==='a'||k==='A')$('setA').click();else if(k==='b'||k==='B')$('setB').click()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&playing&&ctx&&ctx.state!=='running')ctx.resume().catch(()=>{})});
+// Keeps playing when you switch tabs or apps, or lock the screen (2026-12-02.1, owner request; CLAUDE.md "Background playback").
+// iPad/iPhone Safari suspends a hidden page's audio engine, so while hidden an <audio> element plays (shared/bgstretch.js): the song file itself
+// at the chosen speed when the key is unchanged and every part is on; the A-B section rendered with speed, key and the parts mix (looped);
+// or else the next 2 minutes rendered. Web Audio is muted meanwhile; coming back, the engine restarts at the element's spot.
+// 'playback' (above) plays through the silent switch and pauses music playing in another app or tab.
+let bgURL=null,bgBlob=null;const bgFile=()=>{if(!curList||!curList.length)return null;const f=curList[0].src;if(typeof f==='string')return new URL(f,document.baseURI).href;
+ if(bgBlob!==f){if(bgURL)URL.revokeObjectURL(bgURL);bgBlob=f;bgURL=URL.createObjectURL(f)}return bgURL};
+const BGH=window.BgStretch?BgStretch.handover({Stretch,
+ // "file" mode only when the first source is the whole record (or the only file) and every part is at full level, nothing muted or soloed
+ st:()=>({ready,playing,pos:now(),dur,rate:rate(),semi:semi(),vol:vol(),A,B,loop:$('loop').checked,plain:semi()===0&&!!curList&&(curList.length===1||src[0]==='mix')&&gains().every(g=>g===1),
+  file:bgFile(),id:JSON.stringify([curList&&curList.map(p=>p.k),engineGains(),curBoost])}),
+ // the parts from a0 to a1 s, decoded again from their files (as the MP3 export does): the engine keeps its copy inside the audio thread
+ span:async(a0,a1)=>{const sr=ctx.sampleRate,dc=new OfflineAudioContext(1,1,sr),s0=Math.max(0,Math.floor(a0*sr)),stems=[];
+  for(const p of curList){const ab=typeof p.src==='string'?await fetch(p.src).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}):await p.src.arrayBuffer();
+   let d=await new Promise((res,rej)=>{const q=dc.decodeAudioData(ab,res,rej);if(q&&q.then)q.then(res,rej)});const s1=Math.min(d.length,Math.ceil(a1*sr)),ch=[];
+   for(let c=0;c<Math.min(2,d.numberOfChannels);c++)ch.push(toI16(d.getChannelData(c).subarray(s0,s1),p.boost||curBoost));d=null;stems.push(ch)}
+  const len=Math.min(...stems.map(x=>x[0].length));return {stems:stems.map(x=>x.map(c=>c.length>len?c.slice(0,len):c)),gains:engineGains(),sr,off:s0/sr}},
+ cfg:sr=>engCfg(sr,false),ctx:()=>ctx,mute:on=>{gain.gain.cancelScheduledValues(0);gain.gain.setValueAtTime(on?0:vol(),ctx.currentTime)},
+ resume:(p,at)=>{const [ls,le]=loopRange(),lead=Math.max(0,at-ctx.currentTime);jump({active:true,input:p,output:at,rate:rate(),semitones:semi(),loopStart:ls,loopEnd:le});
+  pos=p;posAt=performance.now()+lead*1000;lastPos=p-lead*rate();gain.gain.cancelScheduledValues(0);gain.gain.setValueAtTime(0,ctx.currentTime);gain.gain.setValueAtTime(vol(),at)},
+ halt:p=>{stop();gain.gain.cancelScheduledValues(0);gain.gain.setValueAtTime(vol(),ctx.currentTime);const q=p==null||p>=dur-0.15?0:p;seek(q);setTimeout(()=>{if(!playing)seek(q)},500)}, // again once the engine's last reports from before the stop are in
+ toggle:on=>{if(on!==playing&&ready)$('play').click()}}):{on:false,update(){},unlock(){},hide(){},show(){},media(){},debug(){return null}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){BGH.hide();return}if(playing&&ctx&&ctx.state!=='running'&&!BGH.on)ctx.resume().catch(()=>{});BGH.show()});
+// back on the page but the audio engine would not resume on its own: the next tap anywhere hands back from the <audio> element
+document.addEventListener('pointerdown',()=>{if(BGH.on&&!document.hidden)BGH.show()},true);
 function restore(){const sv=LS.get();$('speed').value=sv.s!=null?sv.s:100;$('key').value=sv.k||0;$('vol').value=sv.v!=null?sv.v:100;$('loop').checked=sv.l!==false;A=sv.A!=null?sv.A:null;B=sv.B!=null?sv.B:null}
 // The browser only allows sound after a tap, so the song loads on the first tap anywhere (or right away where allowed)
 let L0=null,pending=null;function arm(list,boost){pending=list;status('Tap "▶" to load the song.');$('play').disabled=false;$('play').onclick=async()=>{if(!pending)return;const l=pending;pending=null;$('play').onclick=null;err('');
@@ -331,7 +355,7 @@ SP=Split.attachUI({$,inFrame,auto:QP.get('split')==='1',ready:()=>ready,parts:()
  source:()=>own?(ownFile?{src:ownFile,name:ownFile.name}:null):S?{src:curList&&curList.length===1?curList[0].src:S.f,name:'song:'+id}:null,
  fullUrl:()=>own||!S?null:fullUrl(0)+'&split=1',
  useParts:async list=>{const was=playing,at=now();await loadParts(list,1);seek(at);if(was)start()}});
-window.__sp={exp:exportMp3,ctx:()=>ctx,lastX:()=>lastX,level:()=>{if(!an)return 0;const b=new Float32Array(2048);an.getFloatTimeDomainData(b);let q=0;for(const v of b)q+=v*v;return Math.sqrt(q/2048)},solo:i=>{solo=i;sendGains()},mute:(i,v)=>{muted[i]=v;sendGains()},split:Split,state:()=>({ready,playing,pos:now(),dur,A,B,parts,gains:gains(),eng:engineGains()}),seek,start,stop};
-</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:12px 0 8px;font-family:ui-monospace,Menlo,monospace">Song Dissector · Version 2026-11-28.1</p><p class="appver" style="text-align:center;font-size:10px;opacity:.5;margin:0 0 10px">Time-stretch: Signalsmith Stretch (MIT). Part splitting: Demucs v4 by Meta AI (code MIT): htdemucs_6s for 6 parts (weights CC BY-NC 4.0, per its author) and htdemucs for 4 parts, run on your device with ONNX Runtime Web (MIT, Microsoft).</p>
+window.__sp={exp:exportMp3,ctx:()=>ctx,lastX:()=>lastX,level:()=>{if(!an)return 0;const b=new Float32Array(2048);an.getFloatTimeDomainData(b);let q=0;for(const v of b)q+=v*v;return Math.sqrt(q/2048)},solo:i=>{solo=i;sendGains()},mute:(i,v)=>{muted[i]=v;sendGains()},split:Split,state:()=>({ready,playing,pos:now(),dur,A,B,parts,gains:gains(),eng:engineGains()}),seek,start,stop,bg:()=>Object.assign(BGH.debug()||{},{gain:gain&&gain.gain.value})};
+</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:12px 0 8px;font-family:ui-monospace,Menlo,monospace">Song Dissector · Version 2026-12-02.1</p><p class="appver" style="text-align:center;font-size:10px;opacity:.5;margin:0 0 10px">Time-stretch: Signalsmith Stretch (MIT). Part splitting: Demucs v4 by Meta AI (code MIT): htdemucs_6s for 6 parts (weights CC BY-NC 4.0, per its author) and htdemucs for 4 parts, run on your device with ONNX Runtime Web (MIT, Microsoft).</p>
 <style>.chma-share{margin-left:auto;min-height:44px;padding:0 12px;white-space:nowrap}</style><script src="../shared/share.js"></script><script>/* Share this app: a small button in the brand header, next to the version (shared/share.js adds the short link + studio site). A song opened from a ?s= link adds its own link as an extra line. */(function(){function add(){try{if(window.chmaHead)chmaHead()}catch(e){}const h=document.querySelector(".chma-head");if(!h||h.querySelector(".chma-share"))return;const b=document.createElement("button");b.type="button";b.className="chma-share";b.textContent="Share this app";b.setAttribute("aria-label","Share this app");b.addEventListener("click",()=>{let t="Song Dissector: slow any song down, change the key, loop a section, and split it into parts.";try{const s=window.__songShare&&window.__songShare();if(s)t+="\n"+s.t+": "+s.u}catch(e){}chmaShare.share({app:"song-player",text:t})});h.insertBefore(b,h.querySelector(".chma-ver"))}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",add);else add()})();</script>
 </body></html>
