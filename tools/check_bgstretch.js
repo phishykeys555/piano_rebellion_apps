@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* check_bgstretch.js v1.0.0 (2026-12-02). Checks the background-playback hand-over of the Signalsmith Stretch players (shared/bgstretch.js):
+/* check_bgstretch.js v1.1.0 (2026-12-02). Checks the background-playback hand-over of the Signalsmith Stretch players (shared/bgstretch.js):
    Blues Shuffle and Major 7th play-alongs, Song Dissector (pass a song link, e.g. song-player/index.html?s=all-new-kicks).
    Usage:  node tools/check_bgstretch.js <page url> [--webkit]
      Serve the repo root first (python3 -m http.server 8765) and pass e.g. http://localhost:8765/practice-player/blues-shuffle/index.html
@@ -12,7 +12,10 @@
      section (A-B with Loop on): the clip is rendered while visible; hidden, the element loops whole passes of it (duration = n x pass);
              the clip's seam: the last samples run into the first like the clip runs on.
      window  (key changed): the next stretch is rendered on hide and plays once; back: engine restarts at the spot.
-     lock-screen pause while hidden: back, the app shows paused at that spot. No page errors. */
+     lock-screen pause while hidden: back, the app shows paused at that spot. No page errors.
+   v1.1.0 (2026-12-02, shared/bgaudio.js v1.1.0): the hand-over checks above run on the iOS branch (window.__bgForce = 'ios', the test hook);
+   a desktop block checks the real desktop branch: hidden, Web Audio keeps playing and nothing hands over; if the audio engine then stalls
+   (the test suspends it), the hand-over follows; visible again, Web Audio is back. */
 const pw = require('playwright');
 const argv = process.argv.slice(2), WK = argv.includes('--webkit'), url = argv.find(a => !a.startsWith('--'));
 if (!url) { console.log('usage: node tools/check_bgstretch.js <page url> [--webkit]'); process.exit(2) }
@@ -20,12 +23,12 @@ const GATE_KEY = 'chmaGate', GATE_HASH = 'cc4e6ddd43692b4072bc164e645ceea2d471f8
 let fail = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fail++ };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const G = () => window.__blues || window.__m7 || window.__sp;
-async function open(b) {
+async function open(b, force) {
   const ctx = await b.newContext(); const p = await ctx.newPage(); const errs = [];
   p.on('pageerror', e => errs.push(e.message));
-  await p.addInitScript(([GK, GH]) => { localStorage.setItem(GK, GH); localStorage.removeItem('bluesPlayer'); localStorage.removeItem('m7player');
+  await p.addInitScript(([GK, GH, F]) => { localStorage.setItem(GK, GH); localStorage.removeItem('bluesPlayer'); localStorage.removeItem('m7player'); if (F) window.__bgForce = F;
     window.__vis = 'visible'; Object.defineProperty(Document.prototype, 'visibilityState', { configurable: true, get: () => window.__vis });
-    Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => window.__vis === 'hidden' }) }, [GATE_KEY, GATE_HASH]);
+    Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => window.__vis === 'hidden' }) }, [GATE_KEY, GATE_HASH, force === undefined ? 'ios' : force]);
   await p.goto(url); await p.waitForFunction(() => window.__blues || window.__m7 || window.__sp, null, { timeout: 15000 });
   return { p, ctx, errs };
 }
@@ -98,5 +101,17 @@ async function backCheck(p, label, rate) {
     ok(!s.playing && Math.abs(s.pos - ct) < 0.3, `paused from the lock screen while hidden: back, paused at that spot (${s.pos.toFixed(2)} s vs ${ct.toFixed(2)} s, playing ${s.playing})`);
   }
   ok(!errs.length, 'no page errors ' + errs.join(' | ')); await ctx.close();
+  // desktop branch (real user agent): no hand-over while Web Audio runs; a stall hands over; visible, the engine is back
+  { const { p, ctx, errs } = await open(b, null);
+    await p.click('#play'); await p.waitForFunction(`(${G})().state().playing&&(${G})().state().pos>1`, null, { timeout: 90000 }); await wait(1000);
+    const g0 = (await bg(p)).gain; await setVis(p, 'hidden'); await wait(2500);
+    const d = await p.evaluate(`(()=>{const b=(${G})().bg();return {plat:BgAudio.platform(),mode:BgAudio.lastHidden&&BgAudio.lastHidden.mode,on:b.on,gain:b.gain,st:(${G})().ctx().state}})()`);
+    ok(d.plat === 'desktop' && d.mode === 'watch' && !d.on && d.gain === g0 && d.st === 'running', `desktop, hidden 2.5 s: no hand-over, Web Audio plays on (platform ${d.plat}, ${d.mode}, on ${d.on}, gain ${d.gain}, context ${d.st})`);
+    await p.evaluate(`(${G})().ctx().suspend()`); await p.waitForFunction(`(${G})().bg().on`, null, { timeout: 8000 }).catch(() => {}); await wait(800);
+    const s = await p.evaluate(`(()=>{const b=(${G})().bg();return {on:b.on,stalled:BgAudio.lastHidden.stalled,el:!!(b.el&&!b.el.paused)}})()`);
+    ok(s.on && s.stalled && s.el, `desktop, the audio engine stalls while hidden: the element takes over (on ${s.on}, stalled ${s.stalled}, element playing ${s.el})`);
+    const r = await backCheck(p);
+    ok(r.playing && r.paused && Math.abs(r.gain - g0) < 1e-6, `desktop, visible again: engine plays, element stopped, volume ${r.gain}`);
+    ok(!errs.length, 'desktop: no page errors ' + errs.join(' | ')); await ctx.close() }
   await b.close(); console.log(fail ? fail + ' check(s) failed' : 'all checks passed'); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1) });

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* check_bgaudio_drum.js v1.0.0 (2026-12-02). Checks Modal Metronome's background-playback hand-over (drum-machine/index.html, shared/bgaudio.js).
+/* check_bgaudio_drum.js v1.1.0 (2026-12-02). Checks Modal Metronome's background-playback hand-over (drum-machine/index.html, shared/bgaudio.js).
    Usage:  node tools/check_bgaudio_drum.js <page url> [--webkit]
      Serve the repo root first and pass e.g. http://localhost:8765/drum-machine/index.html (the beta copy works too; the gate is unlocked).
    What it CAN'T do: a desktop browser never suspends a hidden page's audio the way iPad/iPhone Safari does; this only simulates the page
@@ -10,7 +10,10 @@
      2. The WAV is the tapped output: not silent, exactly N bars long.
      3. Back: the scheduler restarts on the element's next bar line (element bar phase at that moment, in ms), the element stops there,
         the volume comes back. 2nd time hidden: the learned start-up lag puts the element on the beat.
-     4. Stop while hidden stops the element. No page errors. */
+     4. Stop while hidden stops the element. No page errors.
+   v1.1.0 (2026-12-02, shared/bgaudio.js v1.1.0): the hand-over checks above run on the iOS branch (window.__bgForce = 'ios', the test hook);
+   a desktop block checks the real desktop branch: hidden, Web Audio keeps playing and nothing hands over; if the audio engine then stalls
+   (the test suspends it), the hand-over follows; visible again, Web Audio is back. */
 const pw = require('playwright');
 const argv = process.argv.slice(2), WK = argv.includes('--webkit'), url = argv.find(a => !a.startsWith('--'));
 if (!url) { console.log('usage: node tools/check_bgaudio_drum.js <page url> [--webkit]'); process.exit(2) }
@@ -29,7 +32,7 @@ const BACK = () => new Promise(res => { const b0 = window.__mmBg(), el = b0.el, 
   console.log('engine: ' + (WK ? 'WebKit ' : 'Chromium ') + b.version());
   for (const [label, setup] of [['100 BPM, drums', { bpm: 100, bon: false, kon: false }], ['140 BPM, band', { bpm: 140, bon: true, kon: true }]]) {
     const ctx = await b.newContext(); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-    await p.addInitScript(([GK, GH]) => { localStorage.setItem(GK, GH);
+    await p.addInitScript(([GK, GH]) => { localStorage.setItem(GK, GH); window.__bgForce = 'ios';
       window.__vis = 'visible'; Object.defineProperty(Document.prototype, 'visibilityState', { configurable: true, get: () => window.__vis });
       Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => window.__vis === 'hidden' }) }, [GATE_KEY, GATE_HASH]);
     await p.goto(url); await p.waitForFunction(() => window.__mmBg, null, { timeout: 30000 }); await wait(1500);
@@ -65,5 +68,24 @@ const BACK = () => new Promise(res => { const b0 = window.__mmBg(), el = b0.el, 
     ok(s2.paused && !s2.on && !s2.playing, `${label}: Stop while hidden stops the element (paused ${s2.paused}, playing ${s2.playing})`);
     ok(!errs.length, `${label}: no page errors ` + errs.join(' | ')); await ctx.close();
   }
+  // desktop branch (real user agent): no hand-over while Web Audio runs; a stall hands over; visible, Web Audio back
+  { const ctx = await b.newContext(); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+    await p.addInitScript(([GK, GH]) => { localStorage.setItem(GK, GH);
+      window.__vis = 'visible'; Object.defineProperty(Document.prototype, 'visibilityState', { configurable: true, get: () => window.__vis });
+      Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => window.__vis === 'hidden' }) }, [GATE_KEY, GATE_HASH]);
+    await p.goto(url); await p.waitForFunction(() => window.__mmBg, null, { timeout: 30000 }); await wait(1500);
+    await p.evaluate(() => { const $ = id => document.getElementById(id); $('ci').value = 0; $('ci').dispatchEvent(new Event('change')); setBpm(120) });
+    await p.evaluate(() => document.getElementById('p').click());
+    await p.waitForFunction(() => { const b = window.__mmBg(); return b.playing && b.ring && b.ring.end > 0 && b.bars.length >= 2 }, null, { timeout: 30000 }); await wait(4500);
+    const g0 = await p.evaluate(() => window.__mmBg().gain); await p.evaluate(() => { window.__vis = 'hidden'; document.dispatchEvent(new Event('visibilitychange')) }); await wait(2500);
+    const d = await p.evaluate(() => ({ plat: BgAudio.platform(), mode: BgAudio.lastHidden && BgAudio.lastHidden.mode, on: window.__mmBg().on, gain: window.__mmBg().gain, st: ctx.state }));
+    ok(d.plat === 'desktop' && d.mode === 'watch' && !d.on && d.gain === g0 && d.st === 'running', `desktop, hidden 2.5 s: no hand-over, Web Audio plays on (platform ${d.plat}, ${d.mode}, on ${d.on}, gain ${d.gain}, context ${d.st})`);
+    await p.evaluate(() => ctx.suspend()); await p.waitForFunction(() => window.__mmBg().on, null, { timeout: 4000 }).catch(() => {}); await wait(600);
+    const s = await p.evaluate(() => ({ on: window.__mmBg().on, stalled: BgAudio.lastHidden.stalled, el: !!(window.__mmBg().el && !window.__mmBg().el.paused) }));
+    ok(s.on && s.stalled && s.el, `desktop, the audio engine stalls while hidden: the element takes over (on ${s.on}, stalled ${s.stalled}, element playing ${s.el})`);
+    await p.evaluate(() => { window.__vis = 'visible'; document.dispatchEvent(new Event('visibilitychange')) }); await p.waitForFunction(() => !window.__mmBg().on, null, { timeout: 8000 }).catch(() => {}); await wait(500);
+    const v = await p.evaluate(() => ({ on: window.__mmBg().on, st: ctx.state, playing: window.__mmBg().playing }));
+    ok(!v.on && v.st === 'running' && v.playing, `desktop, visible again: Web Audio back (on ${v.on}, context ${v.st}, playing ${v.playing})`);
+    ok(!errs.length, 'desktop: no page errors ' + errs.join(' | ')); await ctx.close() }
   await b.close(); console.log(fail ? fail + ' check(s) failed' : 'all checks passed'); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1) });
