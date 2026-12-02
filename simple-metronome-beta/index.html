@@ -103,12 +103,13 @@ label.opt{cursor:default}
   <div class="R">
   <label class="opt"><span class="lbl">Time signature</span><select id="ts"></select></label>
   <div class="opt" id="subRow"><span class="lbl">Subdivision</span><select id="sub" aria-label="Subdivision"></select><select id="subsnd" aria-label="Subdivision sound" title="The sound between the beats"></select></div>
+  <div class="opt" id="swRow" style="display:none"><span class="lbl">Swing</span><input type="range" id="swing" min="1" max="100" step="1" value="67" aria-label="Swing amount" style="flex:1;min-width:0;accent-color:#0a84ff"><span id="swv" style="min-width:4.5em;font-size:13px;text-align:right"></span></div>
   <p class="hint8" id="hint8" hidden>Each click is an eighth note.</p>
   <label class="opt"><span class="lbl">Sound</span><select id="snd"></select></label>
   <label class="opt"><span class="lbl">1st beat</span><select id="first"></select></label>
   <label class="opt" id="addRow"><span class="lbl">Additional sound</span><select id="add" title="Only with the Drum beat sound"></select></label>
   <p class="hint">Space bar starts and stops. Up and down arrows change the speed.</p>
-  <p class="appver">Simple Metronome · Version 2026-11-30.1</p>
+  <p class="appver">Simple Metronome · Version 2026-12-02.1</p>
   </div>
 </main>
 <script>
@@ -123,15 +124,16 @@ const TS={'2/4':{n:2,acc:[0]},'3/4':{n:3,acc:[0]},'4/4':{n:4,acc:[0]},'5/4':{n:5
 const PRE=QS.get('pre')||'', PMAP={waltz:['3/4'],jwaltz:['3/4',1,'ride'],brwaltz:['3/4',1,'ride'],sixeight:['6/8'],mjafro:['6/8',1,'bell'],slowblues:['12/8',1,'drums'],jbshuf:['12/8',1,'drums'],
   shuffle:['4/4',3,'drums'],texas:['4/4',3,'drums'],halfshuf:['4/4',3,'drums'],brshuf:['4/4',3,'ride'],mjelvin:['4/4',3,'ride'],p54swing:['5/4',1,'ride'],p54rock:['5/4',1,'drums'],p78:['7/8',1,'drums']};
 const PM=PMAP[PRE]||(PRE&&PRE!=='click'?[null,null,/jazz|bop|swing|twofeel|uptempo|^br|ride/.test(PRE)?'ride':'drums']:[]);
-const SUBS={1:'♩ Quarters',2:'♫ 8ths',3:'Triplets',4:'16ths'};
+const SUBS={1:'♩ Quarters',2:'♫ 8ths',3:'Triplets',4:'16ths',sw:'♫ Swung 8ths'};
 // 2026-11-24.1 (beta tester request): more sounds, every sound in every menu, a cleaner woodblock (the Modal Metronome's recipe), and a sound for the subdivisions
-const SNDS={click:'Click',wood:'Woodblock',clave:'Claves',sticks:'Sticks',xstick:'Side stick',hat:'Hi-hat',ride:'Ride',bell:'More Cowbell',tamb:'Tambourine',clap:'Hand clap',shaker:'Shaker',drums:'Drum beat'};
-const VOICES={click:'Click',beep:'Beep',wood:'Woodblock',clave:'Claves',sticks:'Sticks',xstick:'Side stick',kick:'Kick',hat:'Hi-hat',ride:'Ride',cow:'Cowbell',tamb:'Tambourine',clap:'Hand clap',shaker:'Shaker'};
+const SNDS={click:'Click',wood:'Woodblock',clave:'Claves',sticks:'Sticks',xstick:'Side stick',hat:'Hi-hat',ride:'Ride',bell:'More Cowbell',tamb:'Tambourine',clap:'Hand clap',shaker:'Shaker',jingle:'Jingle bells',cat:'Cat (meow)',dog:'Dog (woof)',drums:'Drum beat'};
+const VOICES={click:'Click',beep:'Beep',wood:'Woodblock',clave:'Claves',sticks:'Sticks',xstick:'Side stick',kick:'Kick',hat:'Hi-hat',ride:'Ride',cow:'Cowbell',tamb:'Tambourine',clap:'Hand clap',shaker:'Shaker',jingle:'Jingle bells',cat:'Cat (meow)',dog:'Dog (woof)'};
+// Jingle bells, cat and dog (2026-12-02.1, owner request): CC0 recordings from Freesound, see sounds/SOURCES.md
 const SUBSNDS=Object.assign({same:'Same sound'},VOICES);
 const clampB=v=>Math.max(30,Math.min(240,Math.round(v)||70));
 let bpm=clampB(QS.get('bpm')||saved.bpm||70);
 let ts=TS[QS.get('ts')]?QS.get('ts'):{2:'2/4',3:'3/4',4:'4/4',6:'6/8'}[QS.get('beats')]||PM[0]||(PRE?'4/4':TS[saved.ts]?saved.ts:'4/4');
-let sub=SUBS[QS.get('sub')]?+QS.get('sub'):PM[1]||(PRE?1:SUBS[saved.sub]?saved.sub:1);
+let sub=QS.get('sub')==='sw'?2:SUBS[QS.get('sub')]?+QS.get('sub'):PM[1]||(PRE?1:SUBS[saved.sub]?saved.sub:1);
 let snd=SNDS[QS.get('snd')]?QS.get('snd'):PM[2]||(SNDS[saved.snd]?saved.snd:'click');
 let vol=saved.vol!=null?saved.vol:80;
 // 1st beat (2026-11-20): one extra sound on every downbeat, any main sound. Replaces the Kick on 1 button (old setting and ?kick=1 become Kick).
@@ -140,7 +142,10 @@ let first=FIRSTS[QS.get('first')]?QS.get('first'):QS.get('kick')!=null?(QS.get('
 let shk=QS.get('shk')!=null?QS.get('shk')==='1':!!saved.shk, xs=QS.get('xs')!=null?QS.get('xs')==='1':!!saved.xs; // Drum beat additional sound (2026-11-19): shaker on the subdivision, side stick for the snare
 let subS=SUBSNDS[QS.get('subsnd')]?QS.get('subsnd'):SUBSNDS[saved.subS]?saved.subS:'same';
 const ADDS={none:'None',shk:'Shaker (8ths)',xs:'Side stick',both:'Shaker + side stick'};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({bpm,ts,sub,snd,vol,first,shk,xs,subS}))}catch(e){}};
+// Swung 8ths (2026-12-02, owner request): sw 0-100 sets how late the second 8th of each beat lands. 0 = straight (50/50), 67 = triplet swing (2:1), 100 = hard (3:1). ?sub=sw&sw=67 in links.
+let sw=QS.get('sub')==='sw'?Math.max(1,Math.min(100,+QS.get('sw')||67)):QS.get('sub')!=null?0:PRE?0:Math.max(0,Math.min(100,+saved.sw||0));if(sub!==2)sw=0;
+const swText=v=>v<30?'Light':v<55?'Medium':v<75?'Triplet':'Hard';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({bpm,ts,sub,snd,vol,first,shk,xs,subS,sw}))}catch(e){}};
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){} // iPhone: sound even with the ringer switch on silent
 let ac=null,master=null,running=false,C=null,OUT=null;
 // Background play (2026-11-19): iPad/iPhone freeze page timers when you switch apps, so the bar is rendered once and looped on the audio engine (no timers needed to keep time)
@@ -148,10 +153,10 @@ let src=null,t0=0,P0=null,rbT=null,rbN=0;
 function audio(){if(!ac){const AC=window.AudioContext||window.webkitAudioContext;ac=new AC();master=ac.createGain();master.connect(ac.destination);C=ac;OUT=master}master.gain.value=Math.pow(vol/100,1.5);if(ac.state!=='running')ac.resume();return ac}
 // drum samples: the Modal Metronome's Blonde Bop kit (velocity layers 1-5)
 const BUF={},LOAD={};
-function need(names){names.forEach(n=>{if(LOAD[n])return;LOAD[n]=fetch(n.startsWith('cb')?'sounds/'+(n==='cb'?'cowbell':'cowbell-soft')+'.mp3':n==='shaker'?'sounds/shaker.mp3':n==='tamb'?'sounds/tambourine.mp3':n==='clap'?'sounds/clap.mp3':n==='xstick'?'../drum-machine/kits/ss/stick_4.mp3':'../drum-machine/kits/bb/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>audio().decodeAudioData(b,ok,no))).then(d=>{BUF[n]=d;if(running)rebuild()}).catch(()=>{delete LOAD[n]})})}
-const KIT={sticks:['stick_4','stick_3','stick_1'],hat:['kick_4','hat_4','hat_1'],drums:['kick_4','snare_4','hat_4','hat_1','kick_3','shaker','xstick'],ride:['kick_4','ride_4','ride_3','ride_1'],bell:['cb','cbs'],xstick:['xstick'],tamb:['tamb'],clap:['clap'],shaker:['shaker']};
-const VNEED={kick:['kick_4'],cow:['cb'],xstick:['xstick'],sticks:['stick_4','stick_3','stick_1'],hat:['hat_4','hat_1'],ride:['ride_4','ride_3','ride_1'],tamb:['tamb'],clap:['clap'],shaker:['shaker']};
-function samp(n,t,g){const b=BUF[n];if(!b)return false;const s=C.createBufferSource(),v=C.createGain();s.buffer=b;v.gain.value=g;s.connect(v);v.connect(OUT);s.start(t);return true}
+function need(names){names.forEach(n=>{if(LOAD[n])return;LOAD[n]=fetch(n.startsWith('cb')?'sounds/'+(n==='cb'?'cowbell':'cowbell-soft')+'.mp3':n==='shaker'?'sounds/shaker.mp3':n==='tamb'?'sounds/tambourine.mp3':n==='clap'?'sounds/clap.mp3':n==='jingle'?'sounds/jingle-bells.mp3':n==='cat'?'sounds/cat.mp3':n==='dog'?'sounds/dog.mp3':n==='xstick'?'../drum-machine/kits/ss/stick_4.mp3':'../drum-machine/kits/bb/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>audio().decodeAudioData(b,ok,no))).then(d=>{BUF[n]=d;if(running)rebuild()}).catch(()=>{delete LOAD[n]})})}
+const KIT={sticks:['stick_4','stick_3','stick_1'],hat:['kick_4','hat_4','hat_1'],drums:['kick_4','snare_4','hat_4','hat_1','kick_3','shaker','xstick'],ride:['kick_4','ride_4','ride_3','ride_1'],bell:['cb','cbs'],xstick:['xstick'],tamb:['tamb'],clap:['clap'],shaker:['shaker'],jingle:['jingle'],cat:['cat'],dog:['dog']};
+const VNEED={kick:['kick_4'],cow:['cb'],xstick:['xstick'],sticks:['stick_4','stick_3','stick_1'],hat:['hat_4','hat_1'],ride:['ride_4','ride_3','ride_1'],tamb:['tamb'],clap:['clap'],shaker:['shaker'],jingle:['jingle'],cat:['cat'],dog:['dog']};
+function samp(n,t,g,r){const b=BUF[n];if(!b)return false;const s=C.createBufferSource(),v=C.createGain();s.buffer=b;if(r)s.playbackRate.value=r;v.gain.value=g;s.connect(v);v.connect(OUT);s.start(t);return true}
 function beep(t,f,g,len,type){const o=C.createOscillator(),v=C.createGain();o.type=type||'square';o.frequency.value=f;v.gain.setValueAtTime(0.0001,t);v.gain.exponentialRampToValueAtTime(g,t+0.001);v.gain.exponentialRampToValueAtTime(0.0001,t+len);o.connect(v);v.connect(OUT);o.start(t);o.stop(t+len+0.01)}
 // fallback cowbell while the recording loads: the classic drum-machine recipe, two square tones (587 and 845 Hz) through a band-pass, a sharp hit then a short ring
 function cowbell(t,g){const bp=C.createBiquadFilter(),v=C.createGain();bp.type='bandpass';bp.frequency.value=2640;bp.Q.value=1;
@@ -171,6 +176,9 @@ function voice(n,t,lv,g){const G=g!=null?g:[0.45,0.75,0.85,1][lv];
   if(n==='hat')return samp(lv?'hat_4':'hat_1',t,0.9*G);
   if(n==='ride')return samp(lv===3?'ride_4':lv?'ride_3':'ride_1',t,0.9*G);
   if(n==='xstick'||n==='tamb'||n==='clap'||n==='shaker')return samp(n,t,(n==='clap'?0.78:n==='shaker'?0.95:1)*G);
+  // cat and dog: a little higher on beat 1 so the count is clear
+  if(n==='jingle')return samp(n,t,G);
+  if(n==='cat'||n==='dog')return samp(n,t,(n==='cat'?0.8:0.9)*G,lv===3?1.12:1);
   return false}
 // lv: 3 = beat 1, 2 = start of a group (5/4, x/8), 1 = other beat, 0 = subdivision. bi = beat number in the bar
 function hit(t,lv,bi){
@@ -180,7 +188,7 @@ function hit(t,lv,bi){
   if(lv===0&&subS!=='same'){if(!voice(subS,t,0,0.55))beep(t,880,0.12,0.05);return}
   if(snd==='click'){beep(t,[880,1175,1175,1760][lv],[0.12,0.3,0.36,0.5][lv],0.05);return}
   let ok=true;
-  if(/^(wood|clave|xstick|tamb|clap|shaker)$/.test(snd))ok=voice(snd,t,lv);
+  if(/^(wood|clave|xstick|tamb|clap|shaker|jingle|cat|dog)$/.test(snd))ok=voice(snd,t,lv);
   if(snd==='sticks')ok=samp(KIT.sticks[lv>=2?0:lv===1?1:2],t,lv?(lv===3?1:0.8):0.45);
   else if(snd==='bell'){ok=lv?samp('cb',t,[0,0.55,0.75,1][lv]):samp('cbs',t,0.45);if(!ok){cowbell(t,[0.25,0.6,0.75,1][lv]);return}} // recorded cowbell (VCSL, CC0); the synth only until it loads
   else if(snd==='hat'){if(lv===3)samp('kick_4',t,0.9);ok=samp(lv?'hat_4':'hat_1',t,lv?0.9:0.7)}
@@ -192,10 +200,10 @@ function hit(t,lv,bi){
       if(k)samp(lv===3?'kick_4':'kick_3',t,1);else if(!(xs&&samp('xstick',t,1)))samp('snare_4',t,0.75);ok=top(shk?0.75:0.6)}}
   if(!ok)beep(t,[880,1175,1175,1760][lv],[0.12,0.3,0.36,0.5][lv],0.05) // samples still loading: click instead
 }
-function plan(){const T=TS[ts],k=T.e?1:sub;return{T,k,per:T.c?60/bpm/3:60/bpm/k,total:T.n*k}}
+function plan(){const T=TS[ts],k=T.e?1:sub;return{T,k,per:T.c?60/bpm/3:60/bpm/k,total:T.n*k,sr:(!T.e&&!T.c&&k===2&&sw>0)?0.5+0.25*sw/100:0.5}}
 // one full bar (every click) rendered offline; sounds that ring past the bar line wrap round to its start so the loop is seamless
 function render(P){const sr=ac.sampleRate,len=Math.max(1,Math.round(P.total*P.per*sr)),tail=Math.round(1.2*sr),OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext,off=new OAC(2,len+tail,sr);
-  C=off;OUT=off.destination;try{for(let st=0;st<P.total;st++){const bi=Math.floor(st/P.k),onBeat=st%P.k===0;hit(st*P.per,!onBeat?0:bi===0?3:P.T.acc.includes(bi)?2:1,bi)}}finally{C=ac;OUT=master}
+  C=off;OUT=off.destination;try{for(let st=0;st<P.total;st++){const bi=Math.floor(st/P.k),onBeat=st%P.k===0;hit((P.k===2&&st%2===1?(st-1+2*P.sr):st)*P.per,!onBeat?0:bi===0?3:P.T.acc.includes(bi)?2:1,bi)}}finally{C=ac;OUT=master}
   const done=b=>{const o=ac.createBuffer(2,len,sr);for(let c=0;c<2;c++){const a=b.getChannelData(Math.min(c,b.numberOfChannels-1)),d=o.getChannelData(c);d.set(a.subarray(0,len));for(let i=len;i<a.length;i++)d[(i-len)%len]+=a[i]}return o};
   const pr=off.startRendering();return pr&&pr.then?pr.then(done):new Promise(ok=>{off.oncomplete=e=>ok(done(e.renderedBuffer))})}
 // rebuild after any change; the new loop takes over on the next click so the beat never skips
@@ -215,13 +223,16 @@ function setBpm(v){bpm=clampB(v);$('bpm').textContent=bpm;$('slider').value=bpm;
 // every option is a dropdown (2026-11-20): less scrolling on a phone
 function seg(id,opts,cur,fn){const el=$(id);el.innerHTML='';Object.keys(opts).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=opts[k];el.appendChild(o)});el.value=String(cur);el.onchange=()=>fn(el.value)}
 function mark(id,cur){$(id).value=String(cur)}
+function showSw(){const on=sub===2&&sw>0&&!TS[ts].e;$('swRow').style.display=on?'':'none';if(on){$('swing').value=sw;$('swv').textContent=swText(sw)}}
+let swAmt=sw||67; // the last swing amount, kept when you switch to straight 8ths and back
+$('swing').oninput=e=>{sw=swAmt=+e.target.value;$('swv').textContent=swText(sw);save();if(running)rebuild()};
 function setTs(v){ts=v;const T=TS[ts];$('dots').innerHTML='';for(let i=0;i<T.n;i++){const d=document.createElement('div');d.className='dot'+(i===0?' one':T.acc.includes(i)?' grp':'');$('dots').appendChild(d)}
-  $('subRow').hidden=!!T.e;$('hint8').hidden=!T.e;$('hint8').textContent=T.c?'Each click is an eighth note. The speed counts the dotted quarter (3 clicks).':'Each click is an eighth note.';mark('ts',ts);save();if(running)rebuild()}
-function setSub(v){sub=+v;mark('sub',sub);$('subsnd').disabled=sub===1;save();if(running)rebuild()}
+  $('subRow').hidden=!!T.e;$('hint8').hidden=!T.e;$('hint8').textContent=T.c?'Each click is an eighth note. The speed counts the dotted quarter (3 clicks).':'Each click is an eighth note.';mark('ts',ts);showSw();save();if(running)rebuild()}
+function setSub(v){if(v==='sw'){sub=2;sw=swAmt}else{sub=+v;sw=0}mark('sub',sub===2&&sw?'sw':sub);showSw();$('subsnd').disabled=sub===1;save();if(running)rebuild()}
 function setSnd(v){snd=v;if(ac)need(KIT[snd]||[]);mark('snd',snd);paintDk();save();if(running)rebuild()}
 // Additional sound: greyed out unless the sound is Drum beat
 function paintDk(){const on=snd==='drums',a=$('add');a.disabled=!on;$('addRow').classList.toggle('off',!on);a.value=shk&&xs?'both':shk?'shk':xs?'xs':'none'}
-seg('ts',Object.fromEntries(Object.keys(TS).map(k=>[k,k])),ts,setTs);seg('sub',SUBS,sub,setSub);seg('snd',SNDS,snd,setSnd);
+seg('ts',Object.fromEntries(Object.keys(TS).map(k=>[k,k])),ts,setTs);seg('sub',SUBS,sub===2&&sw?'sw':sub,setSub);showSw();seg('snd',SNDS,snd,setSnd);
 seg('first',FIRSTS,first,v=>{first=v;needFirst();save();if(running)rebuild()});
 seg('subsnd',SUBSNDS,subS,v=>{subS=v;needFirst();save();if(running)rebuild()});$('subsnd').disabled=sub===1;
 seg('add',ADDS,'none',v=>{shk=v==='shk'||v==='both';xs=v==='xs'||v==='both';save();if(running)rebuild()});
@@ -241,7 +252,7 @@ document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&running&&ac&&ac.state!=='running')ac.resume()});
 paintDk();
 setBpm(bpm);setTs(ts);
-window.__sm={state:()=>({bpm,ts,sub,snd,running,vol,first,shk,xs,subS,loaded:Object.keys(BUF),loop:src?{t0,len:src.buffer.duration,now:ac.currentTime,buf:src.buffer}:null})};
+window.__sm={state:()=>({bpm,ts,sub,snd,running,vol,first,shk,xs,subS,sw,sr:plan().sr,loaded:Object.keys(BUF),loop:src?{t0,len:src.buffer.duration,now:ac.currentTime,buf:src.buffer}:null})};
 })();
 </script><div id="chma-beta" style="position:fixed;left:calc(8px + env(safe-area-inset-left,0px));top:calc(8px + env(safe-area-inset-top,0px));z-index:2147483647;background:#c4302b;color:#fff;font:700 12px/1 -apple-system,Helvetica,Arial,sans-serif;letter-spacing:.08em;padding:6px 9px;border-radius:6px;pointer-events:none;opacity:.92">BETA</div>
 </body></html>
