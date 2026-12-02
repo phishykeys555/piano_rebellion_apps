@@ -42,6 +42,19 @@
 
 <!-- ============================================================ -->
 <h2>Simple Metronome — simple-metronome/</h2>
+<h3>Version 2026-12-02.2 (beta 2026-12-02)</h3>
+<h4>Added</h4>
+<ul>
+  <li>New time signature "9/8 (2+2+2+3)": nine eighth-note clicks grouped 12 12 12 123, accents on 8th steps 1, 3, 5 and 7. Not compound: the BPM counts the eighth note. The old 9/8 (3+3+3) is unchanged. Owner request.</li>
+  <li>Song presets for <code>?pre=</code> links: <code>bluerondo</code> (9/8 2+2+2+3, Click), <code>click</code> (Click on every beat), <code>click8</code> (Click with 8ths), <code>click16</code> (Click with 16ths) and <code>pop</code> (Drum beat with 8ths), matching what the song pages say.</li>
+  <li><code>tools/check_simple_metronome.js</code>: headless checks for song links, saved settings and the 9/8 (2+2+2+3) accents.</li>
+</ul>
+<h4>Fixed</h4>
+<ul>
+  <li>Song links set the whole setup. A link with <code>?pre=</code> no longer picks up the last session's 1st beat sound, Additional sound, subdivision sound or swing: anything the link does not name takes the preset's default (Nothing extra, None, Same sound, no swing). Settings named on the link (for example <code>&amp;first=beep</code>) still win. Owner report: the Blue Rondo page opened in 4/4 Drum beat with Hand clap and Shaker + side stick.</li>
+  <li>Opening a song link no longer overwrites the saved settings; a plain visit still restores them, and anything changed by hand after a song link loads saves as before.</li>
+  <li>Song pages set to "plain click with eighth notes" (<code>pre=click8</code>) opened as a Drum beat in quarters; they now get Click with 8ths. "Plain click on every beat" (<code>pre=click</code>) now always clicks instead of using the last saved sound.</li>
+</ul>
 <h3>Version 2026-12-02.1 (beta 2026-12-02)</h3>
 <h4>Added</h4>
 <ul>
