@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Modal Metronome · Clarendon Hills Music Academy</title><meta name="description" content="A drum machine metronome with real grooves, bass lines and fills. Practice with a band, not a click."><meta property="og:type" content="website"><meta property="og:site_name" content="Clarendon Hills Music Academy"><meta property="og:title" content="Modal Metronome · Clarendon Hills Music Academy"><meta property="og:description" content="A drum machine metronome with real grooves, bass lines and fills. Practice with a band, not a click."><meta property="og:url" content="https://phishykeys555.github.io/piano_rebellion_apps/drum-machine/"><meta property="og:image" content="https://phishykeys555.github.io/piano_rebellion_apps/share/groove-metronome.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Modal Metronome · Clarendon Hills Music Academy"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Modal Metronome · Clarendon Hills Music Academy"><meta name="twitter:description" content="A drum machine metronome with real grooves, bass lines and fills. Practice with a band, not a click."><meta name="twitter:image" content="https://phishykeys555.github.io/piano_rebellion_apps/share/groove-metronome.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="../shared/chma.css"><script src="../shared/brand.js"></script><script src="../shared/footdots.js"></script><style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="../shared/chma.css"><script src="../shared/brand.js"></script><script src="../shared/footdots.js"></script><script src="../shared/bgaudio.js"></script><style>
 :root{--bg:#fff;--fg:#37352f;--mut:#787774;--bd:#e3e2e0;--btn:#f7f6f3;--cell:#efeeec;--on:#2383e2;--acc:#e03e3e;--pan:#f7f6f3}
 @media (prefers-color-scheme:dark){:root{--bg:#191919;--fg:#e6e6e5;--mut:#9b9b9b;--bd:#3a3a3a;--btn:#2a2a2a;--cell:#2c2c2c;--pan:#222}}
 body{margin:0;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--fg)}
@@ -1574,7 +1574,7 @@ function status(t){st.textContent=t}
 function route(){if(!out)return;try{out.disconnect()}catch(e){}
  if($('mode').value==='compat'){if(!dest){dest=ctx.createMediaStreamDestination();el=new Audio();el.autoplay=true;el.srcObject=dest.stream}out.connect(dest);el.play().catch(e=>status('Playback blocked: '+e.message))}
  else{out.connect(ctx.destination);if(el)el.pause()}
- applyDev()}
+ bgTap();applyDev()}
 async function applyDev(){const id=$('dev').value;try{
  if($('mode').value==='compat'){if(el&&el.setSinkId)await el.setSinkId(id)}
  else if(ctx.setSinkId)await ctx.setSinkId(id)}catch(e){status('Device not allowed here: '+e.message+' (using system default)')}}
@@ -4806,7 +4806,7 @@ function sched(h){if(typeof h!=='number'&&ctx){const nowT=performance.now(),gap=
   if(document.hidden&&q.length>3000)q=q.filter(e=>e.t>ctx.currentTime-1)}
  const H=typeof h==='number'?h:ctx.currentTime+LA;while(next<H){let snap=null;if(pos===0){if(cin<=0)snap={bar:barN,bpm,pf:prevFill,mu:muted};barStart()}
  const dt=60/bpm/sub,n=steps(),i=pos,t=next+((sub!==3&&i%2)?(swNow()-.5)*2*dt:0)+liltAt(pos)*60/bpm/sub,H=+$('hu').value/100;
- const item={t,i,b:i%sub==0?i/sub:-1};if(snap&&!isCount)item.st=snap;
+ const item={t,i,b:i%sub==0?i/sub:-1};if(snap&&!isCount){item.st=snap;bgBarLog(t,snap)}
  if(isCount){if(i%sub==0)clickV(t,i==0);item.cnt=Math.floor(i/sub)+1;item.cb=cin}
  else{const fl=fillBeats()*sub,inFill=fillBar&&i>=n-fl;Object.assign(item,{f:inFill,mu:muted,sk:SG?SGk:-1,sq:SG?SGq:-1,ssp:SG&&SGc?SGc.sp:0,h2:!!(halfAt&&i>=halfAt),sec:secName,sl:secLeft,sn:secNext,tp:trInfo,kc:kcInfo,ch:halfAt&&i>=halfAt?chordB:chordNow,nx:halfAt&&i>=halfAt?chordC:chordNext,tr:trMsg,sb:rollSbNow,sc:rollSecNow});
   if(!muted){const hj=()=>H?(hr()-.5)*0.02*H*tgM():0,hv=()=>H?1+(hr()-.5)*0.3*H:1,now=ctx.currentTime;
@@ -4927,11 +4927,53 @@ function swapBuses(T){if(!ctx||!master)return;const now=ctx.currentTime,OM=MX,ol
 function handover(){if(!ctx||!playing)return;const lim=ctx.currentTime+0.2;if(next<=lim+1)return;
  const it=q.find(e=>e.t>lim&&e.st);if(!it)return;
  swapBuses(it.t);q=q.filter(e=>e.t<it.t);next=it.t;pos=0;barN=it.st.bar;prevFill=it.st.pf;muted=it.st.mu;setBpm(it.st.bpm);LA=FG_MIN;lastTick=0;gapMax=0;sched()}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&logData){try{saveLog();logUI()}catch(e){}}if(!ctx||!playing)return;if(!document.hidden){if(ctx.state!=='running')ctx.resume().catch(()=>{});handover()}sched()});
-function wake(){if(!ctx||!playing||ctx.state==='running')return;ctx.resume().then(()=>{if(ctx.state==='running')handover()}).catch(()=>{});if(el&&$('mode').value==='compat')el.play().catch(()=>{})}
+// ===== Keeps playing in another tab or app, or with the screen locked (2026-12-02.2, owner request; CLAUDE.md "Background playback") =====
+// iPad/iPhone Safari suspends a hidden page's audio engine (the long lookahead above only helps where timers slow down). So the band's own
+// output is tapped (an AudioWorklet copies the master output, after the limiter, into a ring of the last 60 s), and when the page hides the
+// last whole bars that played, one or more full passes of the progression where they fit in 48 s (else 8, 4, 2 or 1 bars), loop in an
+// <audio> element (shared/bgaudio.js: one WAV, seam on a bar line), started at the same point in the bar; Web Audio is muted meanwhile.
+// Coming back, the scheduler restarts on fresh buses at the element's next bar line (like handover() below) and the element stops there.
+// While hidden nothing changes (no new fills, the tempo trainer holds); fills and section changes inside the looped bars repeat with them.
+// 'playback' (init) plays through the silent switch and pauses music playing in another app or tab.
+const BGA=window.BgAudio||null,BG_RING=60,BG_MAXS=48;let bgp=null,bgOn=false,bgW=null,bgN=0,bgCap=null,bgCapP=null,bgBars=[],bgRing=null;
+function bgBarLog(t,st){if(xBusy||simming||!ctx||ctx instanceof OfflineAudioContext)return;bgBars.push({t,bar:st.bar,bpm:st.bpm,pf:st.pf,mu:st.mu,bl:beats*60/st.bpm});if(bgBars.length>80)bgBars.splice(0,bgBars.length-80)}
+// the tap: blocks of 4096 frames, stamped with the audio frame they start on, into a ring on the page
+function bgTap(){if(!BGA||!ctx||ctx instanceof OfflineAudioContext||!out)return;const C=ctx;
+ if(!bgCapP&&C.audioWorklet){const code="registerProcessor('mm-tap',class extends AudioWorkletProcessor{constructor(){super();this.n=0;this.L=new Float32Array(4096);this.R=new Float32Array(4096);this.f=-1}process(i){const a=i[0],k=128;if(this.f<0)this.f=currentFrame;const l=a&&a[0],r=a&&(a[1]||a[0]);if(l){this.L.set(l,this.n);this.R.set(r,this.n)}else{this.L.fill(0,this.n,this.n+k);this.R.fill(0,this.n,this.n+k)}this.n+=k;if(this.n>=4096){this.port.postMessage({f:this.f,L:this.L,R:this.R},[this.L.buffer,this.R.buffer]);this.L=new Float32Array(4096);this.R=new Float32Array(4096);this.n=0;this.f=-1}return true}})";
+  bgCapP=C.audioWorklet.addModule(URL.createObjectURL(new Blob([code],{type:'text/javascript'}))).then(()=>{if(ctx!==C)return;bgCap=new AudioWorkletNode(C,'mm-tap',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit'});
+   const z=C.createGain();z.gain.value=0;bgCap.connect(z);z.connect(C.destination);const sr=C.sampleRate,n=Math.ceil(BG_RING*sr/4096)*4096;bgRing={sr,n,L:new Float32Array(n),R:new Float32Array(n),end:0};
+   bgCap.port.onmessage=e=>{const d=e.data,R=bgRing,o=d.f%R.n;R.L.set(d.L,o);R.R.set(d.R,o);R.end=d.f+4096};try{out.connect(bgCap)}catch(e){}}).catch(e=>{console.warn('bg tap',e)})}
+ else if(bgCap)try{out.connect(bgCap)}catch(e){}}
+function bgPlayer(){if(!bgp&&BGA)bgp=BGA.create({maxBars:1,maxSec:BG_MAXS+5});return bgp}
+// the bars to loop: the last whole bars at the current tempo, as many full passes as fit (or 8 / 4 / 2 / 1 bars)
+function bgPick(){const R=bgRing;if(!R||!R.end)return null;const capEnd=R.end/R.sr,capStart=Math.max(0,capEnd-BG_RING+0.5);
+ const done=[];for(let i=0;i+1<bgBars.length;i++){const b=bgBars[i],nb=bgBars[i+1];if(nb.t<=capEnd&&b.t>=capStart&&Math.abs(nb.t-b.t-b.bl)<0.002)done.push(b)}
+ if(!done.length)return null;const last=done[done.length-1],bl=last.bl;let run=[];for(let i=done.length-1;i>=0;i--){const b=done[i];if(Math.abs(b.bl-bl)>1e-6||(run.length&&Math.abs(run[0].t-b.t-bl)>0.002))break;run.unshift(b)}
+ const fit=Math.min(run.length,Math.floor(BG_MAXS/bl));if(fit<1)return null;let pb=1;try{pb=Math.max(1,passBars()|0)}catch(e){}
+ let N=pb<=fit?pb*Math.floor(fit/pb):[8,4,2,1].find(x=>x<=fit);run=run.slice(run.length-N);return {bars:run,N,bl,t0:run[0].t}}
+function bgBuild(w){const R=bgRing,sr=R.sr,f0=Math.round(w.t0*sr),len=Math.round(w.N*w.bl*sr),b=new AudioBuffer({length:len,numberOfChannels:2,sampleRate:sr});
+ const L=b.getChannelData(0),Rr=b.getChannelData(1);for(let i=0;i<len;i++){const o=(f0+i)%R.n;L[i]=R.L[o];Rr[i]=R.R[o]}return b}
+function toBg(){if(!playing||bgOn||isCount||!ctx||xBusy||!bgPlayer())return;const w=bgPick();if(!w)return;const n=++bgN;bgOn=true;bgW=w;
+ bgp.prepare(bgBuild(w),1);const el=bgp.el,C=ctx;
+ // the WAV was made just now: wait for the element to read it, then start at the bar position Web Audio has reached by then
+ new Promise((ok,no)=>{if(el.readyState>=1)return ok();const t=setTimeout(()=>no(new Error('no metadata')),3000);el.addEventListener('loadedmetadata',function f(){el.removeEventListener('loadedmetadata',f);clearTimeout(t);ok()})})
+ .then(()=>{if(n!==bgN||!bgOn)return;const P=w.N*w.bl,ph=((C.currentTime-w.t0)%P+P)%P;return bgp.play(ph).then(()=>{if(n===bgN&&bgOn){out.gain.cancelScheduledValues(0);out.gain.setValueAtTime(0,C.currentTime)}})}).catch(()=>{if(n!==bgN)return;bgOn=false;bgW=null;out.gain.cancelScheduledValues(0);out.gain.setValueAtTime(volG($('mv').value),ctx.currentTime)})}
+function fromBg(){if(!bgOn||!playing||!ctx)return;const n=++bgN,C=ctx;
+ Promise.race([C.state==='running'?0:C.resume(),new Promise(r=>setTimeout(r,1500))]).then(()=>{if(n!==bgN||!bgOn||!playing||C.state!=='running')return; // still suspended: the element plays on (the next tap tries again)
+  // the element's clock moves in steps of some ms: read it just after a step, when it is freshest
+  const el=bgp.el,c0=el.currentTime,t0=performance.now();return new Promise(ok=>{const f=()=>{if(el.currentTime!==c0||performance.now()-t0>60)ok();else setTimeout(f,1)};f()})}).then(()=>{if(n!==bgN||!bgOn||!playing||C.state!=='running')return;
+  const w=bgW,ph=bgp.phase(),j=Math.floor(ph/w.bl+1e-9),o=ph-j*w.bl;let d=w.bl-o,k=j+1;if(d<0.25){d+=w.bl;k++}
+  const T=C.currentTime+d,b=w.bars[k%w.N],st={bar:w.bars[0].bar+k,pf:b.pf,mu:b.mu,bpm:b.bpm};
+  swapBuses(T);q=q.filter(e=>e.t<T);next=T;pos=0;barN=st.bar;prevFill=false;muted=st.mu;setBpm(st.bpm);LA=FG_MIN;lastTick=0;gapMax=0;bgBars=[];
+  out.gain.cancelScheduledValues(0);out.gain.setValueAtTime(0,C.currentTime);out.gain.setValueAtTime(volG($('mv').value),T);bgOn=false;bgW=null;window.__mmBgBack={T,ph,d,at:C.currentTime};sched();
+  setTimeout(()=>{if(!bgOn)bgp.stop()},d*1000)}).catch(()=>{})}
+window.__mmBg=()=>({on:bgOn,w:bgW&&{N:bgW.N,bl:bgW.bl,t0:bgW.t0,bars:bgW.bars.map(b=>b.bar)},el:bgp&&bgp.el,unit:bgp&&bgp.unit,lag:bgp&&bgp.lag,gain:out&&out.gain.value,vol:volG($('mv').value),ring:bgRing&&{end:bgRing.end,sr:bgRing.sr},bars:bgBars.slice(-4),now:ctx&&ctx.currentTime,playing,pb:(()=>{try{return passBars()}catch(e){return null}})()});
+function bgOff(){bgN++;const was=bgOn;bgOn=false;bgW=null;if(bgp)bgp.stop();if(was&&ctx&&out){out.gain.cancelScheduledValues(0);out.gain.value=volG($('mv').value)}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&logData){try{saveLog();logUI()}catch(e){}}if(!ctx||!playing)return;if(document.hidden)toBg();else{if(ctx.state!=='running')ctx.resume().catch(()=>{});if(bgOn)fromBg();else handover()}sched()});
+function wake(){if(bgOn&&!document.hidden){fromBg();return}if(!ctx||!playing||ctx.state==='running')return;ctx.resume().then(()=>{if(ctx.state==='running')handover()}).catch(()=>{});if(el&&$('mode').value==='compat')el.play().catch(()=>{})}
 window.addEventListener('focus',wake);['pointerdown','keydown'].forEach(t=>document.addEventListener(t,wake,true));
 let starting=null; // one start at a time: a second Space/tap while the sounds load must not start a second loop
-function start(){if(playing)return Promise.resolve();if(xBusy){$('blm').textContent='Building your MP3. Play works again when it is ready.';return Promise.resolve()}return starting||(starting=start0().finally(()=>{starting=null}))}
+function start(){if(bgPlayer())bgp.unlock();if(playing)return Promise.resolve();if(xBusy){$('blm').textContent='Building your MP3. Play works again when it is ready.';return Promise.resolve()}return starting||(starting=start0().finally(()=>{starting=null}))}
 // 2026-12-02.1 (owner report: about 3 s from Play to the first sound): with a count-in, the clicks start as soon as the audio is up and the drum, bass
 // and keys samples finish loading behind them; the band comes in at the first bar after they are ready (one more count-in bar while they are not).
 // Without a count-in Play still waits for them, as before.
@@ -4939,7 +4981,7 @@ let holdBusy=false;
 async function start0(){await init();if(xBusy||playing)return;const holds=async()=>{await kitHold();await bassHold();await keysHold()};
  if(+$('ci').value>0){holdBusy=true;holds().catch(()=>{}).finally(()=>{holdBusy=false})}else await holds();if(xBusy||playing)return;playing=true;try{const g=retIn.gain,t=ctx.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(1,t,0.02)}catch(e){}runReset();pos=0;barN=0;cin=+$('ci').value;muted=false;prevFill=false;fillBar=false;forceBar=-1;secName='';lastBassM=null;bassPrevM=null;bassPlan=null;bassRun=0;bassLastCk='';bassReset();trMsg='';q=[];next=ctx.currentTime+0.08;timer=startClock();sched();cancelAnimationFrame(rafId);anim();mmSession(true);p.innerHTML=mmIcon('stop')+'Stop';if(ctx.state!=='running')$('blm').textContent='Sound paused by the device. Tap anywhere to bring it back.';logStart()}
 function mmSession(on){try{if(!('mediaSession' in navigator))return;const ms=navigator.mediaSession;if(on&&window.MediaMetadata){const o=$('pre').selectedOptions[0];ms.metadata=new MediaMetadata({title:'Modal Metronome',artist:(o?o.textContent.trim():'Groove')+' · '+bpm+' BPM',album:'Clarendon Hills Music Academy'})}ms.playbackState=on?'playing':'paused';if(!mmSession.h){mmSession.h=1;ms.setActionHandler('play',()=>{start()});ms.setActionHandler('pause',()=>{if(playing)stop()});try{ms.setActionHandler('stop',()=>{if(playing)stop()})}catch(e){}}}catch(e){}}
-function stop(){playing=false;try{songStop()}catch(e){}mmSession(false);try{if(ctx&&retIn){const g=retIn.gain,t=ctx.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0.12,t+0.05);g.setValueAtTime(0.12,t+1.3);g.linearRampToValueAtTime(1,t+1.6)}}catch(e){} /* 2026-11-29.2: the dip sits on the plate output (retIn): on MXO.rF it was reset at once by the fresh mix Stop builds */ /* 2026-11-29.1: Stop also pulls the reverb return down for a moment, so a held organ chord does not ring on in the plate */if(kcBase!=null){$('key').value=kcBase;kcBase=null;try{buildProgMenu()}catch(e){}}if(pendGroove){const g=pendGroove;pendGroove=null;switchGroove(g)}stopClock();prTick(null);if(ctx&&master)swapBuses(ctx.currentTime+0.01);q=[];forceBar=-1;document.querySelectorAll('.now').forEach(c=>c.classList.remove('now'));[...$('dots').children].forEach(d=>d.classList.remove('on'));$('blm').innerHTML='Press '+mmIcon('play')+' Play or Space';p.innerHTML=mmIcon('play')+'Play';chordPreview();logStop()}
+function stop(){playing=false;bgOff();try{songStop()}catch(e){}mmSession(false);try{if(ctx&&retIn){const g=retIn.gain,t=ctx.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0.12,t+0.05);g.setValueAtTime(0.12,t+1.3);g.linearRampToValueAtTime(1,t+1.6)}}catch(e){} /* 2026-11-29.2: the dip sits on the plate output (retIn): on MXO.rF it was reset at once by the fresh mix Stop builds */ /* 2026-11-29.1: Stop also pulls the reverb return down for a moment, so a held organ chord does not ring on in the plate */if(kcBase!=null){$('key').value=kcBase;kcBase=null;try{buildProgMenu()}catch(e){}}if(pendGroove){const g=pendGroove;pendGroove=null;switchGroove(g)}stopClock();prTick(null);if(ctx&&master)swapBuses(ctx.currentTime+0.01);q=[];forceBar=-1;document.querySelectorAll('.now').forEach(c=>c.classList.remove('now'));[...$('dots').children].forEach(d=>d.classList.remove('on'));$('blm').innerHTML='Press '+mmIcon('play')+' Play or Space';p.innerHTML=mmIcon('play')+'Play';chordPreview();logStop()}
 function fillNow(){if(!playing){start().then(()=>{forceBar=0});return}if(isCount){forceBar=0;return}fillCap=0;const n=steps(),fl=fillBeats()*sub;
  if(pos<n-fl&&!muted){fillBar=true;curFill=genFill(fl);prevFill=true}else forceBar=barN+1}
 // ===== practice log =====
@@ -5408,7 +5450,7 @@ prInit();prDraw();
   if(sp.get('xp')){setSel($('xlen'),sp.get('xp'));history.replaceState(null,'',location.pathname);$('xst').textContent='Your settings from Notion are loaded. Tap Export to build and save your MP3.';setTimeout(()=>{if(window.mmShowTab)mmShowTab('Export');$('xbtn').scrollIntoView({block:'center'});$('xbtn').focus()},300)}}})();
 ['xby','xtimes','xci','bon','kon','arr','ab','cb','av','ac','prog','cprog','bpc','fe','bmode','kmode','rbars','pre','ts'].forEach(id=>{const e=$(id);if(e)e.addEventListener('change',()=>setTimeout(xInfo,0))});xInfo();
 
-</script><script>(function(){const C=['#e8412c','#f28c28','#f6c33b','#efe6d2'];document.querySelectorAll('.sec>h4').forEach((h,i)=>h.style.setProperty('--band',C[i%4]))})();</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Modal Metronome · Version 2026-12-02.1</p>
+</script><script>(function(){const C=['#e8412c','#f28c28','#f6c33b','#efe6d2'];document.querySelectorAll('.sec>h4').forEach((h,i)=>h.style.setProperty('--band',C[i%4]))})();</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Modal Metronome · Version 2026-12-02.2</p>
 <script>/* 2026-11-29.1: the sliders that follow the groove until they are touched (Loose to tight, Simple to busy). The saved value is "auto" or a number. */
 (function(){const $=id=>document.getElementById(id),sv=()=>{try{if(typeof window.save==='function')window.save()}catch(e){}};
  [['dtg','dtgr','dtga'],['kbusy','kbusyr','kbusya']].forEach(([h,r,b])=>{const H=$(h),R=$(r),B=$(b);if(!H||!R)return;
@@ -5975,7 +6017,7 @@ function cards(){try{
  {const k=C.drums,on=!MIX.d.m;k.sw.setAttribute('aria-checked',on?'true':'false');k.c.classList.toggle('off',!on);if(document.activeElement!==k.vol)k.vol.value=dB2x(MIX.d.v);k.busy.value=av('dbusy',50);let kn='';try{const id=$('kit').value==='auto'?nkId():$('kit').value;kn=optName('kit',id||$('kit').value)}catch(e){}k.sub.textContent=($('kit').value==='auto'?'Auto · ':'')+(kn||'Kit')+(on?'':' · off');k.auto.setAttribute('aria-pressed',isA('dbusy')&&isA('dtg')?'true':'false')}
  {const k=C.perc,on=!MIX.p.m;k.sw.setAttribute('aria-checked',on?'true':'false');k.c.classList.toggle('off',!on);if(document.activeElement!==k.vol)k.vol.value=dB2x(MIX.p.v);const pb=av('pbusy',typeof pbDef==='function'?pbDef():50);k.busy.value=pb;k.tight.value=isA('ptg')?(typeof tgV==='function'?tgV():50):+$('ptg').value;
   const names=[];try{for(const r in ROWN)if(grid[r]&&grid[r].some(x=>x>0)&&!names.includes(ROWN[r]))names.push(ROWN[r]);if(pb>50){if(!names.includes('shaker'))names.push('shaker');if(pb>=70&&!names.includes('tambourine'))names.push('tambourine');if(pb>=90&&!names.includes('cowbell'))names.push('cowbell')}}catch(e){}
-  const t=names.length?names.slice(0,3).join(', '):'none in this groove: slide towards Busy';k.sub.textContent=on?t.charAt(0).toUpperCase()+t.slice(1):'Off';k.auto.setAttribute('aria-pressed',isA('pbusy')&&isA('ptg')?'true':'false')}
+  const t=names.length?names.slice(0,3).join(', '):'No percussion in this groove · slide towards Busy to add some';k.sub.textContent=on?t.charAt(0).toUpperCase()+t.slice(1):'Off';k.c.classList.toggle('off',!on||!names.length); /* 2026-12-02.2 (owner report): greyed when the groove has none, so it no longer reads as playing */k.auto.setAttribute('aria-pressed',isA('pbusy')&&isA('ptg')?'true':'false')}
  {const k=C.bass,on=$('bon').checked;k.sw.setAttribute('aria-checked',on?'true':'false');k.c.classList.toggle('off',!on);k.reg.value=Math.max(0,['low','normal','high'].indexOf($('brange').value));let bn='';try{const a=$('bt').value==='auto';bn=(a?'Auto · ':'')+optName('bt',a?bassSoundsFor()[0]:$('bt').value)}catch(e){}k.sub.textContent=on?bn:'Off';k.auto.setAttribute('aria-pressed',+$('bbusy').value===50&&$('brange').value==='normal'?'true':'false')}
  let cf=null;try{cf=kCfg()}catch(e){}
  [0,1].forEach(p=>{const k=C['keys'+(p+1)],c=cf&&cf[p],on=!!(c&&c.on&&$('kon').checked);k.want=on;k.sw.setAttribute('aria-checked',on?'true':'false');k.c.classList.toggle('off',!on);const bid=p?'k2busy':'k1busy',hidd=p?'k2har':'k1har',rid=p?'k2reg':'k1reg';
