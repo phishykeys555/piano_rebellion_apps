@@ -401,7 +401,7 @@ details.how p{margin:0;padding:0 16px 12px;line-height:1.45;color:var(--muted)}
       </fieldset>
     </div>
   </details>
-  <p class="appver appverp" id="appVer">Note Sprint · Version 2026-11-30.1</p>
+  <p class="appver appverp" id="appVer">Note Sprint · Version 2026-12-02.1</p>
   </div>
   <div class="play">
 
@@ -1042,6 +1042,14 @@ details.how p{margin:0;padding:0 16px 12px;line-height:1.45;color:var(--muted)}
     m.hist.push(r); if(m.hist.length>2000/HOPMS) m.hist.shift(); if(r>1e-6) m.fl=m.fl==null||r<m.fl?r:Math.min(m.fl*1.002,Math.max(m.fl,0.004));   /* (it creeps no higher than 0.004: a pedal held down for minutes is ringing keys, not room noise) */   /* (the analyser hands back pure zeros for a moment at start: never a floor) */ const gate=Math.min(0.008,Math.max(0.002,3*(m.fl||0)));
     // a new key = the newest 20 ms jumps well past both of the last two looks AND past the fading peak of what was already ringing. A string that
     // swells back as its 2-3 strings beat never climbs over its own earlier peak, so it never re-arms and never answers by itself.
+    // TALK METER (2026-12-02, owner report: talking counted as a played note). A voice's pitch slides: read the pitch of the newest 43 ms on
+    // every look (70-1000 Hz, one plain pass) and count "glides": two looks in a row, 20 ms apart, that both have a clear pitch a quarter to
+    // four fifths of a semitone apart. A piano key holds its pitch to a few cents from the hammer to the end, and a new key moves it by a
+    // whole semitone or more, so neither is a glide. Talking makes several a second. (Measured on 99 recorded piano keys, alone and legato:
+    // at most 1 glide in an attack and 1 in the second before it; on 7.7 min of read-aloud speech, 30 of the 32 old false notes had more.)
+    { let tp=null; if(r>gate){ const f=acf(b.subarray(L-2048),sr,gate,70,1000); if(f>0&&lastAp<0.2) tp=12*Math.log2(f/440) }
+      if(tp!=null&&m.tp!=null){ const d=Math.abs(tp-m.tp); if(d>=0.25&&d<=0.8){ (m.gl||(m.gl=[])).push(now); if(m.armed) m.glA=(m.glA||0)+1 } } m.tp=tp;
+      if(m.gl) while(m.gl.length&&m.gl[0]<now-1500) m.gl.shift() }
     const hold=m.hold||0; m.hold=Math.max(rs,hold*HOLDK);
     const A=askAt(m,now), tgNow=A&&A.tg!=null?A.tg:null;
     const bOn=now>m.cool&&Math.max(r,rs)>thr&&rs>(hold>0.25*rs&&hold>4*m.fl?1.5:1.8)*Math.min(p1,p2)&&rs>HOLDR*hold;
@@ -1065,7 +1073,7 @@ details.how p{margin:0;padding:0 16px 12px;line-height:1.45;color:var(--muted)}
     if(m.armed&&tOn&&now-m.armedAt<100) m.tOn=true;
     if(m.armed&&now-m.armedAt>=REARM&&(bOn||leap||tOn)){ endAttack(now,"a new key came before this one was decided") }
     if(!m.armed&&(bOn||leap||tOn||back)){
-      m.armed=true;m.sharp=false;m.hard=false;m.sharpLv=0;m.clip=false;m.armedAt=now;m.cand=[];m.res=[];m.raw=[];m.rawX=[];m.env=[];m.envS=[];m.fc=[];m.fr=[];m.slow=0;m.tv=[];m.tvF=0;m.own=0;m.sub=0;m.pk=0;m.by=bOn?"level":leap?"re-strike":"asked key appearing";m.armH=m.h;m.hit=leap;m.tOn=tOn;m.jmp=0;m.same=null;
+      m.armed=true;m.sharp=false;m.hard=false;m.sharpLv=0;m.clip=false;m.armedAt=now;m.cand=[];m.res=[];m.raw=[];m.rawX=[];m.rawA=[];m.tvA=[];m.glA=0;m.glPre=m.gl?m.gl.filter(t=>t>now-1000).length:0;m.lrn=null;m.env=[];m.envS=[];m.fc=[];m.fr=[];m.slow=0;m.tv=[];m.tvF=0;m.own=0;m.sub=0;m.pk=0;m.by=bOn?"level":leap?"re-strike":"asked key appearing";m.armH=m.h;m.hit=leap;m.tOn=tOn;m.jmp=0;m.same=null;
       // what was sounding just before this attack, so a still-ringing key can be told apart from the new one
       // (two looks back, 40 ms: the look just before can already hold the first ms of this attack when the attack straddles two looks)
       m.tail=m.last2&&m.lastR2>Math.max(0.0015,4*m.fl)?mag(m.last2,SPN,m.pre||(m.pre=new Float32Array(SPN/2+1))):null;
@@ -1095,14 +1103,20 @@ details.how p{margin:0;padding:0 16px 12px;line-height:1.45;color:var(--muted)}
       // the first look that names a key other than the old one fixes this attack's key; old-key looks taken before it are thrown out
       if(m.first==null){ m.first=md; if(m.old!=null) for(const [c,q2] of [[m.fc,m.fr],[m.cand,m.res]]) for(let i=c.length-1;i>=0;i--) if(c[i]===m.old){ c.splice(i,1); q2.splice(i,1) } }
       return !(oldish(md)&&md!==m.first) };
-    function fin(md,how){ m.armed=false; m.cool=now+COOL; m.lastMd=md; m.lastAt=now; const Q=askAt(m,now);
+    // a voice, not a key: its pitch slid twice or more during this attack, or once with talking in the second before it (the talk meter)
+    function fin(md,how){ m.armed=false; m.cool=now+COOL; const lr=m.lrn; m.lrn=null;
+      if(talky()){ dlog(m,{rd:dkn(md),tg:tgNow!=null?dkn(tgNow):"-",dec:"not counted: sounded like talking",why:how+", pitch slid "+m.glA+"x in this sound, "+m.glPre+"x in the second before"}); return }
+      m.lastMd=md; m.lastAt=now; const Q=askAt(m,now);
       if(mine(m,Q)&&m.armedAt<Q.st&&md!==Q.tg){ dlog(m,{rd:dkn(md),tg:dkn(Q.tg),dec:"not counted: began before this note showed",why:how}); return }   // an early hit only ever counts as RIGHT
       if(!mine(m,Q)||Q.id!==micAskId()){ const early=!Q||Q.tg==null;
         if(early) m.pend={md,at:m.armedAt}; dlog(m,{rd:dkn(md),tg:Q&&Q.tg!=null?dkn(Q.tg):"-",dec:early?"heard between notes (kept 150 ms in case the note was about to show)":"not counted: began before this note showed",why:how}); return }
       if(md!==Q.tg&&!((m.hard||m.hit)&&m.by==="level")){ dlog(m,{rd:dkn(md),tg:dkn(Q.tg),dec:"not graded: too weak an attack to call it a wrong key",why:how+", by "+m.by}); return }
-      Q.heard=true; m.ansAt=now; m.ansH=m.armH; if(m.clipSaid&&!m.clip){ m.clipSaid=false; $("micStat").textContent="Listening. Play any key: the Level bar should jump past the line. Too low? Raise \"Sensitivity\"." }
+      if(lr) learnNow(lr); Q.heard=true; m.ansAt=now; m.ansH=m.armH; if(m.clipSaid&&!m.clip){ m.clipSaid=false; $("micStat").textContent="Listening. Play any key: the Level bar should jump past the line. Too low? Raise \"Sensitivity\"." }
       dlog(m,{rd:dkn(md),tg:dkn(Q.tg),dec:md===Q.tg?"right":"wrong key",why:how+", by "+m.by+(m.preR?", "+(m.pk/m.preR).toFixed(1)+"x over the ringing level":"")}); heardNote(md); answerHeard(md) }
-    const learn=rs=>{ rs=rs.slice().sort((a,b)=>a-b); const med=rs[Math.floor(rs.length/2)]||0; tuneOff=Math.max(-0.6,Math.min(0.6,tuneOff+0.5*med)); store.set("tuneOff",tuneOff) };
+    // tuning is learned only from an attack that is graded (never from one dropped as talking, heard between notes or too weak to grade)
+    function talky(){ return m.glA>=2||m.glA>=1&&m.glPre>=2 }
+    function learn(rs){ m.lrn=rs }
+    function learnNow(rs){ rs=rs.slice().sort((a,b)=>a-b); const med=rs[Math.floor(rs.length/2)]||0; tuneOff=Math.max(-0.6,Math.min(0.6,tuneOff+0.5*med)); store.set("tuneOff",tuneOff) }
     // a struck string only fades after its peak; a voice swells and dips. Beating strings may lift the level a little between looks
     // (up to ~35%, seen on real upper-treble recordings, where the old 12% limit threw away good F5s) but never back above the peak.
     // A clipped (very loud) strike sits flat at full scale for a while, so it is exempt: the sharp attack already proved it was struck.
@@ -1125,7 +1139,7 @@ details.how p{margin:0;padding:0 16px 12px;line-height:1.45;color:var(--muted)}
     // new sound at the key's own partials. (Measured on 348 real re-strikes over the same ringing key on the digital-piano bench: none fails
     // this; half of the pedal-and-chorus swells that arm do.)
     function restrike(){ return m.sharp&&(m.hit||m.hard||m.jmp>=1.5||m.own>=0.7) }
-    const vote=(x,f)=>{ if(tg==null) return; let md=Math.round(x); if(Math.abs(x-md)>0.45) return; md=upOct(lowOct(bassOct(md,tg,f,sr),tg,b,sr),tg,b,sr); if(md===tg){ if(sameRing(tg)){ m.own=Math.max(m.own,ownNew(tg,b,m.pre,sr)); if(m.own<TOWN||!restrike()) return } m.tv.push(x-Math.round(x)) } else if(tg-md>=12&&[12,19,24,28,31].includes(tg-md)&&md!==m.old) m.sub++ };
+    const vote=(x,f)=>{ if(tg==null) return; let md=Math.round(x); if(Math.abs(x-md)>0.45) return; md=upOct(lowOct(bassOct(md,tg,f,sr),tg,b,sr),tg,b,sr); if(md===tg){ if(sameRing(tg)){ m.own=Math.max(m.own,ownNew(tg,b,m.pre,sr)); if(m.own<TOWN||!restrike()) return } m.tv.push(x-Math.round(x)); m.tvA.push(lastAp) } else if(tg-md>=12&&[12,19,24,28,31].includes(tg-md)&&md!==m.old) m.sub++ };
     // FAST LOOK: listen closely around the asked key (an octave and a step below to an octave and a fifth above) on just the newest few periods.
     // Keys below C3 wait 80 ms first: right after the hammer, a low string's 2nd partial can outshine its 1st and read an octave high.
     if(m.armed&&tg!=null&&now-m.armedAt>=(tg<FAST_LOW?FAST_MS_LOW:FAST_MS)){ const fT=440*Math.pow(2,(tg+tuneOff-69)/12), fLo=Math.max(MINHZ,fT*Math.pow(2,-14/12)), fHi=Math.min(4400,fT*Math.pow(2,20/12)),
@@ -1135,7 +1149,7 @@ details.how p{margin:0;padding:0 16px 12px;line-height:1.45;color:var(--muted)}
     // FULL LOOK (every other look, the whole keyboard): names any key, right or wrong
     if(m.armed&&now-m.armedAt>=70&&(m.slow++)%2===0){ m.ut=false; const f=pitchT(b,sr,gate,0,0,m);
       // tuneOff = how sharp/flat this piano sits (semitones), learned from every confirmed note, so a home piano that's a bit off still reads exactly
-      if(f>MINHZ*0.9&&f<4400&&lastAp<AP){ const x=69+12*Math.log2(f/440)-tuneOff; let md=Math.round(x); m.raw.push(x-md); m.rawX.push(x); vote(x,f); if(m.tv.length) m.tvF++; if(Math.abs(x-md)<=0.45){ md=upOct(lowOct(bassOct(md,tg,f,sr),tg,b,sr),tg,b,sr); if(m.tail&&md!==tg) md=tailFix(md,b,m.pre,sr,m.lastMd); if(take(md)){ m.cand.push(md); m.res.push(x-Math.round(x)) } } } }
+      if(f>MINHZ*0.9&&f<4400&&lastAp<AP){ const x=69+12*Math.log2(f/440)-tuneOff; let md=Math.round(x); m.raw.push(x-md); m.rawX.push(x); m.rawA.push(lastAp); vote(x,f); if(m.tv.length) m.tvF++; if(Math.abs(x-md)<=0.45){ md=upOct(lowOct(bassOct(md,tg,f,sr),tg,b,sr),tg,b,sr); if(m.tail&&md!==tg) md=tailFix(md,b,m.pre,sr,m.lastMd); if(take(md)){ m.cand.push(md); m.res.push(x-Math.round(x)) } } } }
     if(m.armed&&tg!=null){ const v=m.tv, nv=v.length;
       // the asked key, read the same way 3 times (within 0.2 semitone), from an attack that was struck (a hammer leap, or a re-strike's top-end
       // leap over the ringing key), and no lower key under it (a wrong key an octave, a 12th or two octaves down reads its own pitch on the full look)
@@ -1160,13 +1174,14 @@ details.how p{margin:0;padding:0 16px 12px;line-height:1.45;color:var(--muted)}
     // give up on an attack: if the asked key was what it read, that is never a silent miss
     function endAttack(t,why,gt){ if(!m.armed) return; m.armed=false; const Q=askAt(m,t), tq=mine(m,Q)?Q.tg:null;
       const rx=[...m.rawX].sort((a,b)=>a-b), mx=rx[rx.length>>1], cons=rx.length>=4&&rx.filter(v=>Math.abs(v-mx)<0.15).length>=0.7*rx.length;
-      if(tq!=null&&(m.hit||m.hard)&&decays(m.env)&&struck()&&!sameRing(tq)&&(m.tv.length>=2||cons&&Math.round(mx)===tq)&&Q.id===micAskId()){ m.armed=true; return fin(tq,"rescue: the asked key was heard ("+m.tv.length+" votes"+(cons?", steady":"")+") but no gate decided") }
+      if(tq!=null&&m.glA+m.glPre<2&&(m.hit||m.hard)&&decays(m.env)&&struck()&&!sameRing(tq)&&(m.tv.length>=2||cons&&Math.round(mx)===tq)&&Q.id===micAskId()){ m.armed=true; return fin(tq,"rescue: the asked key was heard ("+m.tv.length+" votes"+(cons?", steady":"")+") but no gate decided") }
       const wsum=gt?`looks ${gt.n}, best ${gt.best!=null?dkn(gt.best):"-"} x${gt.bc}, steady ${gt.steady?"y":"n"}, decays ${gt.dec?"y":"n"}, struck ${gt.st?"y":"n"}, asked-key votes ${m.tv.length}${m.sub?", lower key "+m.sub:""}${m.same?", asked key was already ringing":""}, jump ${(m.jmp||0).toFixed(1)}x${m.hit?", top-end leap":""}${m.hard?", hammer":""}${m.same?", own "+Math.round(100*m.own)+"%":""}, by ${m.by}`:why;
       dlog(m,{rd:rx.length?dkn(Math.round(mx))+(cons?" (steady)":""):"no pitch",tg:tq!=null?dkn(tq):"-",dec:"no answer",why:wsum});
       if(why) return;
       // a steady pitch that sits between two keys = the piano itself is off: re-centre on it and ask for the note again
+      // (only from a struck, decaying sound with no glide in or before it: a held vowel never retunes the app)
       const rr=[...m.raw].sort((a,b)=>a-b), md=rr[rr.length>>1];
-      if(rx.length>=6&&rx.filter(v=>Math.abs(v-mx)<0.1).length>=0.8*rx.length&&Math.abs(md)>0.3){ tuneOff=Math.max(-0.6,Math.min(0.6,tuneOff+md)); store.set("tuneOff",tuneOff); heardMsg("Tuning to your piano. Play that key again.") }
+      if(rx.length>=6&&m.glA+m.glPre===0&&(m.hit||m.hard)&&struck()&&decays(m.env)&&rx.filter(v=>Math.abs(v-mx)<0.1).length>=0.8*rx.length&&Math.abs(md)>0.3){ tuneOff=Math.max(-0.6,Math.min(0.6,tuneOff+md)); store.set("tuneOff",tuneOff); heardMsg("Tuning to your piano. Play that key again.") }
       else if(cons&&tq!=null&&(m.by==="level"||m.by==="re-strike")&&m.pk>thr) heardMsg("Didn't catch that one. Play the key again, a little firmer.") }
     if(!m.last){ m.last=new Float32Array(L); m.last2=new Float32Array(L) } const t2=m.last2; m.last2=m.last; m.lastR2=m.lastR; m.last=t2; m.last.set(b); m.lastR=r }
   // the asked key's strongest partial is a real peak in this look: 15%+ of the loudest peak anywhere from 50 Hz to 5 kHz (not room noise)
