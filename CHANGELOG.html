@@ -42,6 +42,12 @@
 
 <!-- ============================================================ -->
 <h2>Shared and site</h2>
+<h3>shared/bgstretch.js v1.0.0 2026-12-02 (beta 2026-12-02)</h3>
+<h4>Added</h4>
+<ul>
+  <li>New <code>shared/bgstretch.js</code> (needs <code>shared/bgaudio.js</code>): background playback for the Signalsmith Stretch players (Blues Shuffle and Major 7th play-alongs, Song Dissector). While hidden an <code>&lt;audio&gt;</code> element plays one of: the recording itself at the chosen speed (key unchanged, every part on; no length limit); the A-B section rendered offline through the same engine with speed, key and parts, looped (prepared while visible, seam crossfaded 10 ms; sections up to 60 s per pass); or else the next 2 minutes rendered on hide (a few seconds of work), played once. Web Audio is muted meanwhile; coming back the engine restarts at the element's spot, 0.12 s ahead. Lock-screen pause while hidden shows paused at that spot on return.</li>
+  <li>New checkers: <code>tools/check_bgstretch.js</code> (play-alongs and Song Dissector), <code>tools/check_bgaudio_drum.js</code> (Modal Metronome), <code>tools/check_bg_pause.js</code> (the interactive apps pause cleanly; Hanon plays on). <code>shared/bgaudio.js</code> is unchanged.</li>
+</ul>
 <h3>shared/bgaudio.js v1.0.0 2026-12-02 (beta 2026-12-02)</h3>
 <h4>Added</h4>
 <ul>
@@ -159,7 +165,7 @@
 </ul>
 
 <h2>Simple Metronome — simple-metronome/</h2>
-<h3>Version 2026-12-02.4 (beta 2026-12-02, live 2026-12-02; live copy omits the footer-dots script)</h3>
+<h3>Version 2026-12-02.4 (beta 2026-12-02)</h3>
 <h4>Fixed</h4>
 <ul>
   <li>Keeps playing when you switch tabs or apps on iPad/iPhone (owner report: a student started it, went to her music in another tab, and it stopped). iPad/iPhone Safari pauses a hidden page's audio engine, so while the page is hidden the same bar now plays from a looping audio element (up to 8 bars as one WAV, so each loop seam lands on a bar line), started at the same point in the bar; coming back, the normal engine takes over at the element's point in the bar. Lock-screen play/pause/stop still work. Nothing changes while the page is on screen (<code>tools/check_simple_metronome.js --timing</code> passes). File <code>simple-metronome/index.html</code>, new <code>shared/bgaudio.js</code>.</li>
@@ -433,6 +439,11 @@
 
 <!-- ============================================================ -->
 <h2>Hanon Speed Trainer — hanon-player/</h2>
+<h3>Version 2026-12-02.1 (beta 2026-12-02)</h3>
+<h4>Fixed</h4>
+<ul>
+  <li>Keeps playing when you switch tabs or apps, or lock the screen (owner request): Loop is now the track element's own loop (it used to restart from a script, which a hidden page may not run), and the lock screen / Control Center Play and Pause drive the Play button (Media Session). 'playback' plays through the silent switch and pauses music playing in another app or tab. Not yet tried on a real iPad. <code>hanon-player/index.html</code></li>
+</ul>
 <h3>Version 2026-11-30.1 (beta 2026-11-30)</h3>
 <h4>Changed</h4>
 <ul>
@@ -580,6 +591,11 @@
 
 <!-- ============================================================ -->
 <h2>Meter Master — meter-master/</h2>
+<h3>Version 2026-12-02.1 (beta 2026-12-02)</h3>
+<h4>Fixed</h4>
+<ul>
+  <li>Pauses cleanly when you switch tabs or apps (owner request; the defined behaviour for interactive apps): a run in progress already stopped unscored with "The app was in the background"; now the results jingle stops too. <code>meter-master/index.html</code></li>
+</ul>
 <h3>Version 2026-11-30.1 (beta 2026-11-30)</h3>
 <h4>Changed</h4>
 <ul>
@@ -659,6 +675,11 @@
 
 <!-- ============================================================ -->
 <h2>Rhythm Trainer — rhythm-trainer/</h2>
+<h3>Version 2026-12-02.2 (beta 2026-12-02)</h3>
+<h4>Fixed</h4>
+<ul>
+  <li>Pauses cleanly when you switch tabs or apps (owner request; the defined behaviour for interactive apps): with the practice Loop on, coming back the button read "Stop" and the first press only stopped the loop; now the loop ends with the try, the button reads "Start", and one press starts a new try. The cut-off try is never scored. <code>rhythm-trainer/index.html</code></li>
+</ul>
 <h3>Version 2026-12-02.1 (beta 2026-12-02)</h3>
 <h4>Fixed</h4>
 <ul>
@@ -1069,6 +1090,17 @@
 
 <!-- ============================================================ -->
 <h2>Note Sprint — note-sprint/</h2>
+<h3>Version 2026-12-02.1 (beta 2026-12-02, live 2026-12-02; live copy omits the footer-dots script)</h3>
+<h4>Fixed</h4>
+<ul>
+  <li>Talking no longer counts as a played note (owner report). A new talk meter reads the pitch every 20 ms and counts glides (the pitch sliding a quarter to four fifths of a semitone between two looks). A piano key holds its pitch; a voice slides. A sound whose pitch slid twice, or once with talking in the second before it, is dropped and shown in "Show details" as "not counted: sounded like talking". Measured with the new offline checker <code>tools/check_note_sprint.js</code> (7.7 min of public-domain LibriVox speech, 99 recorded piano keys from this repo): false notes from talking 1.2 to 1.7 a minute before, 0 to 0.13 after; piano keys alone 99/99 right, median 101 ms, unchanged. <code>note-sprint/index.html</code></li>
+  <li>Talking can no longer shift the app's tuning: tuning is learned only from an answered key, and the "Tuning to your piano" re-centre needs a struck, decaying sound with no glide. <code>note-sprint/index.html</code></li>
+</ul>
+<h4>Changed</h4>
+<ul>
+  <li>Playing while someone talks loudly right next to the device: a soft key can now be missed (play it again, a little firmer). Measured: 74 of 99 keys under continuous talking, 87 before.</li>
+</ul>
+
 <h3>Version 2026-11-30.1 (beta 2026-11-30)</h3>
 <h4>Changed</h4>
 <ul>
@@ -1304,6 +1336,11 @@
 
 <!-- ============================================================ -->
 <h2>Song Dissector — song-player/</h2>
+<h3>Version 2026-12-02.1 (beta 2026-12-02)</h3>
+<h4>Fixed</h4>
+<ul>
+  <li>Keeps playing when you switch tabs or apps, or lock the screen (owner request), through <code>shared/bgstretch.js</code>: the song file itself at your speed when the key is unchanged and every part is on; your A-B section with speed, key and the parts mix, looped; otherwise the next 2 minutes rendered when the page hides (several seconds of work with 4 to 6 parts). Lock-screen Play/Pause work. 'playback' plays through the silent switch and pauses music playing in another app or tab. Not yet tried on a real iPad. <code>song-player/index.html</code></li>
+</ul>
 <h3>Version 2026-11-30.1 (beta 2026-11-30)</h3>
 <h4>Changed</h4>
 <ul>
@@ -1501,6 +1538,13 @@
 
 <!-- ============================================================ -->
 <h2>Modal Metronome — drum-machine/</h2>
+<h3>Version 2026-12-02.2 (beta 2026-12-02)</h3>
+<h4>Fixed</h4>
+<ul>
+  <li>Keeps playing when you switch tabs or apps, or lock the screen (owner request): the band's own output (after the limiter) is tapped into a 60 s ring; when the page hides, the last whole bars at the current tempo (as many full passes of the progression as fit in 48 s, else 8, 4, 2 or 1 bars) loop in an <code>&lt;audio&gt;</code> element from <code>shared/bgaudio.js</code>, started at the same point in the loop. Coming back, the scheduler restarts on fresh buses at the element's next bar line. While hidden nothing new happens (no new fills, the tempo trainer holds); fills inside the looped bars repeat. Hidden during the count-in or in the first bar: no hand-over (as before). 'playback' plays through the silent switch and pauses music playing in another app or tab. Not yet tried on a real iPad.</li>
+  <li>The Percussion card is greyed out and reads "No percussion in this groove · slide towards Busy to add some" when the groove has none (owner report: it showed on with "None in this groove").</li>
+  <li>Checked, not changed (owner report "no ride on the jazz", then found mixed down): offline renders of 11 jazz grooves at the default mix put the ride (cymbal channel) at -24 to -28 dB RMS with peaks of -2.5 to -3.7 dBFS, the kick at -20 to -29 dB RMS (peaks about -3), the snare at -30 to -44 dB RMS; the ride sounds on every beat in every ride-cymbal groove (Two-Feel and Medium Swing brushes keep time on the hi-hat or brushes by design). Default ride level left as is. <code>drum-machine/index.html</code></li>
+</ul>
 <p class="note">Started 2026-11-03 as "Groove Metronome"; renamed Modal Metronome 2026-11-05. Sound folders: <code>drum-machine/kits/</code>, <code>drum-machine/bass/</code>, <code>drum-machine/keys/</code>.</p>
 
 <h3>Version 2026-12-02.1 (beta 2026-12-02)</h3>
@@ -2431,6 +2475,11 @@
 
 <!-- ============================================================ -->
 <h2>Blues Shuffle Play-Along — practice-player/blues-shuffle/ (not on the hub)</h2>
+<h3>Version 2026-12-02.1 (beta 2026-12-02)</h3>
+<h4>Fixed</h4>
+<ul>
+  <li>Keeps playing when you switch tabs or apps, or lock the screen (owner request), through <code>shared/bgstretch.js</code>: the recording itself at your speed when the key is unchanged; your A-B section with speed and key, looped; otherwise the next 2 minutes rendered. The speed-up trainer holds while hidden. 'playback' plays through the silent switch and pauses music playing in another app or tab. Not yet tried on a real iPad. <code>practice-player/blues-shuffle/index.html</code></li>
+</ul>
 <p class="note">Embedded on the Notion lesson page STEP 1: CORE ACCOMPANIMENT PATTERN (Blues MasterClass, Chicago blues shuffle). Audio: <code>practice-player/blues-shuffle/audio/</code> (two recordings; the old per-tempo tracks were these at set speeds).</p>
 
 <h3>Version 2026-11-24.1</h3>
@@ -2440,6 +2489,11 @@
 </ul>
 
 <h2>Major 7th Play-Along — practice-player/major-7th/ (not on the hub)</h2>
+<h3>Version 2026-12-02.1 (beta 2026-12-02)</h3>
+<h4>Fixed</h4>
+<ul>
+  <li>Keeps playing when you switch tabs or apps, or lock the screen (owner request), through <code>shared/bgstretch.js</code>: the recording itself at your speed when the key is unchanged; your A-B section with speed and key, looped; otherwise the next 2 minutes rendered. The speed-up trainer holds while hidden. 'playback' plays through the silent switch and pauses music playing in another app or tab. Not yet tried on a real iPad. <code>practice-player/major-7th/index.html</code></li>
+</ul>
 <h3>Version 2026-11-20.1</h3>
 <h4>Changed</h4>
 <ul>
