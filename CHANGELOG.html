@@ -157,13 +157,19 @@
 <h3>Version 2026-12-02.3 (beta 2026-12-02)</h3>
 <h4>Added</h4>
 <ul>
+  <li>Speed counts (6/8, 9/8, 12/8 only): "♪ 8ths" or "♩. Dotted quarter", and <code>bu=8</code> / <code>bu=dq</code> in links. The new default is 8ths, so a 9/8 at 70 plays 70 eighth-note clicks a minute, as other metronomes do. Owner request: our 9/8 at 70 ran 3 times faster than a trusted metronome. The hint text follows the choice. Switching keeps the actual speed (dotted quarter 70 = 210 eighths). The speed range goes up to 400 when a compound meter counts 8ths. Existing links keep their speed: preset links and bare <code>ts=</code> links count the dotted quarter unless they say <code>bu=8</code>, and settings saved before this version restore as dotted quarter.</li>
   <li>Count-in: a new "Count-in" menu (Off, 1 bar, 2 bars) and the <code>ci=</code> link setting the song pages already use. Before the groove starts, the count-in plays its own high woodblock click (beat 1 highest; 6/8, 9/8 and 12/8 count the big beats). The dots light orange and the label reads COUNT-IN. The groove starts exactly on the next bar line. Owner request.</li>
   <li>Speed trainer: a "Speed trainer" checkbox with a compact row (to goal BPM, by + step, every 1/2/4/8 bars), and the song pages' <code>tr=1</code>, <code>trg=</code>, <code>tri=</code>, <code>trb=</code> link settings. It starts at the speed above, steps up on bar lines, then holds at the goal (Fever Dream: 80, +4 every 4 bars, holds at 108). The big BPM number shows the speed as it climbs. Stop goes back to the start speed. Changing a sound during the climb takes over on the next bar line and the climb carries on. Changing the speed by hand holds that speed. Owner request.</li>
   <li>Saved settings gain <code>ci</code>, <code>tr</code>, <code>trg</code>, <code>tri</code>, <code>trb</code> (added fields only). Song links set them (off unless the link names them) and never take them from the saved settings.</li>
   <li><code>tools/check_simple_metronome.js</code> v1.1.0: count-in timing, the climb schedule, inter-onset intervals at every tempo change, the live display, and old links.</li>
 </ul>
+<h4>Fixed</h4>
+<ul>
+  <li>Steady tempo (owner report: "your tempo is total wavering"). Each drum sample that finished loading after Start used to rebuild and restart the loop, and on a slow phone a restart could land late, so the beat jumped. Start now shows "Loading…" and waits for the samples the setup needs (up to 2 s, then the click stands in). A sample that arrives later is not swapped in mid-play. A sound change waits for its samples too. Every swap is scheduled at least 0.12 s ahead, on a click or bar line, and never late.</li>
+</ul>
 <h4>Changed</h4>
 <ul>
+  <li>Jingle bells, cat and dog: new, cleaner recordings (owner pick). Same file names in <code>simple-metronome/sounds/</code>; sources in <code>simple-metronome/sounds/SOURCES.md</code> (v2.0.0); levels set near the hand clap and tambourine.</li>
   <li>Playback is now a chain of rendered bars started and stopped at exact bar lines on the audio engine (count-in, one per Speed trainer step, then the bar that loops). It still needs no page timers, so it keeps time in the background on iPad and iPhone.</li>
 </ul>
 <h3>Version 2026-12-02.2 (beta 2026-12-02)</h3>
