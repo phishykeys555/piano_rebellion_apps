@@ -1090,6 +1090,17 @@
 
 <!-- ============================================================ -->
 <h2>Note Sprint — note-sprint/</h2>
+<h3>Version 2026-12-02.1 (beta 2026-12-02)</h3>
+<h4>Fixed</h4>
+<ul>
+  <li>Talking no longer counts as a played note (owner report). A new talk meter reads the pitch every 20 ms and counts glides (the pitch sliding a quarter to four fifths of a semitone between two looks). A piano key holds its pitch; a voice slides. A sound whose pitch slid twice, or once with talking in the second before it, is dropped and shown in "Show details" as "not counted: sounded like talking". Measured with the new offline checker <code>tools/check_note_sprint.js</code> (7.7 min of public-domain LibriVox speech, 99 recorded piano keys from this repo): false notes from talking 1.2 to 1.7 a minute before, 0 to 0.13 after; piano keys alone 99/99 right, median 101 ms, unchanged. <code>note-sprint/index.html</code></li>
+  <li>Talking can no longer shift the app's tuning: tuning is learned only from an answered key, and the "Tuning to your piano" re-centre needs a struck, decaying sound with no glide. <code>note-sprint/index.html</code></li>
+</ul>
+<h4>Changed</h4>
+<ul>
+  <li>Playing while someone talks loudly right next to the device: a soft key can now be missed (play it again, a little firmer). Measured: 74 of 99 keys under continuous talking, 87 before.</li>
+</ul>
+
 <h3>Version 2026-11-30.1 (beta 2026-11-30)</h3>
 <h4>Changed</h4>
 <ul>
