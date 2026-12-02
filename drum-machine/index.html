@@ -585,10 +585,10 @@ body.ly.emb .wrap{display:none}
 #ly #beat .cstrip .cn{font-size:30px}#ly #beat .cstrip .rn{font-size:17px}#ly #beat .cstrip .cc.nxt .cn{font-size:22px}#ly #beat .cstrip .cc{min-width:56px;padding:2px 12px}
 /* style + song */
 #ly .lsong{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#ly .big{min-height:56px;border:1px solid var(--l-line);background:var(--l-sf);border-radius:var(--l-r);padding:6px 12px;text-align:left;display:flex;flex-direction:column;justify-content:center;min-width:0}
-#ly .big small{font:700 12px/1.2 var(--l-body);letter-spacing:.04em;text-transform:uppercase;color:var(--l-mut)}
-#ly .big b{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-#ly .big.style{background:var(--l-accs);border-color:var(--l-acc)}
+#ly button.big{min-height:56px;border:1px solid var(--l-line);background:var(--l-sf);border-radius:var(--l-r);padding:6px 12px;text-align:left;display:flex;flex-direction:column;justify-content:center;min-width:0}
+#ly button.big small{font:700 12px/1.2 var(--l-body);letter-spacing:.04em;text-transform:uppercase;color:var(--l-mut)}
+#ly button.big b{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#ly button.big.style{background:var(--l-accs);border-color:var(--l-acc)}
 /* sections */
 #ly .secs{display:flex;flex-wrap:wrap;gap:6px}
 #ly .chip{min-height:48px;min-width:60px;padding:4px 12px;border-radius:999px;border:1px solid var(--l-line);background:var(--l-sf);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
@@ -705,6 +705,97 @@ body.ly.emb .wrap{display:none}
 @media (prefers-reduced-motion:reduce){#ly *{transition:none!important}}
 @media (max-width:430px){#ly .tb small{font-size:11px;letter-spacing:-.02em}}
 @media (max-width:359px){#ly .tb b{font-size:15px}#ly #p{font-size:15px}}
+</style>
+<style>/* 2026-12-02.1 layout round (owner: phone 5/10, desktop 6/10; Soundcheck Crew requests). Overrides on the 2026-11-29.3 layout only. */
+/* the BETA ribbon of the beta copy (tools/make_beta.py) sits in the free middle of the header, off the logo */
+#chma-beta{left:50%!important;transform:translateX(-50%)}
+/* header bar: square corners, flush with the page (beta tester request) */
+body.ly .wrap{border-radius:0!important;box-shadow:none!important;margin:0 auto!important;max-width:none!important}
+body.ly .chma-head{max-width:1200px;margin:0 auto}
+/* top chips: four on a phone (the count-in folds into Options and comes back as the fill button while the band plays) */
+#ly .tb small{font-size:11px;letter-spacing:.02em}
+@media (max-width:520px){
+ #ly .ltp{grid-template-columns:1.3fr 1fr 1fr 1fr;gap:5px}
+ #ly .ltp.pl{grid-template-columns:1.15fr 1fr .9fr 1fr 1fr}
+ #ly .ltp:not(.pl) #lyCi{display:none}
+ #ly .tb b,#ly #p{font-size:18px}
+}
+#ly .lpin{padding-right:env(safe-area-inset-right,0px)}
+/* tool tabs: Mixer, Piano roll, Practice tools (beta tester request: the scrolling tab strip, three tabs) */
+#ly .ltabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 0 -4px;padding:2px 0}
+#ly .ltabs::-webkit-scrollbar{display:none}
+#ly .ltabs button{flex:0 0 auto;min-height:40px;padding:4px 14px;border-radius:999px;border:1px solid var(--l-line);background:var(--l-sf);font-size:14px;white-space:nowrap}
+/* page bottom: clear of Safari's toolbar and the home bar */
+#ly main{padding-bottom:calc(56px + env(safe-area-inset-bottom,0px))}
+@media (max-width:700px){#ly main{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}}
+/* headings a little bigger, a little more room above (beta tester request) */
+#ly h2{font-size:15px;letter-spacing:.07em}
+#ly .colA>h2,#ly .colB>.hrow{margin-top:6px}
+/* style button: one line */
+#ly button.big small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* sections: the bar count with a loops tag; the number can be typed */
+#ly .chip small{white-space:nowrap}
+#ly .stp .stpv{min-width:84px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;cursor:text;padding:0 4px}
+#ly .stp .stpv b{font:700 15px var(--l-display);font-variant-numeric:tabular-nums}
+#ly .stp .stpv small{font:700 10px/1.2 var(--l-body);letter-spacing:.06em;text-transform:uppercase;color:var(--l-acc)}
+#ly .stp .stpin{width:3.2em;min-height:34px!important;padding:2px 4px;text-align:center;font:700 16px var(--l-display)!important;border-radius:8px}
+/* Copy, Rename and Remove on one line (beta tester request) */
+#ly #lySecBtns{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+#ly #lySecBtns>#lyEar,#ly #lySecBtns>#lyLat{grid-column:span 3}
+#ly #lySecBtns>button{grid-column:span 2;padding-left:4px;padding-right:4px;min-width:0}
+/* band cards: fluid grid; slider labels take the room they need, so nothing is cut off */
+#ly .band{grid-template-columns:repeat(auto-fill,minmax(min(100%,212px),1fr))}
+#ly .sl{grid-template-columns:minmax(48px,max-content) minmax(60px,1fr) minmax(48px,max-content)}
+#ly .sl>span{white-space:nowrap}
+#ly .cap{overflow-wrap:anywhere}
+@media (min-width:1000px){#ly .lay{grid-template-columns:minmax(340px,400px) minmax(0,1fr)}}
+@media (min-width:1300px){#ly .lay{grid-template-columns:minmax(340px,390px) minmax(0,1fr);gap:28px}}
+/* Auto: the accent colour when it is on (beta tester request) */
+#ly .auto[aria-pressed="true"]{background:var(--l-acc);border-color:var(--l-acc);color:var(--l-accfg)}
+/* the same text size in every menu (beta tester request: Amp tone was smaller) */
+#ly .grp label:not(.mxk)>select,#ly .grp label:not(.mxk) select,#ly #lySecG{font:500 16px var(--l-body)!important}
+#ly .grp>label.mxk.sel{display:flex!important;flex-direction:column;gap:4px;font:700 13px/1.3 var(--l-body)!important;letter-spacing:0!important;text-transform:none!important;color:var(--l-mut)}
+#ly .grp>label.mxk.sel>select{font:500 16px var(--l-body)!important;min-height:44px!important;height:auto!important;padding:6px 10px!important}
+/* help on the new names */
+#ly .tn{cursor:help}#ly h2.tn,#ly .hint.tn{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent)}
+#ly .lyf{display:flex;flex-direction:column;gap:6px;font:700 13px/1.3 var(--l-body);color:var(--l-mut)}
+/* the chord list: one folding group per kind, song names in grey */
+#ly details.pgrp{border:1px solid var(--l-line);border-radius:12px;background:var(--l-sf)}
+#ly details.pgrp>summary{min-height:44px;padding:6px 12px;font:700 15px var(--l-display);display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}
+#ly details.pgrp>summary::-webkit-details-marker{display:none}
+#ly details.pgrp>summary::after{content:"+";margin-left:auto;font-size:20px;color:var(--l-mut)}#ly details.pgrp[open]>summary::after{content:"\2013"}
+#ly details.pgrp>summary small{font:600 12px var(--l-body);color:var(--l-acc)}
+#ly details.pgrp>.glist{padding:0 8px 8px}
+#ly .gi .pn{font:500 13px var(--l-body);color:var(--l-mut)}#ly .gi[aria-pressed="true"] .pn{color:inherit;opacity:.85}
+/* the info window: the next chord the same size, in grey, under a small NEXT; the first chord lines up with the text below it */
+#ly #beat .cstrip .cc.nxt{opacity:1;position:relative}
+#ly #beat .cstrip .cc.nxt .cn,#ly #beat .cstrip .cc.nxt .rn{color:#9aa3b2}
+#ly #beat .cstrip .cc.nxt .cn{font-size:30px}#ly #beat .cstrip .cc.nxt .rn{font-size:17px}
+#ly #beat .cstrip .cc.nxt .nl{position:absolute;top:-13px;left:12px;font:700 10px/1 var(--l-body);letter-spacing:.14em;color:#9aa3b2}
+#ly #beat .cstrip .cs{padding-top:6px}
+#ly #beat .cstrip .cc:first-child{padding-left:0;min-width:0}
+/* Big beat light in light mode: the flash stays dark, so the light text keeps its contrast (beta tester request) */
+#ly #beat.flash{background:#1c3550!important}#ly #beat.flash1{background:#4a1a16!important}
+/* tempo sheet: the number keeps its face while typing, sits on the line with BPM, the medal to its left (beta tester requests) */
+#ly .bpm{display:flex!important;align-items:baseline;justify-content:center;gap:8px}
+#ly .bpm #v,#ly .bpm #bpmIn{font:700 56px/1 var(--l-display)!important;letter-spacing:0;color:var(--l-fg)}
+#ly .bpm #bpmIn{width:3.3ch!important;min-width:0!important;min-height:0!important;height:auto!important;padding:0!important;border:0!important;border-bottom:3px solid var(--l-acc)!important;border-radius:0!important;background:transparent!important;text-align:center;caret-color:var(--l-acc);-webkit-appearance:none;appearance:none;box-shadow:none!important}
+#ly .bpm #v{min-width:0!important;height:auto!important;text-align:right}#ly .bpm #bpmIn{height:auto!important}
+#ly .bpm small{margin:0;letter-spacing:.08em!important;font:700 16px var(--l-body)!important;color:var(--l-mut)}
+#ly .bpm .medal{order:-1;align-self:center;display:inline-flex}#ly .bpm .medal:empty{display:none}
+#ly .bpm .medal svg,#ly .bpm .medal .ic-medal{height:40px!important;width:auto!important;top:0}
+/* Swing: a shorter slider with its value to the right (beta tester request) */
+#ly #swl{display:grid!important;grid-template-columns:minmax(0,1fr) 4.6em;align-items:center;column-gap:10px}
+#ly #swl>.tn,#ly #swl>:first-child:not(input){grid-column:1/-1}
+#ly #swl>#swt{font:700 14px var(--l-body);color:var(--l-fg);text-align:right;white-space:nowrap;width:auto!important;min-width:0!important;max-width:100%;margin:0!important}
+/* Tempo trainer: "Increase by ... BPM" and "every ... bars" on one line, Final speed below (layout of APPUPD-79, beta tester request) */
+#ly .grp .row.trrow{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px 10px}
+#ly .grp .row.trrow>label:first-child{flex:1 0 100%}
+#ly .grp .row.trrow>label:not(:first-child){flex:0 0 auto;flex-direction:row;align-items:center;gap:5px;white-space:nowrap;font-size:14px;color:var(--l-fg)}
+#ly .grp .row.trrow>label#trgl{flex:1 0 100%}
+#ly .grp .row.trrow input[type=number]{width:3.1em!important;min-height:40px!important;flex:0 0 auto;text-align:center;padding:4px 2px}
+#ly .grp .row.trrow select{width:auto!important;min-height:40px!important;flex:0 0 auto;padding:4px 4px 4px 8px}
+@media (max-width:359px){#ly .grp .row.trrow>label:not(:first-child){font-size:13px;gap:4px}#ly .grp .row.trrow{column-gap:6px}}
 </style>
 </head><body><div class="wrap">
 <div data-chma-head></div>
@@ -1053,13 +1144,18 @@ body.ly.emb .wrap{display:none}
   v=clamp(k,v);if(MIX[c][k]===v)return;MIX[c][k]=v;commit()}
  const knobUIall=()=>document.querySelectorAll('.mxsec .kb[data-k],.mxed .kb[data-k]').forEach(knobUI);
  const defOf=(c,k)=>k==='room'?15:k==='v'?0:DEF[c][k];
- // drag: vertical, 150 px = full range (Shift = 10x finer); the fader follows its own dB taper
+ // drag: faders vertical, 150 px = full range (Shift = 10x finer), with their own dB taper; knobs turn round (below)
  let drag=null;const root=document.querySelector('.mxsec');
  function grab(ev){const kd=ev.target.closest('.kbd'),fa=ev.target.closest('.mxfa');if(!kd&&!fa)return;const host=kd?kd.closest('.kb'):null,c=host?host.dataset.c:fa.id.split('_')[1],k=host?host.dataset.k:'v';
   if(ev.altKey){ev.preventDefault();setV(c,k,defOf(c,k));return}
-  const el=kd||fa,H=fa?fa.clientHeight:150,f0=fa?db2y(MIX[c].v):nrm(k,val(c,k));drag={c,k,el,H,f0,y0:ev.clientY,moved:false,id:ev.pointerId,fa:!!fa};
+  const el=kd||fa,H=fa?fa.clientHeight:150,f0=fa?db2y(MIX[c].v):nrm(k,val(c,k));drag={c,k,el,H,f0,y0:ev.clientY,moved:false,id:ev.pointerId,fa:!!fa};if(kd){const r=kd.getBoundingClientRect();drag.cx=r.left+r.width/2;drag.cy=r.top+r.height/2;drag.a=null;drag.acc=0;drag.x0=ev.clientX}
   try{el.setPointerCapture(ev.pointerId)}catch(e){}el.classList.add('drag');ev.preventDefault();el.focus({preventScroll:true})}
- function move(ev){if(!drag||ev.pointerId!==drag.id)return;const dy=ev.clientY-drag.y0;if(Math.abs(dy)>2)drag.moved=true;const f=drag.f0-dy/drag.H*(ev.shiftKey?0.1:1);
+ // 2026-12-02.1 (beta tester request): a knob turns the way the finger goes round it (clockwise = up), 270 degrees = the whole range.
+ // Close to the centre, where the angle jumps, the vertical drag still works.
+ function move(ev){if(!drag||ev.pointerId!==drag.id)return;const dy=ev.clientY-drag.y0;if(Math.abs(dy)>2||Math.abs(ev.clientX-(drag.x0||ev.clientX))>2)drag.moved=true;
+  if(!drag.fa&&drag.cx!=null){const dx=ev.clientX-drag.cx,dyc=ev.clientY-drag.cy;if(dx*dx+dyc*dyc>=144){const a=Math.atan2(dx,-dyc)*180/Math.PI;if(drag.a!=null){let d=a-drag.a;if(d>180)d-=360;if(d<-180)d+=360;drag.acc+=d}drag.a=a;
+   setV(drag.c,drag.k,dnrm(drag.k,Math.max(0,Math.min(1,drag.f0+drag.acc/270*(ev.shiftKey?0.1:1)))));return}drag.a=null}
+  const f=drag.f0-dy/drag.H*(ev.shiftKey?0.1:1);
   setV(drag.c,drag.k,drag.fa?y2db(f):dnrm(drag.k,f))}
  let lastUp={t:0,el:null};
  function up(ev){if(!drag||ev.pointerId!==drag.id)return;const d=drag;drag=null;d.el.classList.remove('drag');
@@ -1603,7 +1699,14 @@ function genFill0(len){const A=faV()/100,sty=$('fs').value,n=steps(),ev=[];for(l
  return ev}
 // ===== storage =====
 const store=(()=>{for(const k of ['localStorage','sessionStorage']){try{const st=window[k],t='__dk';st.setItem(t,'1');st.removeItem(t);return st}catch(e){}}const mm={};return{getItem:k=>k in mm?mm[k]:null,setItem:(k,v)=>mm[k]=v,removeItem:k=>delete mm[k],mem:true}})();
-const SKEY='drumMachine:'+(()=>{let r='',srch=location.search;const sp=new URLSearchParams(srch),ref=sp.get('_r')!==null?sp.get('_r'):document.referrer;
+// 2026-12-02.1 (owner report: a link with ?cb=1 opened at 80 BPM, the plain link at 90): a query key the app does not read (a cache-buster, a tracking
+// tag) is ignored everywhere. Only the keys below and the ids of saved settings count; a link with nothing else is the plain link (same saved slot).
+const MMQK=new Set(['pre','bpm','view','pk','sw','mxs','prog','kit','bass','dm','g','xp','groll','grst','key','md','_v','_r']);
+// A menu setting counts only with a value the menu has (?cb=1 matches the id of the chorus-length menu, whose choices are 2, 4, 8 and 16 bars).
+function mmQKnown(k,v){if(MMQK.has(k))return true;const e=document.getElementById(k);if(!(e&&e.hasAttribute('data-s')))return false;return e.tagName!=='SELECT'||[...e.options].some(o=>o.value===v||o.textContent.trim()===v)}
+function mmSearch(){const q=location.search.replace(/^\?/,'');if(!q)return '';const dec=x=>{try{return decodeURIComponent(x.replace(/\+/g,' '))}catch(e){return x}};
+ const keep=q.split('&').filter(seg=>{if(!seg)return false;const i=seg.indexOf('='),k=dec(i<0?seg:seg.slice(0,i)),v=i<0?'':dec(seg.slice(i+1));return mmQKnown(k,v)});return keep.length?'?'+keep.join('&'):''}
+const SKEY='drumMachine:'+(()=>{let r='',srch=mmSearch();const sp=new URLSearchParams(srch),ref=sp.get('_r')!==null?sp.get('_r'):document.referrer;
  if(sp.has('_v')){srch=srch.replace(/[?&]_(v|r)=[^&]*/g,'').replace(/^&/,'?')} // auto-update reload: same storage key as before it
  try{const u=new URL(ref);if(u.pathname.length>1)r=u.host+u.pathname}catch(e){}return r+'|'+location.host+location.pathname+srch})();
 const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -4381,6 +4484,11 @@ const d2l=d=>Math.pow(10,d/20),l2d=x=>20*Math.log10(x);
 function autoMk(T,K,R){const lt=d2l(T),kc=(x,k)=>x<lt?x:lt+(1-Math.exp(-k*(x-lt)))/k,sl=(x,k)=>{if(x<lt)return 1;const x2=x*1.001;return (l2d(kc(x2,k))-l2d(kc(x,k)))/(l2d(x2)-l2d(x))};
  const xk=d2l(T+K);let lo=0.1,hi=10000,k=5;for(let i=0;i<15;i++){if(sl(xk,k)<1/R)hi=k;else lo=k;k=Math.sqrt(lo*hi)}
  const ykt=l2d(kc(xk,k)),sat=x=>x<xk?kc(x,k):d2l(ykt+(l2d(x)-(T+K))/R);return Math.pow(1/sat(1),0.6)}
+// 2026-12-02.1 (owner request: "Loud" cut the kick 8 to 10 dB at the limiter). A rounded clipper in front of the limiter, 4x oversampled, takes the top off
+// the kick and snare transients sample by sample, so the limiter has little left to do and no longer pulls the whole mix (and the kick's body) down
+// for its release time after every kick. LMT: dB of level into the limiter for each Finish, the clipper's ceiling above the limiter threshold, its knee.
+const LMT={std:5,loud:8,lmk:-0.5,pc:1,kr:0.5},PCR=4;
+function preClipCv(lin,kr){const N=8193,c=new Float32Array(N),k=kr*lin,w=lin-k;for(let i=0;i<N;i++){const x=(i/(N-1)*2-1)*PCR,a=Math.abs(x);c[i]=a<=k?x:Math.sign(x)*(k+w*Math.tanh((a-k)/w))}return c}
 function clipCv(lin){const N=8193,c=new Float32Array(N),k=0.965*lin,w=lin-k;for(let i=0;i<N;i++){const x=i/(N-1)*2-1,a=Math.abs(x);c[i]=a<=k?x:Math.sign(x)*(k+w*Math.tanh((a-k)/w))}return c}
 // one plugin instance: {ty, i, o, lat(samples), set(S,inst,setp), gr()}
 function fxMake(C,ty,N,opt){const G=()=>N(C.createGain()),F=t=>{const f=N(C.createBiquadFilter());f.type=t;return f};const P={ty,lat:0};
@@ -4399,9 +4507,11 @@ function fxMake(C,ty,N,opt){const G=()=>N(C.createGain()),F=t=>{const f=N(C.crea
  else if(ty==='wd'){const sp=N(C.createChannelSplitter(2)),mg=N(C.createChannelMerger(2)),ll=G(),rl=G(),lr=G(),rr=G(),i=G();i.channelCount=2;i.channelCountMode='explicit';
   i.connect(sp);sp.connect(ll,0);sp.connect(lr,0);sp.connect(rl,1);sp.connect(rr,1);ll.connect(mg,0,0);rl.connect(mg,0,0);lr.connect(mg,0,1);rr.connect(mg,0,1);P.i=i;P.o=mg;
   P.set=(S,set)=>{const w=Math.max(0,Math.min(2,S.Ww/100)),a=(1+w)/2,b=(1-w)/2;set(ll.gain,a);set(rr.gain,a);set(rl.gain,b);set(lr.gain,b)}}
- else if(ty==='lm'){const pre=G(),d=N(C.createDynamicsCompressor()),mk=G(),cl=N(C.createWaveShaper());pre.connect(d);d.connect(mk);mk.connect(cl);d.knee.value=0;d.ratio.value=20;d.attack.value=0.0005;
-  P.i=pre;P.o=cl;P.d=d;P.lat=FXL.cp(C);let cc=null;
-  P.set=(S,set)=>{const LD=($('fin')||{}).value==='loud'||window.__FIN==='loud';/* 2026-11-29.3 Finish = Loud: 7.2 dB more level into the limiter, 0.5 dB off after it (the true peak stays near -1 dBTP) */set(pre.gain,Math.pow(10,-S.Lt/20)*(LD?(window.__LOUD||2.3):1));set(d.threshold,S.Lc-2);set(mk.gain,1/autoMk(S.Lc-2,0,20)*(LD?0.94:1));set(d.release,S.Lr/1000);const lin=Math.pow(10,(S.Lc-0.5)/20);if(cc!==lin){cl.curve=clipCv(lin);cc=lin}};P.gr=()=>d.reduction&&d.reduction.value!=null?d.reduction.value:d.reduction||0}
+ else if(ty==='lm'){const pre=G(),pin=G(),pc=N(C.createWaveShaper()),d=N(C.createDynamicsCompressor()),mk=G(),cl=N(C.createWaveShaper());pre.connect(pin);pin.connect(pc);pc.connect(d);d.connect(mk);mk.connect(cl);d.knee.value=0;d.ratio.value=20;d.attack.value=0.0005;pc.oversample='4x';
+  P.i=pre;P.o=cl;P.d=d;window.__lmD=d;/* the last limiter built (live or MP3), for offline loudness checks */P.lat=FXL.cp(C)+FXL.ws(C);let cc=null,pcc=null;
+  P.set=(S,set)=>{const LD=($('fin')||{}).value==='loud'||window.__FIN==='loud',T=window.__LMT||LMT,gd=LD?T.loud:T.std,th=S.Lc-2;
+   set(pre.gain,Math.pow(10,(-S.Lt+gd)/20));set(pin.gain,1/PCR);set(d.threshold,th);set(mk.gain,1/autoMk(th,0,20)*Math.pow(10,(LD?T.lmk:0)/20));set(d.release,S.Lr/1000);
+   const pl=Math.pow(10,(th+T.pc)/20);if(pcc!==pl+'/'+T.kr){pc.curve=preClipCv(pl,T.kr);pcc=pl+'/'+T.kr}const lin=Math.pow(10,(S.Lc-0.5)/20);if(cc!==lin){cl.curve=clipCv(lin);cc=lin}};P.gr=()=>d.reduction&&d.reduction.value!=null?d.reduction.value:d.reduction||0}
  return P}
 // which plugins sit on which strip, in slot order (a - e); key prefix of each plugin's settings in MIX: E eq, C comp, S sat, T transient, W width, x/L limiter
 const FXS={k:['eq'],s:['eq'],h:['eq'],t:['eq'],c:['eq'],p:['eq'],l:['eq'],d:['tr','eq','cp','sat'],b:['eq','cp'],y:['eq','cp'],r:['eq'],o:['eq','cp','sat','wd','lm']};
@@ -4583,7 +4693,7 @@ function drumPost(){SGdrop=false;const v=SG&&SGc?SGv:'',d=dbE(),pb=pbV(),half=v=
    if(a>=0.4&&em(54)){const r=G[54];for(let b=1;b<beats;b+=2)r[b*sub]=0.75}
    if(a>=0.8&&em(56)){const r=G[56];for(let b=0;b<beats;b++)r[b*sub]=b%2?0.5:0.7}}}}
 function crashBar(){if(!$('crash').checked)return false;if(SG)return SGb%4===0;if(barN%4===0)return true;if(!$('arr').checked)return false;const A=+$('ab').value,C=+$('cb').value,pb=barN%(A+C);return pb===0||pb===A}
-function barStart(){try{mstTr()}catch(e){}isCount=cin>0;if(isCount)return;if(pendGroove&&!simming){const g=pendGroove;pendGroove=null;switchGroove(g)}pocketBar();
+function barStart(){try{mstTr()}catch(e){}if(cin<=0&&holdBusy&&playing&&!simming&&!xBusy)cin=1;isCount=cin>0;if(isCount)return;if(pendGroove&&!simming){const g=pendGroove;pendGroove=null;switchGroove(g)}pocketBar();
  let secEnd=false;
  if(songGet()){secEnd=songBar()}else if($('arr').checked){const A=+$('ab').value,C=+$('cb').value,pb=barN%(A+C),sec=pb<A?'VERSE':'CHORUS',gname=$(sec==='VERSE'?'av':'ac').value;
   secName=sec;secLeft=pb<A?A-pb:A+C-pb;secNext=pb<A?'CHORUS':'VERSE';if(curName!==gname){preset(gname);$('pre').value=gname}secEnd=pb==A-1||pb==A+C-1}else secName='';
@@ -4733,7 +4843,7 @@ function blUI(e){let h='';
  else{if(e.sec)h+='<span class="tag vsec">'+e.sec+'</span>';if(e.mu)h+='<span class="tag mute">DROP-OUT</span>'+mmIcon('hush')+' Keep going!';else if(e.f)h+='<span class="tag">FILL</span>';if(e.tr)h+=' '+esc(e.tr).replace(/\{(\w+)\}/g,(x,n)=>mmIcon(n))}
  {const l2=[];if(!e.cnt){if(e.sec&&e.sl)l2.push(esc(e.sn)+' in '+e.sl+' bar'+(e.sl===1?'':'s'));if(e.tp)l2.push(esc(e.tp));if(e.kc)l2.push(esc(e.kc))}if(l2.length)h+='<span class="bl2">'+l2.join(' · ')+'</span>'}
  $('blm').innerHTML=h||'&nbsp;';try{if(window.lyBeat)lyBeat(e)}catch(_){}
- setChord(e.ch&&($('bon').checked||$('kon').checked)?'<div class="cs">'+chordCol(e.ch.label,e.ch.rn,'cur')+(e.nx?chordCol(e.nx.label,e.nx.rn,'nxt','','<span class="nl">'+mmIcon('right','then')+'</span>'):'')+'</div><div class="cmode">'+esc(chordMode(e.ch))+'</div>':'')}
+ setChord(e.ch&&($('bon').checked||$('kon').checked)?'<div class="cs">'+chordCol(e.ch.label,e.ch.rn,'cur')+(e.nx?chordCol(e.nx.label,e.nx.rn,'nxt','','<span class="nl">Next</span>'):'')+'</div><div class="cmode">'+esc(chordMode(e.ch))+'</div>':'')}
 // The mode to play over a chord: its number in the parent key (vi = Aeolian), or by chord quality when it's borrowed
 const MODENAME={ionian:'Ionian',dorian:'Dorian',phrygian:'Phrygian',lydian:'Lydian',mixolydian:'Mixolydian',aeolian:'Aeolian',locrian:'Locrian',phrdom:'Phrygian dominant'};
 function chordMode(ch){const nm=ch.name||'';if(ch.dia&&ch.deg>=0)return nm+' '+MODENAME[DEGMODE[ch.deg]];if(ch.x)return nm+' '+xScale(ch).nm+' (outside the key)';
@@ -4819,7 +4929,12 @@ function wake(){if(!ctx||!playing||ctx.state==='running')return;ctx.resume().the
 window.addEventListener('focus',wake);['pointerdown','keydown'].forEach(t=>document.addEventListener(t,wake,true));
 let starting=null; // one start at a time: a second Space/tap while the sounds load must not start a second loop
 function start(){if(playing)return Promise.resolve();if(xBusy){$('blm').textContent='Building your MP3. Play works again when it is ready.';return Promise.resolve()}return starting||(starting=start0().finally(()=>{starting=null}))}
-async function start0(){await init();if(xBusy||playing)return;await kitHold();await bassHold();await keysHold();if(xBusy||playing)return;playing=true;try{const g=retIn.gain,t=ctx.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(1,t,0.02)}catch(e){}runReset();pos=0;barN=0;cin=+$('ci').value;muted=false;prevFill=false;fillBar=false;forceBar=-1;secName='';lastBassM=null;bassPrevM=null;bassPlan=null;bassRun=0;bassLastCk='';bassReset();trMsg='';q=[];next=ctx.currentTime+0.08;timer=startClock();sched();cancelAnimationFrame(rafId);anim();mmSession(true);p.innerHTML=mmIcon('stop')+'Stop';if(ctx.state!=='running')$('blm').textContent='Sound paused by the device. Tap anywhere to bring it back.';logStart()}
+// 2026-12-02.1 (owner report: about 3 s from Play to the first sound): with a count-in, the clicks start as soon as the audio is up and the drum, bass
+// and keys samples finish loading behind them; the band comes in at the first bar after they are ready (one more count-in bar while they are not).
+// Without a count-in Play still waits for them, as before.
+let holdBusy=false;
+async function start0(){await init();if(xBusy||playing)return;const holds=async()=>{await kitHold();await bassHold();await keysHold()};
+ if(+$('ci').value>0){holdBusy=true;holds().catch(()=>{}).finally(()=>{holdBusy=false})}else await holds();if(xBusy||playing)return;playing=true;try{const g=retIn.gain,t=ctx.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(1,t,0.02)}catch(e){}runReset();pos=0;barN=0;cin=+$('ci').value;muted=false;prevFill=false;fillBar=false;forceBar=-1;secName='';lastBassM=null;bassPrevM=null;bassPlan=null;bassRun=0;bassLastCk='';bassReset();trMsg='';q=[];next=ctx.currentTime+0.08;timer=startClock();sched();cancelAnimationFrame(rafId);anim();mmSession(true);p.innerHTML=mmIcon('stop')+'Stop';if(ctx.state!=='running')$('blm').textContent='Sound paused by the device. Tap anywhere to bring it back.';logStart()}
 function mmSession(on){try{if(!('mediaSession' in navigator))return;const ms=navigator.mediaSession;if(on&&window.MediaMetadata){const o=$('pre').selectedOptions[0];ms.metadata=new MediaMetadata({title:'Modal Metronome',artist:(o?o.textContent.trim():'Groove')+' · '+bpm+' BPM',album:'Clarendon Hills Music Academy'})}ms.playbackState=on?'playing':'paused';if(!mmSession.h){mmSession.h=1;ms.setActionHandler('play',()=>{start()});ms.setActionHandler('pause',()=>{if(playing)stop()});try{ms.setActionHandler('stop',()=>{if(playing)stop()})}catch(e){}}}catch(e){}}
 function stop(){playing=false;try{songStop()}catch(e){}mmSession(false);try{if(ctx&&retIn){const g=retIn.gain,t=ctx.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0.12,t+0.05);g.setValueAtTime(0.12,t+1.3);g.linearRampToValueAtTime(1,t+1.6)}}catch(e){} /* 2026-11-29.2: the dip sits on the plate output (retIn): on MXO.rF it was reset at once by the fresh mix Stop builds */ /* 2026-11-29.1: Stop also pulls the reverb return down for a moment, so a held organ chord does not ring on in the plate */if(kcBase!=null){$('key').value=kcBase;kcBase=null;try{buildProgMenu()}catch(e){}}if(pendGroove){const g=pendGroove;pendGroove=null;switchGroove(g)}stopClock();prTick(null);if(ctx&&master)swapBuses(ctx.currentTime+0.01);q=[];forceBar=-1;document.querySelectorAll('.now').forEach(c=>c.classList.remove('now'));[...$('dots').children].forEach(d=>d.classList.remove('on'));$('blm').innerHTML='Press '+mmIcon('play')+' Play or Space';p.innerHTML=mmIcon('play')+'Play';chordPreview();logStop()}
 function fillNow(){if(!playing){start().then(()=>{forceBar=0});return}if(isCount){forceBar=0;return}fillCap=0;const n=steps(),fl=fillBeats()*sub;
@@ -4941,7 +5056,7 @@ function save(){if(restoring)return;clearTimeout(saveT);saveT=setTimeout(()=>{tr
 // Song presets from the link: ?pk=1&pre=rock&bpm=80&key=C&md=aeolian&prog=custom&cprog=Am%20G&bon=1&bs=pedal&tr=1&trg=108 ...
 // key = the major PARENT key. Links without pk=1 are older: their key was the mode's own starting note and is converted.
 // Any control id works. Used only until the student changes something; Reset goes back to the link's settings.
-function applyParams(){const sp=new URLSearchParams(location.search);if(![...sp.keys()].length)return false;restoring=true;if(sp.get('bass')==='1'&&$('bon'))$('bon').checked=true;
+function applyParams(){const sp=new URLSearchParams(mmSearch());if(![...sp.keys()].length)return false;restoring=true;if(sp.get('bass')==='1'&&$('bon'))$('bon').checked=true;
  if(PROG2[sp.get('prog')])sp.set('prog',PROG2[sp.get('prog')]);if(ROLLMAP[sp.get('groll')]){const c={groll:sp.get('groll'),grst:sp.get('grst')};if(c.grst==null)delete c.grst;migrateRoll(c);sp.set('groll',c.groll);sp.set('grst',c.grst)}if(!sp.get('pk')){const c={key:sp.get('key'),md:sp.get('md'),prog:sp.get('prog')};legacyKey(c);if(c.key)sp.set('key',c.key);if(c.prog)sp.set('prog',c.prog)}
  preset(sp.get('pre')&&P[sp.get('pre')]?sp.get('pre'):'rock');$('pre').value=curName;if(P[curName].kit&&!sp.get('kit')){$('kit').value=P[curName].kit;$('kit').onchange({target:$('kit')})}
  sp.forEach((val,k)=>{if(k==='pre'||k==='bpm'||k==='view'||k==='pk')return;if(k==='kit'&&KMAP[val])val=KMAP[val];if(DSEL[k]&&DSEL[k][val])val='bp';const e=$(k);if(!e||!e.hasAttribute('data-s'))return;
@@ -4950,7 +5065,7 @@ function applyParams(){const sp=new URLSearchParams(location.search);if(![...sp.
  if(sp.get('sw'))setSwing(+sp.get('sw'));
  if(window.mixLoad){if(sp.get('mxs')!=null)mixLoad(sp.get('mxs'));mixFold()}setBpm(+sp.get('bpm')||P[curName].bpm||80);uiRefresh();draw();restoring=false;$('sv').innerHTML=mmIcon('check')+'Song settings loaded';return true}
 /* A song page link sets the groove and tempo; saved changes on this device win after that. When they differ from the song, offer a one-tap way back. */
-function songBtn(){try{const sp=new URLSearchParams(location.search),ks=[...sp.keys()].filter(k=>k!=='_v'&&k!=='_r'&&k!=='dm'&&k!=='g');if(!ks.length)return;const want=+sp.get('bpm')||80,wp=sp.get('pre');if(bpm===want&&(!wp||$('pre').value===wp))return;let b=$('songBack');if(!b){b=document.createElement('button');b.id='songBack';b.type='button';b.style.cssText='margin:6px 0 0;font-size:12px;padding:6px 10px';const anchor=$('fnow')&&$('fnow').closest('.row');(anchor&&anchor.parentNode?anchor.parentNode.insertBefore(b,anchor.nextSibling):document.body.prepend(b));b.onclick=()=>{if(typeof playing!=='undefined'&&playing&&$('p'))$('p').click();try{store.removeItem(SKEY)}catch(e){}applyParams();save();b.remove()}}const pn=wp&&$('pre').querySelector('option[value="'+wp+'"]');b.innerHTML=mmIcon('reset')+esc('Back to this song\'s settings ('+(pn?pn.textContent.replace(/\s*\(.*\)$/,'')+' · ':'')+want+' BPM)')}catch(e){}}
+function songBtn(){try{const sp=new URLSearchParams(mmSearch()),ks=[...sp.keys()].filter(k=>k!=='_v'&&k!=='_r'&&k!=='dm'&&k!=='g');if(!ks.length)return;const want=+sp.get('bpm')||80,wp=sp.get('pre');if(bpm===want&&(!wp||$('pre').value===wp))return;let b=$('songBack');if(!b){b=document.createElement('button');b.id='songBack';b.type='button';b.style.cssText='margin:6px 0 0;font-size:12px;padding:6px 10px';const anchor=$('fnow')&&$('fnow').closest('.row');(anchor&&anchor.parentNode?anchor.parentNode.insertBefore(b,anchor.nextSibling):document.body.prepend(b));b.onclick=()=>{if(typeof playing!=='undefined'&&playing&&$('p'))$('p').click();try{store.removeItem(SKEY)}catch(e){}applyParams();save();b.remove()}}const pn=wp&&$('pre').querySelector('option[value="'+wp+'"]');b.innerHTML=mmIcon('reset')+esc('Back to this song\'s settings ('+(pn?pn.textContent.replace(/\s*\(.*\)$/,'')+' · ':'')+want+' BPM)')}catch(e){}}
 // Groove link (?g=, 2026-11-13.5): the page opens on the shared groove (applied by the groove-link script below, after the first paint).
 // Saved settings are not read or written on load; they are only written once the student changes something, and then into this link's own
 // storage slot (SKEY includes the whole query), so the student's own settings for the plain app or another embed are never touched.
@@ -5290,7 +5405,7 @@ prInit();prDraw();
   if(sp.get('xp')){setSel($('xlen'),sp.get('xp'));history.replaceState(null,'',location.pathname);$('xst').textContent='Your settings from Notion are loaded. Tap Export to build and save your MP3.';setTimeout(()=>{if(window.mmShowTab)mmShowTab('Export');$('xbtn').scrollIntoView({block:'center'});$('xbtn').focus()},300)}}})();
 ['xby','xtimes','xci','bon','kon','arr','ab','cb','av','ac','prog','cprog','bpc','fe','bmode','kmode','rbars','pre','ts'].forEach(id=>{const e=$(id);if(e)e.addEventListener('change',()=>setTimeout(xInfo,0))});xInfo();
 
-</script><script>(function(){const C=['#e8412c','#f28c28','#f6c33b','#efe6d2'];document.querySelectorAll('.sec>h4').forEach((h,i)=>h.style.setProperty('--band',C[i%4]))})();</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Modal Metronome · Version 2026-12-01.1</p>
+</script><script>(function(){const C=['#e8412c','#f28c28','#f6c33b','#efe6d2'];document.querySelectorAll('.sec>h4').forEach((h,i)=>h.style.setProperty('--band',C[i%4]))})();</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Modal Metronome · Version 2026-12-02.1</p>
 <script>/* 2026-11-29.1: the sliders that follow the groove until they are touched (Loose to tight, Simple to busy). The saved value is "auto" or a number. */
 (function(){const $=id=>document.getElementById(id),sv=()=>{try{if(typeof window.save==='function')window.save()}catch(e){}};
  [['dtg','dtgr','dtga'],['kbusy','kbusyr','kbusya']].forEach(([h,r,b])=>{const H=$(h),R=$(r),B=$(b);if(!H||!R)return;
@@ -5570,19 +5685,19 @@ document.addEventListener('click',function(e){var t=e.target&&e.target.closest&&
 })();</script>
 <div id="ly">
 <header class="lpin"><div class="lin gut"><div class="ltp" id="lyTp">
-<button type="button" class="tb" id="lyTempo" aria-haspopup="dialog"><small>Tempo</small><b id="lyBpm">90</b></button>
-<button type="button" class="tb" id="lyKey" aria-haspopup="dialog"><small>Key</small><b id="lyKeyV">C</b></button>
-<button type="button" class="tb" id="lyCi"><small id="lyCiS">Count-in</small><b id="lyCiV">Off</b></button>
-<button type="button" class="tb" id="lyMore" aria-haspopup="dialog"><small>Save, MP3</small><b>More</b></button>
+<button type="button" class="tb" id="lyTempo" aria-haspopup="dialog" title="Tempo: tap to set the speed, tap along, or use the tempo trainer"><small>Tempo</small><b id="lyBpm">90</b></button>
+<button type="button" class="tb" id="lyKey" aria-haspopup="dialog" title="Key: the 1 of the song. Every chord number counts from it"><small>Key</small><b id="lyKeyV">C</b></button>
+<button type="button" class="tb" id="lyCi" title="Count-in: clicks before the band comes in (tap to change). While the band plays: a drum fill"><small id="lyCiS">Count-in</small><b id="lyCiV">Off</b></button>
+<button type="button" class="tb" id="lyMore" aria-haspopup="dialog" title="Options: save, share, export an MP3, sound and device, reset"><small>Options</small><b>More</b></button>
 </div></div></header>
-<main class="lin gut"><div class="lay">
+<main class="lin gut"><nav class="ltabs" id="lyTabs" aria-label="Tools"><button type="button" data-t="mixer" aria-haspopup="dialog">Mixer</button><button type="button" data-t="roll" aria-haspopup="dialog">Piano roll</button><button type="button" data-t="prac" aria-haspopup="dialog">Practice tools</button></nav><div class="lay">
 <div class="colA" id="lyA">
-<div class="lsong"><button type="button" class="big style" id="lyStyle" aria-haspopup="dialog"><small>Style (sets the whole band)</small><b id="lyStyleV">Rock</b></button><button type="button" class="big" id="lySong" aria-haspopup="dialog"><small>Song</small><b id="lySongV">Untitled song</b></button></div>
+<div class="lsong"><button type="button" class="big style" id="lyStyle" aria-haspopup="dialog" title="A style sets the groove, the band, the sliders and starter sections in one tap"><small>Style</small><b id="lyStyleV">Rock</b></button><button type="button" class="big" id="lySong" aria-haspopup="dialog" title="Your song: save it, load it, share it"><small>Song</small><b id="lySongV">Untitled song</b></button></div>
 <h2 id="lySecH">Sections: the song plays left to right</h2>
 <div class="secs" id="lySecs" role="group" aria-labelledby="lySecH"></div>
 <div class="swrow" id="lyWholeR" hidden><span>Play the whole song (sections left to right)</span><button type="button" class="sw" id="lyWhole" role="switch" aria-checked="false" aria-label="Play the whole song"><i></i></button></div>
 <section class="panel" id="lyPanel" aria-label="The picked section">
-<div class="hrow"><h3 class="ptitle" id="lyPT">Verse</h3><div class="stp" role="group" aria-label="Bars in this section"><button type="button" id="lyBm" aria-label="Fewer bars">&minus;</button><span id="lyBars">8 bars</span><button type="button" id="lyBp" aria-label="More bars">+</button></div></div>
+<div class="hrow"><h3 class="ptitle" id="lyPT">Verse</h3><div class="stp" role="group" aria-label="Bars in this section"><button type="button" id="lyBm" aria-label="Fewer bars">&minus;</button><span class="stpv" id="lyBarsB" role="button" tabindex="0" aria-label="Bars in this section. Tap to type a number"><b id="lyBars">8 bars</b><small id="lyLoopTag" hidden>loops</small></span><button type="button" id="lyBp" aria-label="More bars">+</button></div></div>
 <div><div class="hint" id="lyCH" style="margin-bottom:6px">Chords in this section</div><div class="chords" id="lyChords"></div></div>
 <div class="lrow"><button type="button" class="btn pri" id="lyChg" aria-haspopup="dialog">Change chords</button><span id="lyBpcSlot" style="flex:1 1 150px;min-width:0"></span></div>
 <label>Groove in this section <select id="lySecG"></select></label>
@@ -5593,7 +5708,7 @@ document.addEventListener('click',function(e){var t=e.target&&e.target.closest&&
 </section>
 </div>
 <div class="colB">
-<div class="hrow"><h2>The band</h2></div>
+<div class="hrow"><h2 id="lyBandH">The band</h2></div>
 <div class="bvol" id="lyBV"><span>Band volume</span></div>
 <div class="band" id="lyBand"></div>
 </div>
@@ -5629,7 +5744,7 @@ const beat=$('beat');if(beat)$('lyA').insertBefore(beat,$('lyA').firstChild);
 // tempo sheet
 {const bp=document.querySelector('.wrap .bpm'),s=$('s'),g=document.querySelector('.wrap .bpmg');
  group('tempo','Tempo',[bp,s,g,$('tap'),['gbpm',"Use the style's own tempo"]],true);
- group('trainer','Tempo trainer',[['tr','Tempo trainer (speeds up only)'],['tri'],['trb'],['trg']],false,'speeds you up a little at a time')}
+ {const tr=$('tri')&&$('tri').closest('.row');fld('tr','Tempo trainer (speeds up only)');group('trainer','Tempo trainer',[tr||$('tr')],false,'speeds you up a little at a time')}}
 // key sheet
 const keyGrid=E('div','keys12');
 group('key','Key',[keyGrid,note('The key is the 1 of the song. Every chord number counts from it.'),['md','Scale or mode']],true);
@@ -5637,9 +5752,13 @@ group('keych','Practise in every key',[['kcm','Key changes'],['kce','Change ever
 // chords sheet
 const pList=E('div','glist');
 group('chords','Chords for this section',[pList,$('cpl'),note('Type your own: letters (Dm7 G7 Cmaj7) or numbers (ii7 V7 Imaj7). Tap the i for every symbol the app reads.'),$('progWhy')],true);
-{const l=fld('prog','All progressions (menu)');if(l){const d=E('details','lg');d.appendChild(E('summary','','The same list as a menu'));const g=E('div','grp');g.appendChild(l);d.appendChild(g);G.chords.querySelector('.grp').appendChild(d)}}
-function progList(){const pr=$('prog');let h='';const row=o=>'<button type="button" class="gi" data-v="'+esc(o.value)+'" aria-pressed="'+(o.value===pr.value?'true':'false')+'">'+esc(o.textContent)+'</button>';
- for(const n of pr.children){if(n.tagName==='OPTGROUP'){h+='<h4>'+esc(n.label)+'</h4>';for(const o of n.children)h+=row(o)}else h+=row(n)}pList.innerHTML=h}
+{const l=fld('prog');if(l){l.hidden=true;store.appendChild(l)}} // 2026-12-02.1: the list below is the menu (beta tester request); the menu itself stays as the setting
+// 2026-12-02.1 (beta tester request): one folding group per kind (Dorian, Lydian ...), closed until opened; Custom stays on top; song names in grey
+const pOpen=new Set();
+function progList(){const pr=$('prog');let h='';const row=o=>{const t=o.textContent,i=t.indexOf(' (');return '<button type="button" class="gi" data-v="'+esc(o.value)+'" aria-pressed="'+(o.value===pr.value?'true':'false')+'">'+(i>0?esc(t.slice(0,i))+' <small class="pn">'+esc(t.slice(i+1))+'</small>':esc(t))+'</button>'};
+ for(const n of pr.children){if(n.tagName==='OPTGROUP'){const has=[...n.children].some(o=>o.value===pr.value);h+='<details class="pgrp" data-g="'+esc(n.label)+'"'+(pOpen.has(n.label)?' open':'')+'><summary>'+esc(n.label)+(has?' <small>picked</small>':'')+'</summary><div class="glist">';for(const o of n.children)h+=row(o);h+='</div></details>'}else h+=row(n)}
+ if(pList.dataset.h!==h){pList.dataset.h=h;pList.innerHTML=h}}
+pList.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('pgrp')){if(d.open)pOpen.add(d.dataset.g);else pOpen.delete(d.dataset.g);pList.dataset.h=''}},true);
 pList.addEventListener('click',e=>{const b=e.target.closest('.gi');if(!b)return;setv('prog',b.dataset.v);progList();if(b.dataset.v==='custom'){try{$('cprog').focus()}catch(_){}}});
 {const c=fld('ctype');if(c){c.hidden=true;store.appendChild(c)}const cp=$('chpop');if(cp)ly.appendChild(cp)}
 // style sheet
@@ -5670,15 +5789,19 @@ group('k1_snd','Keys 1: sound and job',[k1box],true);group('k2_snd','Keys 2: sou
 group('k_mix','Mix',[mixSlot('keys')],false);
 // More
 const tiles=E('div','tiles');
-group('m_top','Quick',[tiles],true);
+const ciSeg=E('div','seg2');ciSeg.setAttribute('role','group');ciSeg.setAttribute('aria-label','Count-in');
+[['0','Off'],['1','1 bar'],['2','2 bars']].forEach(([v,t])=>{const b=btn(t,()=>{setv('ci',v);sv();ciUI();top()},'');b.dataset.v=v;ciSeg.appendChild(b)});
+function ciUI(){const v=String(($('ci')||{}).value||'0');[...ciSeg.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v?'true':'false'))}
+const ciLab=E('div','lyf');{const t=E('span','tn','Count-in');if(window.mmTipBind)mmTipBind(t,'Clicks before the band comes in, so you know when to start. While the band plays, the Count-in button at the top plays a drum fill.');ciLab.appendChild(t);ciLab.appendChild(ciSeg)}
+group('m_top','Quick',[tiles,ciLab],true);
 {const x=document.querySelector('.wrap .row.exp')||($('xbtn')&&$('xbtn').closest('.row'));const bx=E('div','grp');bx.style.padding='0';for(const n of [fld('xby','Length by'),$('xtl'),$('xml'),fld('xci','Count-in on the recording'),$('xbtn'),$('xst'),$('xinfo')])if(n)bx.appendChild(n);group('m_exp','Export options',[bx],false)}
 group('m_songs','My songs',[['ps','My saved songs'],$('psl'),$('psd'),['psn'],$('pss'),$('psx'),$('psi'),$('gsh'),$('psf'),$('psq'),$('psxm'),note('Song code: one line of text that holds the whole song. Paste a code and tap Load code.'),$('cx'),$('ci2'),$('cmsg'),$('code')],false,'save, load, share');
 group('m_prac','Practice tools',[['do','Drop-out'],['bigl','Big beat light'],$('log'),$('logclr')],false);
 const finSeg=E('div','seg2');finSeg.setAttribute('role','group');finSeg.setAttribute('aria-label','Finish');
 const mixBox=E('div','lymix');{const ms=document.querySelector('.wrap .mxsec');if(ms)mixBox.appendChild(ms)} // the whole mixer section moves: its listeners sit on the section itself
 const mixHome=E('div','mixslot');mixHome.dataset.only='';mixHome.appendChild(mixBox);
-group('m_fin','Finish',[finSeg,note('Punchy keeps the kick big. Loud is about 4 dB louder and squeezes the kick more.')],false,'Punchy or Loud');
-group('m_mix','Full mixer',[mixHome,['room','Room']],false);
+group('m_fin','Finish',[finSeg,note('Standard is the normal level. Hot is about 1.5 dB louder. A rounded clipper in front of the limiter keeps the kick\'s punch in both.')],true,'Standard or Hot');
+group('m_mix','Full mixer',[mixHome,['room','Room']],true);
 {const ed=E('div','lyed');const ps=[...document.querySelectorAll('.wrap .sec')].find(x=>x.querySelector('#prsc'));if(ps)for(const n of [...ps.children]){if(n.tagName==='H4'||n.classList.contains('howto'))continue;ed.appendChild(n)}ed.appendChild(note('Tap an empty square to add a note. Tap a note to make it softer, once more to take it out. The roll edits the bass or the keys part.'));group('m_ed','Piano roll',[ed],false,'write the bass or keys part')}
 group('m_dev','Sound and device',[['mode','Sound engine'],['dev','Play through'],$('test'),$('st'),$('sv')],false);
 group('m_reset','Start over',[$('reset'),note('Reset puts every setting back. Your saved songs and your practice log stay.')],false);
@@ -5695,25 +5818,25 @@ group('m_about','About and credits',[about],false);
 const SHEETS={tempo:['Tempo',['tempo','trainer']],key:['Key',['key','keych']],chords:['Change chords',['chords']],style:['Pick a style',['styles','grooves','time']],
  drums:['Drums',['d_kit','d_feel','d_fill','d_grid','d_mix']],perc:['Percussion',['p_inst','p_mix']],bass:['Bass',['b_snd','b_play','b_own','b_mix']],
  keys1:['Keys 1',['k1_snd','k_both','k_mix']],keys2:['Keys 2',['k2_snd','k_both','k_mix']],
- more:['More',['m_top','m_exp','m_songs','m_prac','m_fin','m_mix','m_ed','m_dev','m_reset','m_about']]};
+ more:['Options',['m_top','m_exp','m_songs','m_dev','m_reset','m_about']],mixer:['Mixer',['m_fin','m_mix']],roll:['Piano roll',['m_ed']],prac:['Practice tools',['m_prac']]};
 let curSheet='',lastFocus=null,extra=null;
 function closeSheet(){if(!curSheet)return;mixHome.appendChild(mixBox);delete mixBox.dataset.only;[...SB.children].forEach(n=>store.appendChild(n));$('lyShade').hidden=true;curSheet='';extra=null;document.documentElement.style.overflow='';try{$('chpop').hidden=true}catch(e){}if(lastFocus&&lastFocus.focus)try{lastFocus.focus({preventScroll:true})}catch(e){}}
 function openSheet(name,focusG,custom){if(curSheet)[...SB.children].forEach(n=>store.appendChild(n));else lastFocus=document.activeElement;const S=SHEETS[name];curSheet=name;
- $('lyST').textContent=custom?custom.title:S[0];$('lySheet').classList.toggle('wide',name==='more'||name==='drums');
+ $('lyST').textContent=custom?custom.title:S[0];$('lySheet').classList.toggle('wide',name==='more'||name==='drums'||name==='mixer'||name==='roll');
  if(custom){SB.appendChild(custom.node);extra=custom.node}else for(const k of S[1])if(G[k]){SB.appendChild(G[k]);if(focusG)G[k].open=k===focusG}
- const only={drums:'drums',perc:'perc',bass:'bass',keys1:'keys',keys2:'keys',more:''}[name];if(only!=null&&!custom){const slot=SB.querySelector('.mixslot');if(slot){slot.appendChild(mixBox);if(only)mixBox.dataset.only=only;else delete mixBox.dataset.only;try{mixUI()}catch(e){}}}
+ const only={drums:'drums',perc:'perc',bass:'bass',keys1:'keys',keys2:'keys',more:'',mixer:''}[name];if(only!=null&&!custom){const slot=SB.querySelector('.mixslot');if(slot){slot.appendChild(mixBox);if(only)mixBox.dataset.only=only;else delete mixBox.dataset.only;try{mixUI()}catch(e){}}}
  $('lyShade').hidden=false;document.documentElement.style.overflow='hidden';SB.scrollTop=0;if(focusG&&G[focusG])try{G[focusG].scrollIntoView({block:'start'})}catch(e){}
  try{sheetUI(name)}catch(e){}try{$('lyClose').focus({preventScroll:true})}catch(e){}}
 $('lyClose').onclick=closeSheet;$('lyShade').addEventListener('click',e=>{if(e.target===$('lyShade'))closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&curSheet){e.stopPropagation();closeSheet()}},true);
-function openRoll(lane){openSheet('more','m_ed');const b=document.querySelector('#ly .prlane button[data-l="'+lane+'"]');if(b)b.click()}
+function openRoll(lane){openSheet('roll','m_ed');const b=document.querySelector('#ly .prlane button[data-l="'+lane+'"]');if(b)b.click()}
 window.lyOpen=openSheet;window.lyClose=closeSheet;window.lySheets=SHEETS;for(const k in G)G[k].dataset.open0=G[k].open?'1':'0';window.lySync=f=>sync(f);
-$('lyTempo').onclick=()=>openSheet('tempo');$('lyKey').onclick=()=>openSheet('key');$('lyMore').onclick=()=>openSheet('more');$('lyStyle').onclick=()=>openSheet('style');$('lySong').onclick=()=>openSheet('more','m_songs');$('lyChg').onclick=()=>openSheet('chords');
+$('lyTempo').onclick=()=>openSheet('tempo');$('lyKey').onclick=()=>openSheet('key');$('lyMore').onclick=()=>openSheet('more');$('lyTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;const t=b.dataset.t;openSheet(t,t==='roll'?'m_ed':t==='prac'?'m_prac':null);if(t==='mixer'){G.m_fin.open=true;G.m_mix.open=true}});$('lyStyle').onclick=()=>openSheet('style');$('lySong').onclick=()=>openSheet('more','m_songs');$('lyChg').onclick=()=>openSheet('chords');
 $('lyCi').onclick=()=>{if(typeof playing!=='undefined'&&playing){const f=$('fnow');if(f)f.click();return}const c=$('ci');c.value=String((+c.value+1)%3);fire(c);top()};
 // More: the three big tiles
 [['Export MP3','with the options below',()=>{$('xbtn').click();G.m_exp.open=true}],['Save song','on this device',()=>{G.m_songs.open=true;const n=$('psn');if(n&&!n.value.trim()){n.scrollIntoView({block:'center'});n.focus()}else $('pss').click()}],['Share link','opens this exact song',()=>{$('gsh').click();G.m_songs.open=true}]].forEach(([t,s,fn])=>{const b=E('button','tile','<b>'+t+'</b><small>'+s+'</small>');b.type='button';b.onclick=fn;tiles.appendChild(b)});
 // Finish
-[['punchy','Punchy'],['loud','Loud']].forEach(([v,t])=>{const b=btn(t,()=>{setv('fin',v);try{mixApply()}catch(e){}sv();finUI()},'');b.dataset.v=v;finSeg.appendChild(b)});
+[['punchy','Standard'],['loud','Hot']].forEach(([v,t])=>{const b=btn(t,()=>{setv('fin',v);try{mixApply()}catch(e){}sv();finUI()},'');b.dataset.v=v;finSeg.appendChild(b)});
 function finUI(){const v=($('fin')||{}).value==='loud'?'loud':'punchy';[...finSeg.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v?'true':'false'))}
 // key grid
 {const ks=$('key');[...ks.options].forEach(o=>{const b=btn(esc(o.textContent.trim()),()=>{setv('key',o.value);keyUI();try{buildProgMenu()}catch(e){}},'btn');b.dataset.v=o.value;keyGrid.appendChild(b)})}
@@ -5760,10 +5883,18 @@ function commit(s,quiet){const n=s.s.length,pk=Math.max(0,Math.min(n-1,pick)),o=
  if($('arr').checked){$('arr').checked=false;try{if(window.mmVcUI)mmVcUI()}catch(e){}}const t=JSON.stringify(o);$('song').value=t;lastSong=t;if(pick>=o.s.length)pick=o.s.length-1;sv();if(!quiet)secUI();try{xInfo()}catch(e){}}
 function loadSec(s){const x=s.s[pick];if(!x)return;applying=true;try{const pr=$('prog');if(x.p==='custom'||![...pr.options].some(o=>o.value===x.p)){if(x.p!=='custom'){pr.value='custom';$('cprog').value=x.p}else{pr.value='custom';$('cprog').value=x.c}}else pr.value=x.p;$('bpc').value=String(x.sp);$('cpl').style.display=pr.value==='custom'?'':'none';try{chordPreview()}catch(e){}}finally{applying=false}}
 const secName=x=>x.n||TN[x.t]||'Verse';
+// 2026-12-02.1 (owner): a looping section shows its bar count and a "loops" tag (it said "repeats"). Play loops the picked section unless the whole song plays.
+const loopsAt=(s,i)=>!s.w&&(s.lp===i||(s.lp<0&&i===0)||(s.legacy&&s.s.length===1));
+let barsEd=false;
+function barsType(){if(barsEd)return;const sp=$('lyBars'),s=song(),x=s.s[pick];if(!x)return;barsEd=true;const inp=E('input');inp.type='text';inp.inputMode='numeric';inp.pattern='[0-9]*';inp.maxLength=2;inp.enterKeyHint='done';inp.autocomplete='off';inp.className='stpin';inp.value=String(x.b);inp.setAttribute('aria-label','Bars in this section, 1 to 64');
+ sp.textContent='';sp.appendChild(inp);try{inp.focus();inp.select()}catch(e){}let done=false;
+ const fin=ok=>{if(done)return;done=true;barsEd=false;const n=parseInt(inp.value.replace(/[^0-9]/g,''),10);inp.remove();if(ok&&isFinite(n)&&n>=1)edit((s2,y)=>{y.b=Math.max(1,Math.min(64,n))});else secUI()};
+ inp.addEventListener('input',()=>{const c=inp.value.replace(/[^0-9]/g,'').slice(0,2);if(c!==inp.value)inp.value=c});
+ inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();fin(true)}else if(e.key==='Escape'){e.preventDefault();fin(false)}});inp.addEventListener('blur',()=>fin(true));inp.addEventListener('click',e=>e.stopPropagation())}
 function secUI(){const s=song(),box=$('lySecs');if(pick>=s.s.length)pick=s.s.length-1;if(pick<0)pick=0;let h='';
- s.s.forEach((x,i)=>{h+='<button type="button" class="chip'+(i===playK?' playing':'')+'" data-i="'+i+'" aria-pressed="'+(i===pick?'true':'false')+'"><b>'+esc(secName(x))+'</b><small>'+(s.legacy&&s.s.length===1?'repeats':x.b+' bar'+(x.b===1?'':'s'))+(!s.w&&s.lp===i&&s.s.length>1?' · loop':'')+'</small></button>'});
+ s.s.forEach((x,i)=>{h+='<button type="button" class="chip'+(i===playK?' playing':'')+'" data-i="'+i+'" aria-pressed="'+(i===pick?'true':'false')+'"><b>'+esc(secName(x))+'</b><small>'+x.b+' bar'+(x.b===1?'':'s')+(loopsAt(s,i)?' · loops':'')+'</small></button>'});
  h+='<button type="button" class="chip add" id="lyAdd" aria-haspopup="dialog"><b>+ Add</b></button>';box.innerHTML=h;
- const x=s.s[pick];$('lyPT').textContent=secName(x);$('lyBars').textContent=s.legacy&&s.s.length===1?'repeats':x.b+' bar'+(x.b===1?'':'s');
+ const x=s.s[pick];$('lyPT').textContent=secName(x);if(!barsEd)$('lyBars').textContent=x.b+' bar'+(x.b===1?'':'s');$('lyLoopTag').hidden=!loopsAt(s,pick);
  $('lyLoop').setAttribute('aria-checked',!s.w&&s.lp===pick?'true':'false');{const one=s.s.length<2;$('lyWhole').setAttribute('aria-checked',s.w?'true':'false');$('lyWholeR').hidden=one;$('lySecH').textContent=one?'Sections':s.w?'Sections: the song plays left to right':'Sections: Play loops the one you pick'}$('lyEar').disabled=pick===0;$('lyLat').disabled=pick===s.s.length-1;$('lyDel').disabled=s.s.length<2;
  const sg=$('lySecG');if(sg.dataset.built!=='1'){let o='<option value="main">The style\'s main groove</option><option value="light">Lighter (the same groove, played down)</option><option value="big">Bigger (the same groove, lifted)</option><option value="half">Half-time</option><option value="drop">Drums drop out</option>';for(const og of $('pre').querySelectorAll('optgroup')){o+='<optgroup label="'+esc(og.label)+'">';for(const q of og.children)o+='<option value="'+esc(q.value)+'">'+esc(q.textContent)+'</option>';o+='</optgroup>'}sg.innerHTML=o;sg.dataset.built='1'}
  sg.value=[...sg.options].some(o=>o.value===x.g)?x.g:'main';chordsUI()}
@@ -5773,6 +5904,7 @@ function chordsUI(){const box=$('lyChords');let pr=[];{const g0=[tonicNow,modeNo
  const h=pr.slice(0,32).map(c=>'<div class="chd"><b>'+esc(c.label)+'</b><small>'+esc(c.rn||'')+'</small></div>').join('')||'<p class="note">No chords yet. Tap Change chords.</p>';if(h!==box.dataset.h){box.dataset.h=h;box.innerHTML=h;if(playK===pick||playK<0)[...box.children].forEach((t,i)=>t.classList.toggle('now',i===playCh))}}
 $('lySecs').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;if(b.id==='lyAdd'){addSheet();return}pick=+b.dataset.i;const s=song();if(!s.legacy){if(!s.w&&s.lp!==pick)commit(s,true);loadSec(s)}secUI()});
 function edit(fn){const s=song();fn(s,s.s[pick]);delete s.legacy;commit(s);loadSec(song())}
+$('lyBarsB').addEventListener('click',barsType);$('lyBarsB').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();barsType()}});
 $('lyBm').onclick=()=>edit((s,x)=>{const i=BARS.findIndex(b=>b>=x.b);x.b=BARS[Math.max(0,(i<0?BARS.length:i)-1)]});
 $('lyBp').onclick=()=>edit((s,x)=>{const n=BARS.find(b=>b>x.b);x.b=n||x.b});
 $('lySecG').onchange=()=>edit((s,x)=>{x.g=$('lySecG').value});
@@ -5791,7 +5923,8 @@ function addSheet(){const box=E('div','grp');box.style.padding='0';box.appendChi
 {const d=$('lySecMore');if(d){d.open=matchMedia('(min-width:700px)').matches}}
 // ---------- band cards ----------
 const band=$('lyBand');
-const slider=(a,b,inp)=>{const r=E('div','sl');r.appendChild(E('span','',a));r.appendChild(inp);r.appendChild(E('span','',b));return r};
+const SLT={Quiet:'Volume of this player in the band.',Simple:'How many notes the player plays. Simple keeps to the main hits; Busy adds pickups, ghost notes and fills. Auto follows the style.',Loose:'How exactly the notes sit on the beat. Loose is laid back and human; Tight is right on the grid.',Low:'Where the part sits: lower or higher on the instrument.',Plain:'How rich the chords are: from plain triads, through 7ths and 9ths, to new substitute chords (Reharm).'};
+const slider=(a,b,inp)=>{const r=E('div','sl'),l=E('span','',a);if(SLT[a]&&window.mmTipBind){l.className='tn';mmTipBind(l,SLT[a])}r.appendChild(l);r.appendChild(inp);r.appendChild(E('span','',b));return r};
 const rng=(min,max,val,label,step)=>{const i=E('input');i.type='range';i.min=min;i.max=max;i.step=step||1;i.value=val;i.setAttribute('aria-label',label);return i};
 const hid=(inp,id,cb)=>{const up=()=>{$(id).value=String(inp.value);fire($(id));if(cb)cb();cards();sv()};inp.addEventListener('input',()=>{$(id).value=String(inp.value);if(cb)cb();cards()});inp.addEventListener('change',up)};
 const dB2x=v=>Math.round((Math.max(-24,Math.min(6,v))+24)/30*100),x2dB=x=>Math.round((x/100*30-24)*10)/10;
@@ -5800,9 +5933,9 @@ const C={};
 function card(key,name,hue,sheet){const c=E('article','card');c.style.setProperty('--hue','var(--p-'+hue+')');c.dataset.k=key;const h=E('div','chead');
  const sw=E('button','sw','<i></i>');sw.type='button';sw.setAttribute('role','switch');sw.setAttribute('aria-label',name+' on');
  const nm=E('button','cname','<b>'+name+'</b><small></small>');nm.type='button';nm.setAttribute('aria-expanded','false');nm.setAttribute('aria-label',name+': show or hide its sliders');
- const go=E('button','cgo','&rsaquo;');go.type='button';go.setAttribute('aria-label',name+': more options');go.setAttribute('aria-haspopup','dialog');go.onclick=()=>openSheet(sheet);
+ const go=E('button','cgo','&rsaquo;');go.type='button';go.title=name+': sound, playing and mix options';sw.title=name+': on or off';go.setAttribute('aria-label',name+': more options');go.setAttribute('aria-haspopup','dialog');go.onclick=()=>openSheet(sheet);
  nm.onclick=()=>{if(matchMedia('(min-width:700px)').matches){openSheet(sheet);return}const was=c.classList.contains('open');band.querySelectorAll('.card.open').forEach(x=>{x.classList.remove('open');x.querySelector('.cname').setAttribute('aria-expanded','false')});if(!was){c.classList.add('open');nm.setAttribute('aria-expanded','true')}};
- h.appendChild(sw);h.appendChild(nm);h.appendChild(go);c.appendChild(h);const more=E('div','cmore');const auto=E('button','auto','Auto &#10003; follows the style');auto.type='button';
+ h.appendChild(sw);h.appendChild(nm);h.appendChild(go);c.appendChild(h);const more=E('div','cmore');const auto=E('button','auto','Auto: follows the style');auto.type='button';auto.title='Auto: the sliders below follow the style. Move a slider to set it yourself; tap Auto to hand it back to the style.';
  c.appendChild(more);band.appendChild(c);return C[key]={c,sw,nm,sub:nm.querySelector('small'),more,auto,add(n){c.insertBefore(n,more)},fin(){more.appendChild(auto)}}}
 // Drums
 {const k=card('drums','Drums','drums','drums');k.vol=rng(0,100,80,'Drums volume');k.add(slider('Quiet','Loud',k.vol));k.vol.addEventListener('input',()=>{try{mixSet('d','v',x2dB(+k.vol.value))}catch(e){}});
@@ -5851,14 +5984,14 @@ function cards(){try{
 window.lyHarDef=p=>{const kv=$('kvoice').value;if(kv==='triad')return 1;if(kv==='seventh')return 3;if(kv==='rootless')return 6;const st=keysStyle(),V=(typeof KV2!=='undefined'&&KV2[st])||['pop',1];return ({pop:1,rock:1,reggae:1,motown:2,nola:2,blues:3,ballad:4,funk:4,gospel:4,bossa:5,soul:5,quartal:5,jazz:6})[V[0]]||1};
 // ---------- keeping the screen in step ----------
 function top(){try{$('lyBpm').textContent=bpm;$('lyKeyV').textContent=keyName();const pl=typeof playing!=='undefined'&&playing,ci=$('lyCi');ci.classList.toggle('fill',pl);$('lyCiS').textContent=pl?'Drums':'Count-in';$('lyCiV').textContent=pl?'Fill!':['Off','1 bar','2 bars'][+$('ci').value]||'Off';ci.setAttribute('aria-label',pl?'Play a drum fill now':'Count-in: '+$('lyCiV').textContent+'. Tap to change');
- P0.classList.toggle('on',pl);const stl=$('stl').value,po=$('pre').selectedOptions[0];$('lyStyleV').textContent=stl||(po?po.textContent.replace(/\s*[(–-].*$/,'').trim():'Rock');[...styTiles.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.n===stl?'true':'false'));
+ P0.classList.toggle('on',pl);$('lyTp').classList.toggle('pl',pl);const stl=$('stl').value,po=$('pre').selectedOptions[0];$('lyStyleV').textContent=stl||(po?po.textContent.replace(/\s*[(–-].*$/,'').trim():'Rock');[...styTiles.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.n===stl?'true':'false'));
  $('lySongV').textContent=$('ps').value||'Untitled song'}catch(e){dbg(e)}}
-function sheetUI(name){if(name==='chords')progList();if(name==='key')keyUI();if(name==='more')finUI();if(name==='style'&&G.grooves.open)grooveList()}
+function sheetUI(name){if(name==='chords')progList();if(name==='key')keyUI();if(name==='more')ciUI();if(name==='mixer')finUI();if(name==='style'&&G.grooves.open)grooveList()}
 let lastDom='';
 function sync(force){try{const t=$('song').value;
  if(force||t!==lastSong){lastSong=t;const s=song();pick=!s.w&&s.lp>=0?s.lp:0;if(!s.legacy)loadSec(s);secUI();lastDom=domSig()}
  else{const d=domSig();if(d!==lastDom){lastDom=d;const s=song();if(!s.legacy&&!applying&&!(typeof restoring!=='undefined'&&restoring)){const x=s.s[pick],v=dom();if(x&&(x.p!==v.p||(v.p==='custom'&&x.c!==v.c)||x.sp!==v.sp)){x.p=v.p;x.c=v.c;x.sp=v.sp;commit(s,true)}}secUI()}}
- top();cards();if(!(typeof restoring!=='undefined'&&restoring)&&!(typeof playing!=='undefined'&&playing))chordsUI();if(curSheet==='more')finUI();if(curSheet==='chords'&&document.activeElement!==$('cprog'))progList();{const sb=$('songBack'),A=$('lyA');if(sb&&sb.parentNode!==A){sb.className='btn';sb.style.cssText='';A.insertBefore(sb,A.querySelector('.lsong'))}}}catch(e){dbg(e)}}
+ top();cards();if(!(typeof restoring!=='undefined'&&restoring)&&!(typeof playing!=='undefined'&&playing))chordsUI();if(curSheet==='mixer')finUI();if(curSheet==='more')ciUI();if(curSheet==='chords'&&document.activeElement!==$('cprog'))progList();{const sb=$('songBack'),A=$('lyA');if(sb&&sb.parentNode!==A){sb.className='btn';sb.style.cssText='';A.insertBefore(sb,A.querySelector('.lsong'))}}}catch(e){dbg(e)}}
 document.addEventListener('change',()=>setTimeout(sync,0),true);document.addEventListener('input',e=>{if(e.target&&(e.target.id==='cprog'))setTimeout(sync,0)},true);
 setInterval(sync,400);
 // the section and chord that are sounding (called once a beat by the app's own display)
@@ -5866,6 +5999,16 @@ window.lyBeat=e=>{try{const k=e.cnt?-1:(e.sk!=null?e.sk:-1);let ci=-1;if(e.ch&&!
  if(k!==playK){playK=k;[...$('lySecs').children].forEach(b=>b.classList.toggle('playing',+b.dataset.i===k))}
  const show=k<0||k===pick?ci:-1;if(show!==playCh||true){playCh=show;[...$('lyChords').children].forEach((t,i)=>t.classList.toggle('now',i===show))}}catch(_){}};
 const stopWatch=setInterval(()=>{try{if(!(typeof playing!=='undefined'&&playing)&&(playK!==-1||playCh!==-1)){playK=-1;playCh=-1;[...$('lySecs').children].forEach(b=>b.classList.remove('playing'));[...$('lyChords').children].forEach(t=>t.classList.remove('now'))}}catch(e){}},500);
+// 2026-12-02.1 (beta tester request): help text on the new names, like every older setting (hover on a computer, tap on a phone)
+{const tip=(el,t)=>{if(el&&window.mmTipBind){el.classList.add('tn');mmTipBind(el,t)}};
+ tip($('lySecH'),'Sections are the parts of your song (Intro, Verse, Chorus ...). Each has its own chords, length and groove. Tap one to edit it; Play loops the one you pick.');
+ tip($('lyBandH'),'The band: one card per player. Switch a player on or off, set its volume, and use its sliders. The arrow opens all of its options.');
+ tip($('lyCH'),'The chords this section plays, in order, with their numbers in the key. Tap Change chords to pick a progression or type your own.');
+ tip($('lyBV').querySelector('span'),'Band volume: how loud the whole app plays on this device.');
+ const sw=$('lyLoop')&&$('lyLoop').previousElementSibling;tip(sw,'Loop this section: Play repeats only this section, so you can practise it. Off: the whole song plays from left to right.');
+ const wh=$('lyWhole')&&$('lyWhole').previousElementSibling;tip(wh,'Play the whole song: the sections play in order, left to right, then start over. Off: Play loops the section you pick.');
+ const gl=$('lySecG')&&$('lySecG').closest('label');if(gl){const n=[...gl.childNodes].find(x=>x.nodeType===3&&x.textContent.trim());if(n){const t=E('span','',n.textContent.trim());n.replaceWith(t);tip(t,'Groove in this section: the style\'s main groove, a lighter or bigger version of it, half-time, a drop-out, or any other groove.')}}
+ const tb=$('lyTabs');if(tb){tb.querySelector('[data-t="mixer"]').title='Mixer: the finish (Standard or Hot) and the full mixer';tb.querySelector('[data-t="roll"]').title='Piano roll: write your own bass or keys part';tb.querySelector('[data-t="prac"]').title='Practice tools: drop-out, big beat light and your practice log'}}
 sync(true);setTimeout(()=>sync(),600);setTimeout(()=>sync(),2000);
 })();
 </script>
