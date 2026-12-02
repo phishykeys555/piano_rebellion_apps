@@ -644,7 +644,7 @@
 
 <!-- ============================================================ -->
 <h2>Rhythm Trainer — rhythm-trainer/</h2>
-<h3>Version 2026-12-02.1 (beta 2026-12-02, live 2026-12-02; live copy omits the footer-dots script and keeps the old icon)</h3>
+<h3>Version 2026-12-02.1 (beta 2026-12-02)</h3>
 <h4>Fixed</h4>
 <ul>
   <li>Challenge: Rounds 1 to 3 now deal only the level you picked (owner report: a Level 1 "Quarters &amp; halves" challenge showed 8th notes in Round 3). Level 1 holds only 2 to 5 different bars per time signature, so the "each round harder than the last" fill-in ran out and borrowed Level 2 (Eighths) and Level 3 (Rests) rhythms as early as Round 1 in 2/4 and Round 2 in 4/4, while the result still said Level 1. Now, once a level has nothing harder left, Rounds 1 to 3 repeat its hardest third and the tempo keeps climbing. The same fix applies to every level (for example Level 2 Round 3 no longer borrows Level 4 dotted rhythms). Rounds 4, 5 and the bonus still bring in the next level, as the round screen announces. Scoring and accuracy goals are unchanged. <code>rhythm-trainer/index.html</code>.</li>
@@ -661,7 +661,7 @@
 </ul>
 <p class="note">Counting voice clips live in <code>rhythm-trainer/count/</code>; <code>rhythm-trainer/count/preview.html</code> is a voice preview page (not on the hub).</p>
 
-<h3>Version 2026-11-28.2 (beta 2026-11-28, live 2026-12-02)</h3>
+<h3>Version 2026-11-28.2 (beta 2026-11-28)</h3>
 <p class="note">Drum pad mode (Derek's request): drum students play hits on a practice pad, never held notes. Folder <code>rhythm-trainer/</code>.</p>
 <h4>Added</h4>
 <ul>
@@ -1487,6 +1487,45 @@
 <!-- ============================================================ -->
 <h2>Modal Metronome — drum-machine/</h2>
 <p class="note">Started 2026-11-03 as "Groove Metronome"; renamed Modal Metronome 2026-11-05. Sound folders: <code>drum-machine/kits/</code>, <code>drum-machine/bass/</code>, <code>drum-machine/keys/</code>.</p>
+
+<h3>Version 2026-12-02.1 (beta 2026-12-02, live 2026-12-02)</h3>
+<p class="note">Layout round (owner report: phone 5/10, desktop 6/10), 17 Soundcheck Crew requests, and a sound pass (owner request). Folder <code>drum-machine/</code>, beta page <code>drum-machine-beta/</code>. No new sound files. Saved settings, control ids, <code>drumMachine:*</code> keys, share links and <code>.metronome</code> files are unchanged: the Finish setting still saves <code>punchy</code> / <code>loud</code>. Measured offline and in headless Chromium; nobody has listened yet.</p>
+<h4>Changed</h4>
+<ul>
+  <li><strong>Top buttons fit a phone.</strong> At 520 px and below the row is Play, Tempo, Key, Options; Count-in is set in Options (Off, 1 bar, 2 bars) and its button comes back as the drum-fill button while the band plays. The More button's small label reads "Options" (Soundcheck Crew request).</li>
+  <li><strong>Tool tabs</strong>: Mixer (Finish and the full mixer together), Piano roll and Practice tools have their own tabs under the top buttons, in a strip that scrolls sideways; everything else stays in Options (Soundcheck Crew request).</li>
+  <li><strong>Sections</strong> show their bar count with a "loops" tag (they said "repeats"); the pill reads e.g. "4 bars · loops". Tap the bar count to type a length from 1 to 64 (number pad on phones); minus and plus keep their steps (Soundcheck Crew request). Earlier and Later share one line, Copy, Rename and Remove the next (Soundcheck Crew request).</li>
+  <li><strong>Band cards</strong> sit in a fluid grid and the slider names take the room they need, so Loud, Busy, Tight and Reharm are never cut off; the left column is narrower on wide screens (owner report).</li>
+  <li><strong>Finish names</strong>: "Standard" and "Hot" (they were "Punchy" and "Loud", the same names as two of the mixer's Master presets) (owner request).</li>
+  <li>The Style button says "Style" (its hint is the button's help); headings are a little bigger with more room above; the header bar has square corners and spans the page (Soundcheck Crew requests).</li>
+  <li><strong>Change chords</strong>: one folding group per kind (Ionian, Dorian, Jazz changes ...), closed until opened, the song names in grey; the second copy of the list as a menu is gone (Soundcheck Crew request).</li>
+  <li><strong>Info window</strong>: the next chord is the same size as the one sounding, in grey, under a small "NEXT"; the first chord lines up with the text below it (Soundcheck Crew requests).</li>
+  <li><strong>Tempo</strong>: the number keeps its typeface while you type it, sits on one line with "BPM", and the medal stands to its left at the number's height. Tempo trainer: "Increase by ... BPM" and "every ... bars" share a line again, "Final speed" below (the layout of an earlier beta tester request) (Soundcheck Crew requests).</li>
+  <li>Swing: a shorter slider with its value (Straight, %, Triplet) to its right. Auto on a card turns the accent colour when it is on (no check mark). Every menu in the sheets uses the same text size (Amp tone was smaller). Mixer knobs turn the way the finger goes round them (Soundcheck Crew requests).</li>
+  <li>Help on the new names (Sections, The band, the chords, Band volume, Loop, Play the whole song, Groove in this section, every card slider, Count-in, the tabs and top buttons): hover on a computer, tap on a phone (Soundcheck Crew request).</li>
+  <li><strong>Louder, with the kick kept.</strong> A rounded, 4x oversampled clipper in front of the master limiter takes the top off the kick and snare transients, so the limiter no longer pulls the whole mix down after every kick. Standard plays about 4 dB louder than before, Hot about 1.5 dB louder than Standard (owner request).</li>
+  <li><strong>Play to first sound</strong>: with a count-in, the clicks start as soon as the audio is up; the drum, bass and keys samples finish loading behind them and the band comes in at the first bar after they are ready (one more count-in bar while they are not) (owner report).</li>
+</ul>
+<h4>Fixed</h4>
+<ul>
+  <li><strong>Big beat light in light mode</strong>: the info window turned white while playing (it shared a class name with the Style and Song buttons), so its light text was hard to read (Soundcheck Crew request).</li>
+  <li>Bottom of the page: room for Safari's toolbar and the home bar (safe-area padding), so the last controls are never under them (owner report).</li>
+  <li>A link with a query key the app does not use (<code>?cb=1</code>) opened at 80 BPM in its own saved slot; it now opens like the plain link. A menu setting in a link counts only with a value the menu has (owner report).</li>
+  <li>The BETA ribbon of the beta copy sits in the middle of the header, off the logo (owner report).</li>
+</ul>
+<h4>Not built (owner decisions)</h4>
+<ul>
+  <li>More recorded drum sounds and an "Add instrument" button (new samples, new engine parts). Setting a section back to "repeats" below 1 bar (the owner's list replaces "repeats" with the bar count). Footer dots: held, <code>shared/footdots.js</code> left as the live page already loads it.</li>
+  <li>The right-edge tab in the owner's iPhone screenshot is not drawn by this page (no fixed or right-edge element at 375 to 430 px); it looks like a Safari or iOS overlay.</li>
+</ul>
+<h4>Measured on this file</h4>
+<ul>
+  <li>Loudness, default groove (Basic Rock, 90 BPM, 2 times through, offline render of the master output before the MP3 level-up): Standard (was Punchy) -15.7 to -11.6 LUFS, true peak -2.4 to -2.5 dBTP; Hot (was Loud) -12.1 to -10.0 LUFS, -1.8 to -2.7 dBTP. Limiter gain reduction at the kick (median per kick): Standard 1.0 to 0.9 dB, Hot 7.5 to 0.9 dB. Kick, 60 ms after each hit: Standard RMS -10.5 to -7.0 dBFS, peak -2.7 to -2.8; Hot RMS -9.5 to -6.4, peak -2.5 to -3.3. Funk, boom-bap, jazz and bossa: true peak -1.5 to -2.2 dBTP, kick gain reduction 0.8 to 1.4 dB.</li>
+  <li>Play to the first sound, desktop Chromium, fresh profile (no cache), 3 runs: 2032 to 3775 ms before; see the beta measurement in the pull request.</li>
+  <li><code>?cb=1</code>: 80 BPM before, 90 BPM now (the plain link: 90).</li>
+  <li>Layout at 375, 390, 430 (iPhone), 768, 1024 and 1440 px: no horizontal scroll, nothing past the right edge, no overlapping or cut-off text in the top buttons or the band cards, nothing within 90 px of the bottom on phones scrolled to the end, 0 page errors.</li>
+  <li><code>tools/check_drum_machine.js</code>: loops, song mode, diatonic check and Clav 32 of 32 identical to the live page.</li>
+</ul>
 
 <h3>Version 2026-12-01.1 (beta 2026-12-01)</h3>
 <p class="note">Owner report: "I just want it to play the Moondance progression and it just kept freaking out." Folder <code>drum-machine/</code>, beta page <code>drum-machine-beta/</code>. No new sound files, no control renamed. One new optional key in the <code>song</code> setting (<code>w</code>) and one new device key (<code>drumMachine:songMode</code>); older versions ignore both. Checked on computed chords in a headless browser; nobody listened.</p>
