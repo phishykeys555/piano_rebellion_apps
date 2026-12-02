@@ -42,6 +42,11 @@
 
 <!-- ============================================================ -->
 <h2>Shared and site</h2>
+<h3>shared/bgaudio.js v1.0.0 2026-12-02 (beta 2026-12-02)</h3>
+<h4>Added</h4>
+<ul>
+  <li>New <code>shared/bgaudio.js</code>: keeps an app's sound going in a background tab, another app or on the lock screen (owner: "that definitely needs to be corrected on any app we make"). Audio Session <code>playback</code>, a looping <code>&lt;audio&gt;</code> element fed a WAV of the app's own loop, unlock on the Start tap, phase-aligned hand-over both ways, Media Session helpers. First user: Simple Metronome 2026-12-02.4. Checker <code>tools/check_bgaudio.js</code> (Chromium, or <code>--webkit</code>).</li>
+</ul>
 <h3>shared/footdots.js Version 2026-12-01.1 (beta 2026-12-01)</h3>
 <h4>Changed</h4>
 <ul>
@@ -154,6 +159,16 @@
 </ul>
 
 <h2>Simple Metronome — simple-metronome/</h2>
+<h3>Version 2026-12-02.4 (beta 2026-12-02, live 2026-12-02; live copy omits the footer-dots script)</h3>
+<h4>Fixed</h4>
+<ul>
+  <li>Keeps playing when you switch tabs or apps on iPad/iPhone (owner report: a student started it, went to her music in another tab, and it stopped). iPad/iPhone Safari pauses a hidden page's audio engine, so while the page is hidden the same bar now plays from a looping audio element (up to 8 bars as one WAV, so each loop seam lands on a bar line), started at the same point in the bar; coming back, the normal engine takes over at the element's point in the bar. Lock-screen play/pause/stop still work. Nothing changes while the page is on screen (<code>tools/check_simple_metronome.js --timing</code> passes). File <code>simple-metronome/index.html</code>, new <code>shared/bgaudio.js</code>.</li>
+</ul>
+<h4>Changed</h4>
+<ul>
+  <li>Speed trainer while hidden: the climb holds the speed it had reached and carries on from that bar when you come back. Hidden during the count-in: the groove starts straight away. Volume is fixed at its level when you leave the page.</li>
+</ul>
+
 <h3>Version 2026-12-02.3 (beta 2026-12-02)</h3>
 <h4>Added</h4>
 <ul>
@@ -1488,7 +1503,7 @@
 <h2>Modal Metronome — drum-machine/</h2>
 <p class="note">Started 2026-11-03 as "Groove Metronome"; renamed Modal Metronome 2026-11-05. Sound folders: <code>drum-machine/kits/</code>, <code>drum-machine/bass/</code>, <code>drum-machine/keys/</code>.</p>
 
-<h3>Version 2026-12-02.1 (beta 2026-12-02, live 2026-12-02)</h3>
+<h3>Version 2026-12-02.1 (beta 2026-12-02)</h3>
 <p class="note">Layout round (owner report: phone 5/10, desktop 6/10), 17 Soundcheck Crew requests, and a sound pass (owner request). Folder <code>drum-machine/</code>, beta page <code>drum-machine-beta/</code>. No new sound files. Saved settings, control ids, <code>drumMachine:*</code> keys, share links and <code>.metronome</code> files are unchanged: the Finish setting still saves <code>punchy</code> / <code>loud</code>. Measured offline and in headless Chromium; nobody has listened yet.</p>
 <h4>Changed</h4>
 <ul>
