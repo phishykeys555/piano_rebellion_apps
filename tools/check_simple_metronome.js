@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* check_simple_metronome.js v1.1.0 (2026-12-02; v1.1.0 adds checks 8-15: count-in, Speed trainer, Speed counts, real-output timing). Checks for simple-metronome/index.html in headless Chromium.
+/* check_simple_metronome.js v1.1.1 (2026-12-02; v1.1.1 fixes the page url being skipped without --baseline; v1.1.0 adds checks 8-15: count-in, Speed trainer, Speed counts, real-output timing). Checks for simple-metronome/index.html in headless Chromium.
    Usage:  node tools/check_simple_metronome.js <page url> [--baseline <older page url>] [--timing <seconds>]
      Serve the repo root first (python3 -m http.server 8765) and pass e.g. http://localhost:8765/simple-metronome/index.html
      Works on the beta copy too (the studio-code gate is unlocked the way the apps expect, from shared/brand.js).
@@ -30,7 +30,7 @@
    Exit code 1 when any check fails. */
 const { chromium } = require('playwright');
 const argv = process.argv.slice(2), bi = argv.indexOf('--baseline'), BASE = bi >= 0 ? argv[bi + 1] : null, ti = argv.indexOf('--timing'), TSECS = ti >= 0 ? +argv[ti + 1] || 30 : 0,
-  url = argv.find((a, i) => !a.startsWith('--') && i !== bi + 1 && i !== ti + 1);
+  url = argv.find((a, i) => !a.startsWith('--') && !(bi >= 0 && i === bi + 1) && !(ti >= 0 && i === ti + 1));
 if (!url) { console.log('usage: node tools/check_simple_metronome.js <page url>'); process.exit(2) }
 const KEY = 'chma-simple-metronome', GATE_KEY = 'chmaGate', GATE_HASH = 'cc4e6ddd43692b4072bc164e645ceea2d471f89b4168fc7b1443e21d127652c2'; // shared/brand.js GATE.hash
 const SAVED = { bpm: 96, ts: '4/4', sub: 2, snd: 'drums', vol: 80, first: 'clap', shk: true, xs: true, subS: 'shaker', sw: 0 };
