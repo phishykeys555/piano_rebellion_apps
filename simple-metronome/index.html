@@ -105,12 +105,13 @@ label.opt{cursor:default}
   <label class="opt"><span class="lbl">Time signature</span><select id="ts"></select></label>
   <div class="opt" id="subRow"><span class="lbl">Subdivision</span><select id="sub" aria-label="Subdivision"></select><select id="subsnd" aria-label="Subdivision sound" title="The sound between the beats"></select></div>
   <div class="opt" id="swRow" style="display:none"><span class="lbl">Swing</span><input type="range" id="swing" min="1" max="100" step="1" value="67" aria-label="Swing amount" style="flex:1;min-width:0;accent-color:#0a84ff"><span id="swv" style="min-width:4.5em;font-size:13px;text-align:right"></span></div>
+  <label class="opt" id="buRow" hidden><span class="lbl">Speed counts</span><select id="bu" aria-label="Speed counts"><option value="e">♪ 8ths</option><option value="dq">♩. Dotted quarter</option></select></label>
   <p class="hint8" id="hint8" hidden>Each click is an eighth note.</p>
   <label class="opt"><span class="lbl">Sound</span><select id="snd"></select></label>
   <label class="opt"><span class="lbl">1st beat</span><select id="first"></select></label>
   <label class="opt" id="addRow"><span class="lbl">Additional sound</span><select id="add" title="Only with the Drum beat sound"></select></label>
   <div class="opt" id="ciRow"><span class="lbl">Count-in</span><select id="ci" aria-label="Count-in"><option value="0">Off</option><option value="1">1 bar</option><option value="2">2 bars</option></select><label class="trk"><input type="checkbox" id="tr"> Speed trainer</label></div>
-  <div class="opt" id="trRow" hidden><span class="lbl">Speed up</span><span class="trs" title="Starts at the speed above, speeds up, then holds at the goal"><span>to</span><input type="number" id="trg" min="30" max="240" aria-label="Goal speed"><span>by +</span><input type="number" id="tri" min="1" max="20" aria-label="BPM step"><span>every</span><select id="trb" aria-label="Bars per step"><option>1</option><option>2</option><option>4</option><option>8</option></select><span>bars</span></span></div>
+  <div class="opt" id="trRow" hidden><span class="lbl">Speed up</span><span class="trs" title="Starts at the speed above, speeds up, then holds at the goal"><span>to</span><input type="number" id="trg" min="30" max="400" aria-label="Goal speed"><span>by +</span><input type="number" id="tri" min="1" max="20" aria-label="BPM step"><span>every</span><select id="trb" aria-label="Bars per step"><option>1</option><option>2</option><option>4</option><option>8</option></select><span>bars</span></span></div>
   <p class="hint">Space bar starts and stops. Up and down arrows change the speed.</p>
   <p class="appver">Simple Metronome · Version 2026-12-02.3</p>
   </div>
@@ -133,11 +134,18 @@ const SUBS={1:'♩ Quarters',2:'♫ 8ths',3:'Triplets',4:'16ths',sw:'♫ Swung 8
 // 2026-11-24.1 (beta tester request): more sounds, every sound in every menu, a cleaner woodblock (the Modal Metronome's recipe), and a sound for the subdivisions
 const SNDS={click:'Click',wood:'Woodblock',clave:'Claves',sticks:'Sticks',xstick:'Side stick',hat:'Hi-hat',ride:'Ride',bell:'More Cowbell',tamb:'Tambourine',clap:'Hand clap',shaker:'Shaker',jingle:'Jingle bells',cat:'Cat (meow)',dog:'Dog (woof)',drums:'Drum beat'};
 const VOICES={click:'Click',beep:'Beep',wood:'Woodblock',clave:'Claves',sticks:'Sticks',xstick:'Side stick',kick:'Kick',hat:'Hi-hat',ride:'Ride',cow:'Cowbell',tamb:'Tambourine',clap:'Hand clap',shaker:'Shaker',jingle:'Jingle bells',cat:'Cat (meow)',dog:'Dog (woof)'};
-// Jingle bells, cat and dog (2026-12-02.1, owner request): CC0 recordings from Freesound, see sounds/SOURCES.md
+// Jingle bells, cat and dog (2026-12-02.1, owner request; new recordings picked by the owner 2026-12-02.3): CC0 recordings, see sounds/SOURCES.md
 const SUBSNDS=Object.assign({same:'Same sound'},VOICES);
-const clampB=v=>Math.max(30,Math.min(240,Math.round(v)||70));
-let bpm=clampB(QS.get('bpm')||saved.bpm||70);
+// BPM range: 30-240, up to 400 when a compound meter counts eighth notes (12/8 at a dotted quarter of 120 = 360 eighths)
+const maxB=()=>TS[ts].c&&bu==='e'?400:240,clampB=v=>Math.max(30,Math.min(maxB(),Math.round(v)||70));
+let bpm=Math.max(30,Math.min(400,Math.round(QS.get('bpm')||saved.bpm||70)||70));
 let ts=TS[QS.get('ts')]?QS.get('ts'):{2:'2/4',3:'3/4',4:'4/4',6:'6/8'}[QS.get('beats')]||PM[0]||(PRE?'4/4':TS[saved.ts]?saved.ts:'4/4');
+// Speed counts (2026-12-02.3, owner request): in 6/8, 9/8 and 12/8 the speed counts eighth notes (bu e, the new default, as Pro Metronome does) or the
+// dotted quarter (bu dq, 3 clicks, as before). ?bu=8 or ?bu=dq. Existing links keep their speed: preset links and bare ts= links count the dotted
+// quarter unless they say bu=8, and settings saved before this version restore as dotted quarter. Only a fresh start defaults to eighths.
+const BUQ={'8':'e',e:'e',dq:'dq'}[QS.get('bu')];
+let bu=BUQ||(PRE?(PM[3]||'dq'):QS.get('ts')||QS.get('beats')?'dq':saved.bu==='e'||saved.bu==='dq'?saved.bu:Object.keys(saved).length?'dq':'e');
+bpm=clampB(bpm);
 let sub=QS.get('sub')==='sw'?2:SUBS[QS.get('sub')]?+QS.get('sub'):PM[1]||(PRE?1:SUBS[saved.sub]?saved.sub:1);
 let snd=SNDS[QS.get('snd')]?QS.get('snd'):PM[2]||(!PRE&&SNDS[saved.snd]?saved.snd:'click');
 let vol=saved.vol!=null?saved.vol:80;
@@ -153,7 +161,7 @@ const ADDS={none:'None',shk:'Shaker (8ths)',xs:'Side stick',both:'Shaker + side 
 let sw=QS.get('sub')==='sw'?Math.max(1,Math.min(100,+QS.get('sw')||67)):QS.get('sub')!=null?0:PRE?0:Math.max(0,Math.min(100,+saved.sw||0));if(sub!==2)sw=0;
 // Count-in and Speed trainer (2026-12-02.3, owner request). Link params as on the song pages: ci (count-in bars), tr=1 (speed trainer on),
 // trg (goal BPM), tri (BPM step), trb (bars per step). Song links set them (off unless named), plain visits restore them.
-const qv=k=>QS.get(k),clampT=v=>Math.max(30,Math.min(240,Math.round(+v)||30)),TRBS=[1,2,4,8];
+const qv=k=>QS.get(k),clampT=v=>Math.max(30,Math.min(400,Math.round(+v)||30)),TRBS=[1,2,4,8];
 let ciBars=qv('ci')!=null?Math.max(0,Math.min(2,Math.round(+qv('ci'))||0)):PRE?0:Math.max(0,Math.min(2,+saved.ci||0));
 let trOn=qv('tr')!=null?qv('tr')==='1':!PRE&&!!saved.tr;
 let trg=qv('trg')!=null?clampT(qv('trg')):!PRE&&saved.trg?clampT(saved.trg):120;
@@ -162,7 +170,7 @@ let trb=qv('trb')!=null?(TRBS.includes(+qv('trb'))?+qv('trb'):4):!PRE&&TRBS.incl
 const swText=v=>v<30?'Light':v<55?'Medium':v<75?'Triplet':'Hard';
 // a song link does not overwrite the saved settings just by opening; anything changed by hand after it loads saves as before
 let ready=false;
-const save=()=>{if(PRE&&!ready)return;try{localStorage.setItem(KEY,JSON.stringify({bpm,ts,sub,snd,vol,first,shk,xs,subS,sw,ci:ciBars,tr:trOn,trg,tri,trb}))}catch(e){}};
+const save=()=>{if(PRE&&!ready)return;try{localStorage.setItem(KEY,JSON.stringify({bpm,ts,sub,snd,vol,first,shk,xs,subS,sw,bu,ci:ciBars,tr:trOn,trg,tri,trb}))}catch(e){}};
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){} // iPhone: sound even with the ringer switch on silent
 let ac=null,master=null,running=false,C=null,OUT=null;
 // Background play (2026-11-19): iPad/iPhone freeze page timers when you switch apps, so the bar is rendered once and looped on the audio engine (no timers needed to keep time)
@@ -172,7 +180,12 @@ let segs=[],rbT=null,rbN=0,trRun=false,trBase=70,liveB=0,runAt=0;
 function audio(){if(!ac){const AC=window.AudioContext||window.webkitAudioContext;ac=new AC();master=ac.createGain();master.connect(ac.destination);C=ac;OUT=master}master.gain.value=Math.pow(vol/100,1.5);if(ac.state!=='running')ac.resume();return ac}
 // drum samples: the Modal Metronome's Blonde Bop kit (velocity layers 1-5)
 const BUF={},LOAD={};
-function need(names){names.forEach(n=>{if(LOAD[n])return;LOAD[n]=fetch(n.startsWith('cb')?'sounds/'+(n==='cb'?'cowbell':'cowbell-soft')+'.mp3':n==='shaker'?'sounds/shaker.mp3':n==='tamb'?'sounds/tambourine.mp3':n==='clap'?'sounds/clap.mp3':n==='jingle'?'sounds/jingle-bells.mp3':n==='cat'?'sounds/cat.mp3':n==='dog'?'sounds/dog.mp3':n==='xstick'?'../drum-machine/kits/ss/stick_4.mp3':'../drum-machine/kits/bb/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>audio().decodeAudioData(b,ok,no))).then(d=>{BUF[n]=d;if(running)rebuild()}).catch(()=>{delete LOAD[n]})})}
+function need(names){names.forEach(n=>{if(LOAD[n])return;LOAD[n]=fetch(n.startsWith('cb')?'sounds/'+(n==='cb'?'cowbell':'cowbell-soft')+'.mp3':n==='shaker'?'sounds/shaker.mp3':n==='tamb'?'sounds/tambourine.mp3':n==='clap'?'sounds/clap.mp3':n==='jingle'?'sounds/jingle-bells.mp3':n==='cat'?'sounds/cat.mp3':n==='dog'?'sounds/dog.mp3':n==='xstick'?'../drum-machine/kits/ss/stick_4.mp3':'../drum-machine/kits/bb/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>audio().decodeAudioData(b,ok,no))).then(d=>{BUF[n]=d}).catch(()=>{delete LOAD[n]})})}
+// steady tempo (2026-12-02.3, owner report "your tempo is total wavering"): a sample arriving while playing used to rebuild and restart the loop,
+// and on a slow phone the restart could land late, so the beat jumped. Now Start (and a sound change) waits for the samples it needs (up to 2 s,
+// then the click stands in), and a sample that arrives later is only used by the next rebuild you ask for.
+function whenLoaded(names){need(names);const w=names.map(n=>LOAD[n]).filter(Boolean);return w.length?Promise.race([Promise.all(w),new Promise(r=>setTimeout(r,2000))]):Promise.resolve()}
+const needs=()=>[...(KIT[snd]||[]),...(VNEED[first]||[]),...(VNEED[subS]||[])];
 const KIT={sticks:['stick_4','stick_3','stick_1'],hat:['kick_4','hat_4','hat_1'],drums:['kick_4','snare_4','hat_4','hat_1','kick_3','shaker','xstick'],ride:['kick_4','ride_4','ride_3','ride_1'],bell:['cb','cbs'],xstick:['xstick'],tamb:['tamb'],clap:['clap'],shaker:['shaker'],jingle:['jingle'],cat:['cat'],dog:['dog']};
 const VNEED={kick:['kick_4'],cow:['cb'],xstick:['xstick'],sticks:['stick_4','stick_3','stick_1'],hat:['hat_4','hat_1'],ride:['ride_4','ride_3','ride_1'],tamb:['tamb'],clap:['clap'],shaker:['shaker'],jingle:['jingle'],cat:['cat'],dog:['dog']};
 function samp(n,t,g,r){const b=BUF[n];if(!b)return false;const s=C.createBufferSource(),v=C.createGain();s.buffer=b;if(r)s.playbackRate.value=r;v.gain.value=g;s.connect(v);v.connect(OUT);s.start(t);return true}
@@ -196,8 +209,9 @@ function voice(n,t,lv,g){const G=g!=null?g:[0.45,0.75,0.85,1][lv];
   if(n==='ride')return samp(lv===3?'ride_4':lv?'ride_3':'ride_1',t,0.9*G);
   if(n==='xstick'||n==='tamb'||n==='clap'||n==='shaker')return samp(n,t,(n==='clap'?0.78:n==='shaker'?0.95:1)*G);
   // cat and dog: a little higher on beat 1 so the count is clear
-  if(n==='jingle')return samp(n,t,G);
-  if(n==='cat'||n==='dog')return samp(n,t,(n==='cat'?0.8:0.9)*G,lv===3?1.12:1);
+  // 2026-12-02.3 (owner pick, new recordings): levels set so jingle, cat and dog sit near the hand clap and tambourine (RMS matched, about -17 dB)
+  if(n==='jingle')return samp(n,t,1.3*G);
+  if(n==='cat'||n==='dog')return samp(n,t,(n==='cat'?0.7:0.83)*G,lv===3?1.12:1);
   return false}
 // lv: 3 = beat 1, 2 = start of a group (5/4, x/8), 1 = other beat, 0 = subdivision. bi = beat number in the bar
 function hit(t,lv,bi){
@@ -219,7 +233,7 @@ function hit(t,lv,bi){
       if(k)samp(lv===3?'kick_4':'kick_3',t,1);else if(!(xs&&samp('xstick',t,1)))samp('snare_4',t,0.75);ok=top(shk?0.75:0.6)}}
   if(!ok)beep(t,[880,1175,1175,1760][lv],[0.12,0.3,0.36,0.5][lv],0.05) // samples still loading: click instead
 }
-function plan(b){b=b||bpm;const T=TS[ts],k=T.e?1:sub;return{T,k,per:T.c?60/b/3:60/b/k,total:T.n*k,sr:(!T.e&&!T.c&&k===2&&sw>0)?0.5+0.25*sw/100:0.5}}
+function plan(b){b=b||bpm;const T=TS[ts],k=T.e?1:sub;return{T,k,per:T.c&&bu==='dq'?60/b/3:60/b/k,total:T.n*k,sr:(!T.e&&!T.c&&k===2&&sw>0)?0.5+0.25*sw/100:0.5}}
 const barLen=P=>P.total*P.per;
 // count-in click (2026-12-02.3): a high woodblock that is not any groove sound, beat 1 highest; compound meters count the big beats only
 function countClick(t,lv){const f=[1320,1480,1760][lv];tone(t,'triangle',f,f*0.81,0.06,[0.7,0.8,1][lv],0.05);tone(t,'sine',f*2,0,0.03,0.18,0.025)}
@@ -243,12 +257,12 @@ const segAt=t=>segs.find(x=>t>=x.at&&t<x.end);
 // rebuild after any change. While the count-in or a Speed trainer climb is running, the new bars take over on the next bar line (the count and the
 // climb carry on from there); otherwise on the next click, so the beat never skips
 function rebuild(){clearTimeout(rbT);rbT=setTimeout(()=>{if(!running)return;const n=++rbN;
-  if(!segs.length){const L=segList(0,ciBars);renderAll(L).then(()=>{if(n!==rbN||!running)return;runAt=ac.currentTime+0.06;launch(L,runAt);segs=L}).catch(()=>{});return}
-  const now=ac.currentTime+0.04,cur=segAt(now)||segs[0];
-  if(cur.ci||cur.end!==Infinity||now<cur.at){const bl=barLen(cur.P);let T=cur.at+Math.max(0,Math.ceil((now+0.08-cur.at)/bl-1e-6))*bl,gb=cur.b0+Math.round((T-cur.at)/bl);
+  if(!segs.length){const L=segList(0,ciBars);renderAll(L).then(()=>{if(n!==rbN||!running)return;runAt=ac.currentTime+0.12;launch(L,runAt);segs=L;$('go').textContent='Stop'}).catch(()=>{});return}
+  const now=ac.currentTime+0.12,cur=segAt(now)||segs[0];
+  if(cur.ci||cur.end!==Infinity||now<cur.at){const bl=barLen(cur.P);let T=cur.at+Math.max(0,Math.ceil((now+0.2-cur.at)/bl-1e-6))*bl,gb=cur.b0+Math.round((T-cur.at)/bl);
     if(T>=cur.end-1e-6){T=cur.end;gb=cur.b0+cur.bars}
-    const L=segList(Math.max(0,gb),gb<0?-gb:0);renderAll(L).then(()=>{if(n!==rbN||!running)return;if(T<ac.currentTime+0.01){rebuild();return}cut(T);launch(L,T);segs=L}).catch(()=>{});return}
-  const P=plan(trRun?cur.bpm:bpm);render(P).then(buf=>{if(n!==rbN||!running)return;const c=segAt(ac.currentTime+0.04)||cur,P0=c.P,now2=ac.currentTime+0.04;
+    const L=segList(Math.max(0,gb),gb<0?-gb:0);renderAll(L).then(()=>{if(n!==rbN||!running)return;if(T<ac.currentTime+0.05){rebuild();return}cut(T);launch(L,T);segs=L}).catch(()=>{});return}
+  const P=plan(trRun?cur.bpm:bpm);render(P).then(buf=>{if(n!==rbN||!running)return;const now2=ac.currentTime+0.12,c=segAt(now2)||cur,P0=c.P;
     const into=(now2-c.at)%barLen(P0),k=Math.ceil(into/P0.per-1e-6),at=now2+(k*P0.per-into),st=(P0.k===P.k&&P0.total===P.total)?k%P.total:0;
     const L=[{P,bars:Infinity,b0:c.b0,bpm:trRun?c.bpm:bpm,buf}];cut(at);launch(L,at,st*P.per);segs=L}).catch(()=>{})},segs.length?60:0)}
 function draw(){if(!running)return;const now=ac.currentTime,x=segAt(now);if(x){const st=Math.floor(((now-x.at)%barLen(x.P))/x.P.per),b=Math.floor(st/x.P.k),d=$('dots').children;
@@ -256,12 +270,13 @@ function draw(){if(!running)return;const now=ac.currentTime,x=segAt(now);if(x){c
   const lb=x.ci?'COUNT-IN':'BEATS PER MINUTE';if($('bpmLbl').textContent!==lb)$('bpmLbl').textContent=lb;if(x.bpm!==liveB){liveB=x.bpm;$('bpm').textContent=x.bpm}}requestAnimationFrame(draw)}
 function media(on){try{const ms=navigator.mediaSession;if(!ms)return;if(window.MediaMetadata&&on)ms.metadata=new MediaMetadata({title:'Simple Metronome',artist:bpm+' BPM · '+(TS[ts].l||ts),album:'Clarendon Hills Music Academy'});ms.playbackState=on?'playing':'paused';
   ms.setActionHandler('play',()=>{if(!running)start()});ms.setActionHandler('pause',()=>{if(running)stop()});ms.setActionHandler('stop',()=>{if(running)stop()})}catch(e){}}
-function start(){audio();need(KIT[snd]||[]);needFirst();running=true;segs=[];trBase=bpm;trRun=trOn&&trg>bpm;liveB=bpm;rebuild();requestAnimationFrame(draw);media(true);$('go').textContent='Stop';$('go').classList.add('stop')}
+function start(){audio();running=true;segs=[];trBase=bpm;trRun=trOn&&trg>bpm;liveB=bpm;const n=++rbN;$('go').textContent='Loading…';$('go').classList.add('stop');
+  whenLoaded(needs()).then(()=>{if(!running||n!==rbN)return;rebuild();requestAnimationFrame(draw);media(true)})}
 // Stop: back to the start speed (the Speed trainer climb starts over next time)
 function stop(){running=false;rbN++;clearTimeout(rbT);cut();segs=[];trRun=false;liveB=0;[...$('dots').children].forEach(d=>d.classList.remove('on','cin'));$('bpm').textContent=bpm;$('bpmLbl').textContent='BEATS PER MINUTE';media(false);$('go').textContent='Start';$('go').classList.remove('stop')}
 function toggle(){running?stop():start()}
 function needFirst(){if(ac){if(VNEED[first])need(VNEED[first]);if(VNEED[subS])need(VNEED[subS])}}
-function fill(){const e=$('slider');e.style.setProperty('--p',((bpm-30)/(240-30)*100)+'%')}
+function fill(){const e=$('slider'),m=maxB();if(+e.max!==m)e.max=m;e.value=bpm;e.style.setProperty('--p',((bpm-30)/(m-30)*100)+'%')}
 // a speed change by hand while the Speed trainer climbs ends the climb for this run and holds the new speed
 const curB=()=>running&&liveB?liveB:bpm;
 function setBpm(v){bpm=clampB(v);$('bpm').textContent=bpm;$('slider').value=bpm;fill();save();if(running){if(trRun)trRun=false;liveB=bpm;rebuild();media(true)}}
@@ -272,15 +287,18 @@ function showSw(){const on=sub===2&&sw>0&&!TS[ts].e;$('swRow').style.display=on?
 let swAmt=sw||67; // the last swing amount, kept when you switch to straight 8ths and back
 $('swing').oninput=e=>{sw=swAmt=+e.target.value;$('swv').textContent=swText(sw);save();if(running)rebuild()};
 function setTs(v){ts=v;const T=TS[ts];$('dots').innerHTML='';for(let i=0;i<T.n;i++){const d=document.createElement('div');d.className='dot'+(i===0?' one':T.acc.includes(i)?' grp':'');$('dots').appendChild(d)}
-  $('subRow').hidden=!!T.e;$('hint8').hidden=!T.e;$('hint8').textContent=T.c?'Each click is an eighth note. The speed counts the dotted quarter (3 clicks).':'Each click is an eighth note.';mark('ts',ts);showSw();save();if(running)rebuild()}
+  $('subRow').hidden=!!T.e;$('hint8').hidden=!T.e;$('buRow').hidden=!T.c;mark('bu',bu);$('hint8').textContent=T.c&&bu==='dq'?'Each click is an eighth note. The speed counts the dotted quarter (3 clicks).':'Each click is an eighth note. The speed counts eighth notes.';mark('ts',ts);if(bpm>maxB())setBpm(bpm);else fill();showSw();save();if(running)rebuild()}
 function setSub(v){if(v==='sw'){sub=2;sw=swAmt}else{sub=+v;sw=0}mark('sub',sub===2&&sw?'sw':sub);showSw();$('subsnd').disabled=sub===1;save();if(running)rebuild()}
-function setSnd(v){snd=v;if(ac)need(KIT[snd]||[]);mark('snd',snd);paintDk();save();if(running)rebuild()}
+function setSnd(v){snd=v;mark('snd',snd);paintDk();save();if(running)whenLoaded(needs()).then(()=>{if(running)rebuild()});else if(ac)need(KIT[snd]||[])}
 // Additional sound: greyed out unless the sound is Drum beat
 function paintDk(){const on=snd==='drums',a=$('add');a.disabled=!on;$('addRow').classList.toggle('off',!on);a.value=shk&&xs?'both':shk?'shk':xs?'xs':'none'}
 seg('ts',Object.fromEntries(Object.keys(TS).map(k=>[k,TS[k].l||k])),ts,setTs);seg('sub',SUBS,sub===2&&sw?'sw':sub,setSub);showSw();seg('snd',SNDS,snd,setSnd);
-seg('first',FIRSTS,first,v=>{first=v;needFirst();save();if(running)rebuild()});
-seg('subsnd',SUBSNDS,subS,v=>{subS=v;needFirst();save();if(running)rebuild()});$('subsnd').disabled=sub===1;
+seg('first',FIRSTS,first,v=>{first=v;save();if(running)whenLoaded(needs()).then(()=>{if(running)rebuild()});else needFirst()});
+seg('subsnd',SUBSNDS,subS,v=>{subS=v;save();if(running)whenLoaded(needs()).then(()=>{if(running)rebuild()});else needFirst()});$('subsnd').disabled=sub===1;
 seg('add',ADDS,'none',v=>{shk=v==='shk'||v==='both';xs=v==='xs'||v==='both';save();if(running)rebuild()});
+// Speed counts: switching the unit keeps the actual speed (dotted quarter 70 = 210 eighths)
+$('bu').onchange=e=>{const v=e.target.value;if(v===bu)return;const f=v==='e'?3:1/3,run=running;bu=v;setTs(ts);trg=clampT(trg*f);tri=Math.max(1,Math.min(20,Math.round(tri*f)));paintTr();
+  if(run){trBase=Math.round(trBase*f);liveB=Math.round(liveB*f)}setBpm(bpm*f);if(run&&!trRun)rebuild()};
 // Count-in and Speed trainer controls
 function paintTr(){$('tr').checked=trOn;$('trRow').hidden=!trOn;$('trg').value=trg;$('tri').value=tri;$('trb').value=String(trb);$('ci').value=String(ciBars)}
 // while playing: turning the trainer off holds the speed you have reached; goal, step and bars re-plan the climb from the next bar line; turning it on starts with the next Start
@@ -308,7 +326,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&running&&
 paintDk();
 setBpm(bpm);setTs(ts);ready=true;
 const loopSeg=()=>segs.find(x=>x.end===Infinity);
-window.__sm={state:()=>{const L=loopSeg();return{bpm,ts,sub,snd,running,vol,first,shk,xs,subS,sw,ci:ciBars,tr:trOn,trg,tri,trb,sr:plan().sr,loaded:Object.keys(BUF),loop:L?{t0:L.at,len:L.buf.duration,now:ac.currentTime,buf:L.buf}:null}},
+window.__sm={state:()=>{const L=loopSeg();return{bpm,bu,ts,sub,snd,running,vol,first,shk,xs,subS,sw,ci:ciBars,tr:trOn,trg,tri,trb,sr:plan().sr,loaded:Object.keys(BUF),loop:L?{t0:L.at,len:L.buf.duration,now:ac.currentTime,buf:L.buf}:null}},
   segs:()=>segs.map(x=>({at:x.at,end:x.end===Infinity?null:x.end,bars:x.bars===Infinity?null:x.bars,b0:x.b0,ci:!!x.ci,bpm:x.bpm,per:x.P.per,total:x.P.total,k:x.P.k,buf:x.buf})),runAt:()=>runAt,
   climb:n=>{const r=[],on=trOn&&trg>bpm;for(let b=0;b<n;b++)r.push(on?Math.min(trg,bpm+tri*Math.floor(b/trb)):bpm);return r}};
 })();
