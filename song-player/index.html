@@ -101,6 +101,7 @@ button,a,label,summary,select,input{-webkit-tap-highlight-color:transparent}
 <div class="ctl"><label for="speed">SPEED</label><button id="sdn" aria-label="Slower">−</button><input id="speed" type="range" min="40" max="130" step="1" value="100"><button id="sup" aria-label="Faster">+</button></div>
 <div class="chips" id="spdChips"></div>
 <div class="ctl"><label for="key">KEY</label><button id="kdn" aria-label="Key down a half step">♭</button><input id="key" type="range" min="-6" max="6" step="1" value="0"><button id="kup" aria-label="Key up a half step">♯</button></div>
+<div class="ctl"><label for="tune" title="Fine-tune in cents (100 cents = a half step) for a record that is a little sharp or flat">TUNE</label><button id="tdn" aria-label="Tune down 5 cents">−</button><input id="tune" type="range" min="-50" max="50" step="1" value="0"><button id="tup" aria-label="Tune up 5 cents">+</button></div>
 <div class="ctl"><label for="vol">VOLUME</label><button id="vdn" aria-label="Quieter">−</button><input id="vol" type="range" min="0" max="150" step="5" value="100"><button id="vup" aria-label="Louder">+</button></div>
 <div class="row"><button id="back">↺ 10 s</button><button id="fwd">10 s ↻</button><button id="setA">Set A</button><button id="setB">Set B</button><button id="clrAB">Clear A-B</button><label class="chk"><input type="checkbox" id="loop" checked> Loop</label></div>
 <div class="hint" id="abTxt" style="margin-top:4px">Loop a tough section: tap "Set A" at its start, "Set B" at its end.</div>
@@ -123,7 +124,8 @@ const SONGS={
  'i-love-you-im-sorry':{t:'I Love You, I’m Sorry',sub:'Custom track',f:'audio/i-love-you-im-sorry.mp3',parts:[]},
  'all-new-kicks':{t:'All New Kicks',sub:'Play-along track',f:'audio/all-new-kicks.mp3',parts:['drums','bass','piano'],rest:'other',boost:2},
  'save-your-tears':{t:'Save Your Tears',sub:'Backing track · full speed, no click',f:'audio/save-your-tears/mix.mp3',parts:['drums','bass','guitar'],rest:'other',boost:2},
- 'sunday-afternoon':{t:'Sunday Afternoon',sub:'Bossa nova drum groove · 120 BPM',f:'audio/sunday-afternoon.mp3',parts:[]}
+ 'sunday-afternoon':{t:'Sunday Afternoon',sub:'Bossa nova drum groove · 120 BPM',f:'audio/sunday-afternoon.mp3',parts:[]},
+ 'sail':{t:'Sail',sub:'Original record',f:'audio/sail.mp3',parts:[]}
 };
 const PN={vocals:'Vocals',drums:'Drums',bass:'Bass',piano:'Piano',guitar:'Guitar',other:'Everything else',mix:'Full record'};
 // part icons (line drawings, currentColor)
@@ -151,9 +153,9 @@ const QP=new URLSearchParams(location.search),XP=num(QP.get('xp'),1,16);
 if(QP.get('st')){try{MEM[KEY]=clean(JSON.parse(QP.get('st')))}catch(e){}}
 if(QP.has('st')||QP.has('xp')||QP.has('split')){try{const u=new URL(location.href);u.searchParams.delete('st');u.searchParams.delete('xp');u.searchParams.delete('split');history.replaceState(null,'',u.href)}catch(e){}}
 const fmt=s=>isFinite(s)?(s=Math.max(0,s),Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')):'0:00';
-const rate=()=>+$('speed').value/100,semi=()=>+$('key').value,vol=()=>+$('vol').value/100;
+const rate=()=>+$('speed').value/100,semi=()=>+$('key').value+(+$('tune').value)/100,vol=()=>+$('vol').value/100;
 // before the song's parts are loaded, keep the saved mix (it used to be wiped by the first save on page load)
-function save(){const o={s:$('speed').value,k:$('key').value,v:$('vol').value,l:$('loop').checked,A,B,pg,muted,solo};if(!parts.length){const sv=LS.get();o.pg=sv.pg;o.muted=sv.muted;o.solo=sv.solo}LS.set(o)}
+function save(){const o={s:$('speed').value,k:$('key').value,t:$('tune').value,v:$('vol').value,l:$('loop').checked,A,B,pg,muted,solo};if(!parts.length){const sv=LS.get();o.pg=sv.pg;o.muted=sv.muted;o.solo=sv.solo}LS.set(o)}
 function err(t){$('err').hidden=!t;$('err').textContent=t||''}
 function status(t){$('load').hidden=!t;$('load').textContent=t||''}
 // iPhone/iPad: play even with the ringer switch on silent
@@ -200,12 +202,12 @@ function buildMix(){PN.other=parts.includes('guitar')||parts.includes('piano')?'
  parts.forEach((k,i)=>{const r=document.createElement('div');r.className='part';r.innerHTML=`<b>${partLabel(k)}</b><input type="range" min="0" max="150" step="5" value="${pg[i]}" aria-label="${PN[k]||k} volume"><button class="m" aria-label="Mute ${PN[k]||k}">M</button><button class="s" aria-label="Solo ${PN[k]||k}">S</button>`;
   r.querySelector('input').oninput=e=>{pg[i]=+e.target.value;sendGains()};r.querySelector('.m').onclick=()=>{muted[i]=!muted[i];if(solo===i)solo=-1;sendGains()};r.querySelector('.s').onclick=()=>{solo=solo===i?-1:i;sendGains()};box.appendChild(r)});sendGains()}
 function loopRange(){if(!$('loop').checked)return [0,0];return A!=null&&B!=null?[A,B]:[0,dur]}
-function apply(){const r=rate(),k=semi();
+function apply(){const r=rate(),k=semi(),kk=+$('key').value,tc=+$('tune').value;
  if(node){const [ls,le]=loopRange();node.schedule({rate:r,semitones:k,loopStart:ls,loopEnd:le});if(gain&&!BGH.on)gain.gain.setTargetAtTime(vol(),ctx.currentTime,0.02)}BGH.update();
  $('spdN').textContent=$('speed').value+'%';$('spdS').textContent=r===1?'speed · original tempo':'speed · '+(r<1?'slowed down':'sped up');
- $('keyN').textContent=(k>0?'+':'')+k;$('keyS').textContent='key · '+IVN[k];
+ $('keyN').textContent=(kk>0?'+':'')+kk;$('keyS').textContent='key · '+IVN[kk]+(tc?' · tune '+(tc>0?'+':'−')+Math.abs(tc)+' cents':'');
  [...$('spdChips').children].forEach(b=>{const on=+b.dataset.v===+$('speed').value;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
- $('speed').setAttribute('aria-valuetext',$('speed').value+' percent');$('key').setAttribute('aria-valuetext',IVN[k]);$('vol').setAttribute('aria-valuetext',$('vol').value+' percent');save()}
+ $('speed').setAttribute('aria-valuetext',$('speed').value+' percent');$('key').setAttribute('aria-valuetext',IVN[kk]);$('tune').setAttribute('aria-valuetext',(tc>0?'+':'')+tc+' cents');$('vol').setAttribute('aria-valuetext',$('vol').value+' percent');save()}
 [50,60,75,90,100].forEach(v=>{const b=document.createElement('button');b.textContent=v+'%';b.dataset.v=v;b.onclick=()=>{$('speed').value=v;apply()};$('spdChips').appendChild(b)});
 function now(){return playing?Math.min(dur,pos+Math.min(0.2,(performance.now()-posAt)/1000)*rate()):pos}
 function seek(t){t=Math.max(0,Math.min(dur-0.05,t));pos=t;posAt=performance.now();lastPos=t;if(node)jump({input:t})}
@@ -223,10 +225,10 @@ $('seek').oninput=e=>{if(dur)seek(dur*e.target.value/1000)};
 // while a finger is on the position bar, playback doesn't fight the thumb
 let scrub=false;['pointerdown','touchstart'].forEach(ev=>$('seek').addEventListener(ev,()=>{scrub=true},{passive:true}));['pointerup','pointercancel','touchend','touchcancel','change'].forEach(ev=>$('seek').addEventListener(ev,()=>{scrub=false;lastVal=-1}));
 const nudge=(i,d)=>{const el=$(i);el.value=Math.max(+el.min,Math.min(+el.max,+el.value+d));apply()};
-['speed','key','vol'].forEach(i=>$(i).oninput=apply);
-$('sdn').onclick=()=>nudge('speed',-5);$('sup').onclick=()=>nudge('speed',5);$('kdn').onclick=()=>nudge('key',-1);$('kup').onclick=()=>nudge('key',1);$('vdn').onclick=()=>nudge('vol',-10);$('vup').onclick=()=>nudge('vol',10);
+['speed','key','tune','vol'].forEach(i=>$(i).oninput=apply);
+$('sdn').onclick=()=>nudge('speed',-5);$('sup').onclick=()=>nudge('speed',5);$('kdn').onclick=()=>nudge('key',-1);$('kup').onclick=()=>nudge('key',1);$('tdn').onclick=()=>nudge('tune',-5);$('tup').onclick=()=>nudge('tune',5);$('vdn').onclick=()=>nudge('vol',-10);$('vup').onclick=()=>nudge('vol',10);
 $('back').onclick=()=>seek(now()-10);$('fwd').onclick=()=>seek(now()+10);
-$('reset').onclick=()=>{$('speed').value=100;$('key').value=0;$('vol').value=100;$('ramp').checked=false;A=B=null;solo=-1;muted=parts.map(()=>false);pg=parts.map(()=>100);buildMix();showAB();apply()};
+$('reset').onclick=()=>{$('speed').value=100;$('key').value=0;$('tune').value=0;$('vol').value=100;$('ramp').checked=false;A=B=null;solo=-1;muted=parts.map(()=>false);pg=parts.map(()=>100);buildMix();showAB();apply()};
 $('loop').onchange=()=>{apply()};
 function showAB(){const xr=$('xrep');if(xr)xr.hidden=!(A!=null&&B!=null);const el=$('ab');if(A!=null&&dur){const b=B!=null?B:now();el.style.display='block';el.style.left=(100*A/dur)+'%';el.style.width=Math.max(0.5,100*(b-A)/dur)+'%'}else el.style.display='none';
  $('abTxt').textContent=A==null?'Loop a tough section: tap "Set A" at its start, "Set B" at its end.':B==null?'A = '+fmt(A)+'. Now tap "Set B" at the end of the section.':'Looping '+fmt(A)+' to '+fmt(B)+'.';apply()}
@@ -258,7 +260,7 @@ const BGH=window.BgStretch?BgStretch.handover({Stretch,
 document.addEventListener('visibilitychange',()=>{if(document.hidden){(BGH.hidden||BGH.hide)();return}if(playing&&ctx&&ctx.state!=='running'&&!BGH.on)ctx.resume().catch(()=>{});BGH.show()});
 // back on the page but the audio engine would not resume on its own: the next tap anywhere hands back from the <audio> element
 document.addEventListener('pointerdown',()=>{if(BGH.on&&!document.hidden)BGH.show()},true);
-function restore(){const sv=LS.get();$('speed').value=sv.s!=null?sv.s:100;$('key').value=sv.k||0;$('vol').value=sv.v!=null?sv.v:100;$('loop').checked=sv.l!==false;A=sv.A!=null?sv.A:null;B=sv.B!=null?sv.B:null}
+function restore(){const sv=LS.get();$('speed').value=sv.s!=null?sv.s:100;$('key').value=sv.k||0;$('tune').value=sv.t||0;$('vol').value=sv.v!=null?sv.v:100;$('loop').checked=sv.l!==false;A=sv.A!=null?sv.A:null;B=sv.B!=null?sv.B:null}
 // The browser only allows sound after a tap, so the song loads on the first tap anywhere (or right away where allowed)
 let L0=null,pending=null;function arm(list,boost){pending=list;status('Tap "▶" to load the song.');$('play').disabled=false;$('play').onclick=async()=>{if(!pending)return;const l=pending;pending=null;$('play').onclick=null;err('');
   try{await loadParts(await Split.withStored(l,'song:'+id,status),boost);$('play').onclick=()=>{if(!ready)return;if(playing)stop();else start()};start()}catch(e){if(e&&e.message==='superseded')return;console.error(e);arm(l,boost);err('The song didn’t load. Check your connection, then tap "▶" to try again.')}}}
@@ -356,6 +358,6 @@ SP=Split.attachUI({$,inFrame,auto:QP.get('split')==='1',ready:()=>ready,parts:()
  fullUrl:()=>own||!S?null:fullUrl(0)+'&split=1',
  useParts:async list=>{const was=playing,at=now();await loadParts(list,1);seek(at);if(was)start()}});
 window.__sp={exp:exportMp3,ctx:()=>ctx,lastX:()=>lastX,level:()=>{if(!an)return 0;const b=new Float32Array(2048);an.getFloatTimeDomainData(b);let q=0;for(const v of b)q+=v*v;return Math.sqrt(q/2048)},solo:i=>{solo=i;sendGains()},mute:(i,v)=>{muted[i]=v;sendGains()},split:Split,state:()=>({ready,playing,pos:now(),dur,A,B,parts,gains:gains(),eng:engineGains()}),seek,start,stop,bg:()=>Object.assign(BGH.debug()||{},{gain:gain&&gain.gain.value})};
-</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:12px 0 8px;font-family:ui-monospace,Menlo,monospace">Song Dissector · Version 2026-12-02.2</p><p class="appver" style="text-align:center;font-size:10px;opacity:.5;margin:0 0 10px">Time-stretch: Signalsmith Stretch (MIT). Part splitting: Demucs v4 by Meta AI (code MIT): htdemucs_6s for 6 parts (weights CC BY-NC 4.0, per its author) and htdemucs for 4 parts, run on your device with ONNX Runtime Web (MIT, Microsoft).</p>
+</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:12px 0 8px;font-family:ui-monospace,Menlo,monospace">Song Dissector · Version 2026-12-03.1</p><p class="appver" style="text-align:center;font-size:10px;opacity:.5;margin:0 0 10px">Time-stretch: Signalsmith Stretch (MIT). Part splitting: Demucs v4 by Meta AI (code MIT): htdemucs_6s for 6 parts (weights CC BY-NC 4.0, per its author) and htdemucs for 4 parts, run on your device with ONNX Runtime Web (MIT, Microsoft).</p>
 <style>.chma-share{margin-left:auto;min-height:44px;padding:0 12px;white-space:nowrap}</style><script src="../shared/share.js"></script><script>/* Share this app: a small button in the brand header, next to the version (shared/share.js adds the short link + studio site). A song opened from a ?s= link adds its own link as an extra line. */(function(){function add(){try{if(window.chmaHead)chmaHead()}catch(e){}const h=document.querySelector(".chma-head");if(!h||h.querySelector(".chma-share"))return;const b=document.createElement("button");b.type="button";b.className="chma-share";b.textContent="Share this app";b.setAttribute("aria-label","Share this app");b.addEventListener("click",()=>{let t="Song Dissector: slow any song down, change the key, loop a section, and split it into parts.";try{const s=window.__songShare&&window.__songShare();if(s)t+="\n"+s.t+": "+s.u}catch(e){}chmaShare.share({app:"song-player",text:t})});h.insertBefore(b,h.querySelector(".chma-ver"))}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",add);else add()})();</script>
 </body></html>
