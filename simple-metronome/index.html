@@ -6,15 +6,23 @@
 <link rel="stylesheet" href="../shared/chma.css"><script src="../shared/brand.js"></script><script src="../shared/bgaudio.js"></script>
 <style>
 /* Simple Metronome v1.4.0 (2026-11-20: every option is a dropdown; 1st beat sound menu replaces Kick on 1; Additional sound menu for the Drum beat; Tap under the tempo; BPM thumb; volume under the speed slider): the one-screen metronome for song pages. Speed, Start, time signature, subdivision, sound (the Modal Metronome's drum samples), tap, volume. */
-:root{--bg:#fff;--fg:#37352f;--mut:#787774;--bd:#e3e2e0;--btn:#f7f6f3;--on:#2383e2;--acc:#e03e3e;--dot:#e3e2e0}
-@media (prefers-color-scheme:dark){:root{--bg:#191919;--fg:#e6e6e5;--mut:#9b9b9b;--bd:#3a3a3a;--btn:#2a2a2a;--dot:#3a3a3a}}
+:root{--bg:#fff;--fg:#37352f;--mut:#787774;--bd:#e3e2e0;--btn:#f7f6f3;--on:#2383e2;--acc:#e03e3e;--dot:#e3e2e0;--lit:#9fc7ef}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--fg:#e6e6e5;--mut:#9b9b9b;--bd:#3a3a3a;--btn:#2a2a2a;--dot:#3a3a3a;--lit:#3d6d9c}}
 *{box-sizing:border-box}
 body{margin:0;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--fg);-webkit-tap-highlight-color:transparent}
 .wrap{max-width:460px;margin:0 auto;padding:16px;display:flex;flex-direction:column;align-items:center;gap:14px}
-.dots{display:flex;flex-wrap:wrap;gap:10px;max-width:100%;justify-content:center;min-height:30px}
-.dot{width:26px;height:26px;border-radius:50%;background:var(--dot);transition:background .12s,transform .12s}
-.dot.one{outline:2px solid var(--acc);outline-offset:2px}
-.dot.on{background:var(--on);transform:scale(1.15)}.dot.one.on{background:var(--acc)}
+/* Beat grid (2026-12-02.5, owner request): one column per beat, three blocks lit to its level (3 loud, 2 medium, 1 soft, 0 silent); it is also the beat display */
+.grid{display:flex;gap:4px;width:100%;justify-content:center;align-items:stretch}
+.grid .col{flex:1 1 0;min-width:0;max-width:64px;display:flex;flex-direction:column;gap:4px;padding:6px 3px 4px;background:transparent;border:2px solid transparent;border-radius:10px}
+.grid .col.gs{margin-left:6px}
+.grid .blk{display:block;height:16px;border-radius:4px;background:var(--dot);transition:background .1s}
+.grid .n{font-size:12px;font-weight:600;line-height:1;color:var(--mut);text-align:center;font-style:normal}
+.col[data-l="1"] .blk:nth-child(3),.col[data-l="2"] .blk:nth-child(n+2),.col[data-l="3"] .blk{background:var(--lit)}
+.col.on{border-color:var(--on)}.col.on[data-l="1"] .blk:nth-child(3),.col.on[data-l="2"] .blk:nth-child(n+2),.col.on[data-l="3"] .blk{background:var(--on)}
+.col.cin{border-color:#f0a020}
+.col:focus-visible{outline:2px solid var(--on);outline-offset:1px}
+.lvrow .lvv{flex:0 0 64px;width:64px;min-width:0;height:32px;margin:0}.lvrow select{font-size:15px;padding:0 8px}
+.ghint{font-size:12px;color:var(--mut);margin:-8px 0 0;text-align:center}
 .tempo{display:flex;align-items:center;gap:14px}
 .num{text-align:center;min-width:130px}
 .num b{display:block;font-size:64px;line-height:1;font-variant-numeric:tabular-nums}
@@ -31,7 +39,6 @@ input[type=range]{width:100%;accent-color:var(--on);height:32px}
 .seg{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .seg button{min-width:52px;height:44px;padding:0 12px;font-size:16px;font-weight:600}
 .hint8{font-size:13px;color:var(--mut);margin:-6px 0 0}.hint8[hidden]{display:none}
-.dot.grp{outline:2px solid var(--on);outline-offset:2px}.dot.sub{width:12px;height:12px;align-self:center}
 .seg button[aria-pressed=true]{background:var(--on);border-color:var(--on);color:#fff}
 .tap[aria-pressed=true]{background:var(--on);border-color:var(--on);color:#fff}
 .tap.dk[hidden]{display:none}
@@ -58,7 +65,7 @@ label.opt{cursor:default}
  .top{flex:0 0 100%;padding-bottom:4px;gap:10px}.top img{height:28px}.top h1{font-size:16px}
  .L,.R{display:flex;flex-direction:column;align-items:center;gap:8px}
  .L{flex:0 0 250px}.R{flex:1 1 0;min-width:0;align-items:stretch;gap:6px;max-width:640px}
- .dots{min-height:16px;gap:8px}.dot{width:16px;height:16px}
+ .grid{gap:3px}.grid .col{padding:2px 1px;gap:2px;border-radius:6px}.grid .col.gs{margin-left:3px}.grid .blk{height:6px;border-radius:2px}.grid .n{font-size:9px}.ghint{display:none}
  .tempo{gap:10px}.num{min-width:96px}.num b{font-size:42px}.num span{font-size:10px}
  .pm{width:44px;height:44px;font-size:24px}
  input[type=range]{height:24px}
@@ -80,7 +87,6 @@ label.opt{cursor:default}
  .opt .lbl{flex-basis:84px}.hint8{padding-left:0;margin-left:92px}
  .R{gap:4px}.L{flex-basis:230px;gap:6px}
 }
-.dot.cin{background:#f0a020;transform:scale(1.15)}
 .trk{display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap;flex:0 0 auto}.trk input{width:20px;height:20px;accent-color:var(--on)}
 .opt .trs select{width:auto;flex:0 0 auto;max-width:none;min-width:0}.trs{flex:1 1 auto;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}.trs input,.opt .trs select{font:inherit;font-size:15px;height:36px;border:1px solid var(--bd);border-radius:8px;background:var(--btn);color:var(--fg);padding:0 6px}.trs input{width:62px}
 @media (min-width:600px) and (max-height:480px){.trk{font-size:12px}.trs{font-size:12px}.trs input,.opt .trs select{height:28px;font-size:13px}.trs input{width:52px}}
@@ -90,7 +96,8 @@ label.opt{cursor:default}
 <body><main class="wrap">
   <header class="top"><a class="chma-logo" href="https://clarendonhillsmusicacademy.com/" target="_blank" rel="noopener" aria-label="Clarendon Hills Music Academy website"><picture><source srcset="../shared/chma-logo-dark.png" media="(prefers-color-scheme: dark)"><img src="../shared/chma-logo-light.png" alt="Clarendon Hills Music Academy" width="65" height="32"></picture></a><h1>Simple Metronome</h1></header>
   <div class="L">
-  <div class="dots" id="dots" aria-hidden="true"></div>
+  <div class="grid" id="grid" role="group" aria-label="Beat grid: tap a beat to change how loud it is"></div>
+  <p class="ghint">Tap a beat: loud, medium, soft, silent</p>
   <div class="tempo">
     <button class="pm" id="minus" aria-label="Slower">−</button>
     <div class="num"><b id="bpm">70</b><span id="bpmLbl">BEATS PER MINUTE</span></div>
@@ -108,12 +115,15 @@ label.opt{cursor:default}
   <label class="opt" id="buRow" hidden><span class="lbl">Speed counts</span><select id="bu" aria-label="Speed counts"><option value="e">♪ 8ths</option><option value="dq">♩. Dotted quarter</option></select></label>
   <p class="hint8" id="hint8" hidden>Each click is an eighth note.</p>
   <label class="opt"><span class="lbl">Sound</span><select id="snd"></select></label>
+  <div class="opt lvrow"><span class="lbl">Level 3 (loudest)</span><select id="l3" aria-label="Level 3 (loudest) sound"></select><input type="range" class="lvv" id="v3" min="0" max="100" step="5" aria-label="Level 3 (loudest) volume"></div>
+  <div class="opt lvrow"><span class="lbl">Level 2</span><select id="l2" aria-label="Level 2 sound"></select><input type="range" class="lvv" id="v2" min="0" max="100" step="5" aria-label="Level 2 volume"></div>
+  <div class="opt lvrow"><span class="lbl">Level 1</span><select id="l1" aria-label="Level 1 sound"></select><input type="range" class="lvv" id="v1" min="0" max="100" step="5" aria-label="Level 1 volume"></div>
   <label class="opt"><span class="lbl">1st beat</span><select id="first"></select></label>
   <label class="opt" id="addRow"><span class="lbl">Additional sound</span><select id="add" title="Only with the Drum beat sound"></select></label>
   <div class="opt" id="ciRow"><span class="lbl">Count-in</span><select id="ci" aria-label="Count-in"><option value="0">Off</option><option value="1">1 bar</option><option value="2">2 bars</option></select><label class="trk"><input type="checkbox" id="tr"> Speed trainer</label></div>
   <div class="opt" id="trRow" hidden><span class="lbl">Speed up</span><span class="trs" title="Starts at the speed above, speeds up, then holds at the goal"><span>to</span><input type="number" id="trg" min="30" max="400" aria-label="Goal speed"><span>by +</span><input type="number" id="tri" min="1" max="20" aria-label="BPM step"><span>every</span><select id="trb" aria-label="Bars per step"><option>1</option><option>2</option><option>4</option><option>8</option></select><span>bars</span></span></div>
   <p class="hint">Space bar starts and stops. Up and down arrows change the speed.</p>
-  <p class="appver">Simple Metronome · Version 2026-12-02.4</p>
+  <p class="appver">Simple Metronome · Version 2026-12-02.5</p>
   </div>
 </main>
 <script>
@@ -132,8 +142,10 @@ const PRE=QS.get('pre')||'', PMAP={click:['4/4',1,'click'],click8:['4/4',2,'clic
 const PM=PMAP[PRE]||(PRE?[null,null,/jazz|bop|swing|twofeel|uptempo|^br|ride/.test(PRE)?'ride':'drums']:[]);
 const SUBS={1:'♩ Quarters',2:'♫ 8ths',3:'Triplets',4:'16ths',sw:'♫ Swung 8ths'};
 // 2026-11-24.1 (beta tester request): more sounds, every sound in every menu, a cleaner woodblock (the Modal Metronome's recipe), and a sound for the subdivisions
-const SNDS={click:'Click',wood:'Woodblock',clave:'Claves',sticks:'Sticks',xstick:'Side stick',hat:'Hi-hat',ride:'Ride',bell:'More Cowbell',tamb:'Tambourine',clap:'Hand clap',shaker:'Shaker',jingle:'Jingle bells',cat:'Cat (meow)',dog:'Dog (woof)',drums:'Drum beat'};
-const VOICES={click:'Click',beep:'Beep',wood:'Woodblock',clave:'Claves',sticks:'Sticks',xstick:'Side stick',kick:'Kick',hat:'Hi-hat',ride:'Ride',cow:'Cowbell',tamb:'Tambourine',clap:'Hand clap',shaker:'Shaker',jingle:'Jingle bells',cat:'Cat (meow)',dog:'Dog (woof)'};
+const SNDS={click:'Click',wood:'Woodblock',clave:'Claves',sticks:'Sticks',xstick:'Side stick',hat:'Hi-hat',ride:'Ride',bell:'More Cowbell',tamb:'Tambourine',clap:'Hand clap',shaker:'Shaker',jingle:'Jingle bells',cat:'Cat (meow)',dog:'Dog (woof)',timp:'Timpani (kettle drum)',toms:'Toms',snare:'Snare',bongo:'Bongos',drums:'Drum beat'};
+const VOICES={click:'Click',beep:'Beep',wood:'Woodblock',clave:'Claves',sticks:'Sticks',xstick:'Side stick',kick:'Kick',hat:'Hi-hat',ride:'Ride',cow:'Cowbell',tamb:'Tambourine',clap:'Hand clap',shaker:'Shaker',jingle:'Jingle bells',cat:'Cat (meow)',dog:'Dog (woof)',timp:'Timpani (kettle drum)',toms:'Toms',snare:'Snare',bongo:'Bongos'};
+// Timpani, toms, snare and bongos (2026-12-02.5, owner request): recorded, CC0. Timpani: VCSL (sounds/timpani-hi.mp3, -lo.mp3); toms and snare: the Modal
+// Metronome's Virtuosity Drums jazz kit; bongos: its VCSL bongos. A high drum on level 3 (loudest), the low drum on the others; see sounds/SOURCES.md
 // Jingle bells, cat and dog (2026-12-02.1, owner request; new recordings picked by the owner 2026-12-02.3): CC0 recordings, see sounds/SOURCES.md
 const SUBSNDS=Object.assign({same:'Same sound'},VOICES);
 // BPM range: 30-240, up to 400 when a compound meter counts eighth notes (12/8 at a dotted quarter of 120 = 360 eighths)
@@ -167,10 +179,22 @@ let trOn=qv('tr')!=null?qv('tr')==='1':!PRE&&!!saved.tr;
 let trg=qv('trg')!=null?clampT(qv('trg')):!PRE&&saved.trg?clampT(saved.trg):120;
 let tri=qv('tri')!=null?Math.max(1,Math.min(20,Math.round(+qv('tri'))||1)):!PRE&&saved.tri?Math.max(1,Math.min(20,+saved.tri)):4;
 let trb=qv('trb')!=null?(TRBS.includes(+qv('trb'))?+qv('trb'):4):!PRE&&TRBS.includes(saved.trb)?saved.trb:4;
+// Beat grid (2026-12-02.5, owner request): a level per beat, 3 = loud, 2 = medium, 1 = soft, 0 = silent (its subdivisions too). The defaults are
+// exactly today's accents (beat 1 = 3, group starts = 2, other beats = 1), so an untouched grid sounds as before. lv (one digit per beat) in links
+// and saved settings; a song link (pre) takes the defaults unless it names lv; a time signature change by hand resets to that meter's defaults.
+const LV0=t=>Array.from({length:TS[t].n},(_,i)=>i===0?3:TS[t].acc.includes(i)?2:1);
+const lvParse=(v,t)=>{if(v==null||v==='')return null;const d=LV0(t);String(v).slice(0,d.length).split('').forEach((c,i)=>{if(/[0-3]/.test(c))d[i]=+c});return d};
+let grid=lvParse(qv('lv'),ts)||(!PRE&&saved.lvTs===ts?lvParse(saved.lv,ts):null)||LV0(ts);
+// a sound per level (l3, l2, l1): "Same sound" plays the Sound menu's sound at that level, as before; any voice replaces it on those beats
+const LSNDS=Object.assign({same:'Same sound'},VOICES,{cat:'Cat',dog:'Dog',timp:'Timpani'}),lsq=k=>LSNDS[qv(k)]?qv(k):!PRE&&LSNDS[saved[k]]?saved[k]:'same';
+const LS={3:lsq('l3'),2:lsq('l2'),1:lsq('l1')};
+// a volume per level (v3, v2, v1: 0-100 %, default 100 = as before): scales everything on that level's beats (the Drum beat too), not the subdivisions
+const lvq=k=>{const v=qv(k)!=null?+qv(k):!PRE&&saved[k]!=null?+saved[k]:100;return isFinite(v)?Math.max(0,Math.min(100,Math.round(v))):100};
+const LV={3:lvq('v3'),2:lvq('v2'),1:lvq('v1')};
 const swText=v=>v<30?'Light':v<55?'Medium':v<75?'Triplet':'Hard';
 // a song link does not overwrite the saved settings just by opening; anything changed by hand after it loads saves as before
 let ready=false;
-const save=()=>{if(PRE&&!ready)return;try{localStorage.setItem(KEY,JSON.stringify({bpm,ts,sub,snd,vol,first,shk,xs,subS,sw,bu,ci:ciBars,tr:trOn,trg,tri,trb}))}catch(e){}};
+const save=()=>{if(PRE&&!ready)return;try{localStorage.setItem(KEY,JSON.stringify({bpm,ts,sub,snd,vol,first,shk,xs,subS,sw,bu,ci:ciBars,tr:trOn,trg,tri,trb,lv:grid.join(''),lvTs:ts,l3:LS[3],l2:LS[2],l1:LS[1],v3:LV[3],v2:LV[2],v1:LV[1]}))}catch(e){}};
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){} // iPhone: sound even with the ringer switch on silent (and it pauses music playing elsewhere; see shared/bgaudio.js)
 let ac=null,master=null,running=false,C=null,OUT=null;
 // Background play (2026-11-19): iPad/iPhone freeze page timers when you switch apps, so the bar is rendered once and looped on the audio engine (no timers needed to keep time)
@@ -185,6 +209,9 @@ let segs=[],rbT=null,rbN=0,trRun=false,trBase=70,liveB=0,runAt=0;
 // count-in: the groove starts straight away.
 const BGA=window.BgAudio||null;let bgp=null,bgOn=false,bgSeg=null,bgN=0,prepT=null,prepX=null;
 const outG=()=>Math.pow(vol/100,1.5);
+// 2026-12-02.5 (owner report on desktop: switching tabs made it stutter): hand over only where the hidden page's audio stops (shared/bgaudio.js v1.1.0
+// onHidden: at once on iPhone/iPad, elsewhere only if the audio engine actually stalls); desktop browsers keep playing Web Audio untouched
+function hideBg(){if(BGA&&BGA.onHidden)BGA.onHidden(ac,toBg);else toBg()}
 function bgPlayer(){if(!bgp&&BGA)bgp=BGA.create();return bgp}
 function bgPrep(x){if(!x||x.ci||!x.buf||!bgPlayer())return;clearTimeout(prepT);prepT=setTimeout(()=>{if(running&&!bgOn)bgp.prepare(x.buf,outG())},50)}
 function toBg(){if(!running||bgOn||!segs.length||!ac||!bgPlayer())return;const now=ac.currentTime;let x=segAt(now)||segs[0],ph=0,gb;
@@ -199,15 +226,16 @@ function fromBg(){if(!bgOn||!running)return;const n=++bgN,s=bgSeg;
 function bgOff(){bgN++;bgOn=false;bgSeg=null;if(bgp)bgp.stop();if(master){master.gain.cancelScheduledValues(0);master.gain.value=outG()}}
 function audio(){if(!ac){const AC=window.AudioContext||window.webkitAudioContext;ac=new AC();master=ac.createGain();master.connect(ac.destination);C=ac;OUT=master}master.gain.value=Math.pow(vol/100,1.5);if(ac.state!=='running')ac.resume();return ac}
 // drum samples: the Modal Metronome's Blonde Bop kit (velocity layers 1-5)
-const BUF={},LOAD={};
-function need(names){names.forEach(n=>{if(LOAD[n])return;LOAD[n]=fetch(n.startsWith('cb')?'sounds/'+(n==='cb'?'cowbell':'cowbell-soft')+'.mp3':n==='shaker'?'sounds/shaker.mp3':n==='tamb'?'sounds/tambourine.mp3':n==='clap'?'sounds/clap.mp3':n==='jingle'?'sounds/jingle-bells.mp3':n==='cat'?'sounds/cat.mp3':n==='dog'?'sounds/dog.mp3':n==='xstick'?'../drum-machine/kits/ss/stick_4.mp3':'../drum-machine/kits/bb/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>audio().decodeAudioData(b,ok,no))).then(d=>{BUF[n]=d}).catch(()=>{delete LOAD[n]})})}
+const BUF={},LOAD={},JV='../drum-machine/kits/jazz-virtuosity/',PC='../drum-machine/kits/perc-2026/';
+const PATHS={timph:'sounds/timpani-hi.mp3',timpl:'sounds/timpani-lo.mp3',tomh:JV+'tomh_center_4_1.mp3',toml:JV+'toml_center_3_1.mp3',snr:JV+'snare_center_6_1.mp3',bongh:PC+'bongohi_open_3_1.mp3',bongl:PC+'bongolo_open_3_1.mp3'};
+function need(names){names.forEach(n=>{if(LOAD[n])return;LOAD[n]=fetch(PATHS[n]||(n.startsWith('cb')?'sounds/'+(n==='cb'?'cowbell':'cowbell-soft')+'.mp3':n==='shaker'?'sounds/shaker.mp3':n==='tamb'?'sounds/tambourine.mp3':n==='clap'?'sounds/clap.mp3':n==='jingle'?'sounds/jingle-bells.mp3':n==='cat'?'sounds/cat.mp3':n==='dog'?'sounds/dog.mp3':n==='xstick'?'../drum-machine/kits/ss/stick_4.mp3':'../drum-machine/kits/bb/'+n+'.mp3')).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>audio().decodeAudioData(b,ok,no))).then(d=>{BUF[n]=d}).catch(()=>{delete LOAD[n]})})}
 // steady tempo (2026-12-02.3, owner report "your tempo is total wavering"): a sample arriving while playing used to rebuild and restart the loop,
 // and on a slow phone the restart could land late, so the beat jumped. Now Start (and a sound change) waits for the samples it needs (up to 2 s,
 // then the click stands in), and a sample that arrives later is only used by the next rebuild you ask for.
 function whenLoaded(names){need(names);const w=names.map(n=>LOAD[n]).filter(Boolean);return w.length?Promise.race([Promise.all(w),new Promise(r=>setTimeout(r,2000))]):Promise.resolve()}
-const needs=()=>[...(KIT[snd]||[]),...(VNEED[first]||[]),...(VNEED[subS]||[])];
-const KIT={sticks:['stick_4','stick_3','stick_1'],hat:['kick_4','hat_4','hat_1'],drums:['kick_4','snare_4','hat_4','hat_1','kick_3','shaker','xstick'],ride:['kick_4','ride_4','ride_3','ride_1'],bell:['cb','cbs'],xstick:['xstick'],tamb:['tamb'],clap:['clap'],shaker:['shaker'],jingle:['jingle'],cat:['cat'],dog:['dog']};
-const VNEED={kick:['kick_4'],cow:['cb'],xstick:['xstick'],sticks:['stick_4','stick_3','stick_1'],hat:['hat_4','hat_1'],ride:['ride_4','ride_3','ride_1'],tamb:['tamb'],clap:['clap'],shaker:['shaker'],jingle:['jingle'],cat:['cat'],dog:['dog']};
+const needs=()=>[...(KIT[snd]||[]),...(VNEED[first]||[]),...(VNEED[subS]||[]),...[3,2,1].flatMap(l=>snd!=='drums'&&VNEED[LS[l]]||[])];
+const KIT={sticks:['stick_4','stick_3','stick_1'],hat:['kick_4','hat_4','hat_1'],drums:['kick_4','snare_4','hat_4','hat_1','kick_3','shaker','xstick'],ride:['kick_4','ride_4','ride_3','ride_1'],bell:['cb','cbs'],xstick:['xstick'],tamb:['tamb'],clap:['clap'],shaker:['shaker'],jingle:['jingle'],cat:['cat'],dog:['dog'],timp:['timph','timpl'],toms:['tomh','toml'],snare:['snr'],bongo:['bongh','bongl']};
+const VNEED={kick:['kick_4'],cow:['cb'],xstick:['xstick'],sticks:['stick_4','stick_3','stick_1'],hat:['hat_4','hat_1'],ride:['ride_4','ride_3','ride_1'],tamb:['tamb'],clap:['clap'],shaker:['shaker'],jingle:['jingle'],cat:['cat'],dog:['dog'],timp:['timph','timpl'],toms:['tomh','toml'],snare:['snr'],bongo:['bongh','bongl']};
 function samp(n,t,g,r){const b=BUF[n];if(!b)return false;const s=C.createBufferSource(),v=C.createGain();s.buffer=b;if(r)s.playbackRate.value=r;v.gain.value=g;s.connect(v);v.connect(OUT);s.start(t);return true}
 function beep(t,f,g,len,type){const o=C.createOscillator(),v=C.createGain();o.type=type||'square';o.frequency.value=f;v.gain.setValueAtTime(0.0001,t);v.gain.exponentialRampToValueAtTime(g,t+0.001);v.gain.exponentialRampToValueAtTime(0.0001,t+len);o.connect(v);v.connect(OUT);o.start(t);o.stop(t+len+0.01)}
 // fallback cowbell while the recording loads: the classic drum-machine recipe, two square tones (587 and 845 Hz) through a band-pass, a sharp hit then a short ring
@@ -232,16 +260,28 @@ function voice(n,t,lv,g){const G=g!=null?g:[0.45,0.75,0.85,1][lv];
   // 2026-12-02.3 (owner pick, new recordings): levels set so jingle, cat and dog sit near the hand clap and tambourine (RMS matched, about -17 dB)
   if(n==='jingle')return samp(n,t,1.3*G);
   if(n==='cat'||n==='dog')return samp(n,t,(n==='cat'?0.7:0.83)*G,lv===3?1.12:1);
+  // 2026-12-02.5: levels RMS matched to the hand clap and tambourine (about -17 dB); the synth drums below stand in if a recording can't load
+  if(n==='timp'){if(!samp(lv===3?'timph':'timpl',t,(lv===3?0.97:0.7)*G))drum(t,lv===3?150:112,0.6,0.8*G,0);return true}
+  if(n==='toms'){if(!samp(lv===3?'tomh':'toml',t,(lv===3?0.71:1.28)*G))drum(t,lv===3?190:120,0.35,0.8*G,0.1);return true}
+  if(n==='snare'){if(!samp('snr',t,1.35*G))drum(t,190,0.12,0.6*G,0.7);return true}
+  if(n==='bongo'){if(!samp(lv===3?'bongh':'bongl',t,(lv===3?1.1:1.04)*G))drum(t,lv===3?420:300,0.12,0.7*G,0.05);return true}
   return false}
-// lv: 3 = beat 1, 2 = start of a group (5/4, x/8), 1 = other beat, 0 = subdivision. bi = beat number in the bar
-function hit(t,lv,bi){
+// fallback drum while a recording loads or if it can't: a sine that drops in pitch, plus a little noise (nz: 0-1) for the snares
+function drum(t,f,dec,g,nz){const o=C.createOscillator(),v=C.createGain();o.type='sine';o.frequency.setValueAtTime(f*1.25,t);o.frequency.exponentialRampToValueAtTime(f,t+0.03);
+  v.gain.setValueAtTime(0.0001,t);v.gain.exponentialRampToValueAtTime(g*(1-nz*0.6),t+0.003);v.gain.exponentialRampToValueAtTime(0.0001,t+dec);o.connect(v);v.connect(OUT);o.start(t);o.stop(t+dec+0.02);
+  if(nz>0){const sr=C.sampleRate,b=C.createBuffer(1,Math.round(sr*dec),sr),d=b.getChannelData(0);let x=12345;for(let i=0;i<d.length;i++){x=(x*1103515245+12345)&0x7fffffff;d[i]=x/0x3fffffff-1}
+    const s=C.createBufferSource(),bp=C.createBiquadFilter(),w=C.createGain();bp.type='highpass';bp.frequency.value=1500;s.buffer=b;w.gain.setValueAtTime(g*nz,t);w.gain.exponentialRampToValueAtTime(0.0001,t+dec);s.connect(bp);bp.connect(w);w.connect(OUT);s.start(t)}}
+// lv: the beat's grid level (3, 2 or 1; by default 3 = beat 1, 2 = start of a group (5/4, x/8), 1 = other beat), 0 = subdivision. bi = beat number in the bar, on = on the beat
+function hit(t,lv,bi,on){
   // 1st beat sound (2026-11-20): on every downbeat, on top of the main sound (Kick skips the drum sounds that already kick on 1)
-  if(lv===3&&first!=='none'){if(first==='kick'){if(!/^(drums|hat|ride)$/.test(snd))samp('kick_4',t,1)}else voice(first,t,3,first==='beep'?1:0.9)}
+  if(on&&bi===0&&first!=='none'){if(first==='kick'){if(!/^(drums|hat|ride)$/.test(snd))samp('kick_4',t,1)}else voice(first,t,3,first==='beep'?1:0.9)}
   // subdivision sound (2026-11-24.1): replaces the main sound between the beats
   if(lv===0&&subS!=='same'){if(!voice(subS,t,0,0.55))beep(t,880,0.12,0.05);return}
+  // level sound (2026-12-02.5): a voice chosen for this beat's level replaces the main sound (not with the Drum beat, where the level shapes the groove)
+  if(lv&&snd!=='drums'&&LS[lv]!=='same'){if(!voice(LS[lv],t,lv))beep(t,[880,1175,1175,1760][lv],[0.12,0.3,0.36,0.5][lv],0.05);return}
   if(snd==='click'){beep(t,[880,1175,1175,1760][lv],[0.12,0.3,0.36,0.5][lv],0.05);return}
   let ok=true;
-  if(/^(wood|clave|xstick|tamb|clap|shaker|jingle|cat|dog)$/.test(snd))ok=voice(snd,t,lv);
+  if(/^(wood|clave|xstick|tamb|clap|shaker|jingle|cat|dog|timp|toms|snare|bongo)$/.test(snd))ok=voice(snd,t,lv);
   if(snd==='sticks')ok=samp(KIT.sticks[lv>=2?0:lv===1?1:2],t,lv?(lv===3?1:0.8):0.45);
   else if(snd==='bell'){ok=lv?samp('cb',t,[0,0.55,0.75,1][lv]):samp('cbs',t,0.45);if(!ok){cowbell(t,[0.25,0.6,0.75,1][lv]);return}} // recorded cowbell (VCSL, CC0); the synth only until it loads
   else if(snd==='hat'){if(lv===3)samp('kick_4',t,0.9);ok=samp(lv?'hat_4':'hat_1',t,lv?0.9:0.7)}
@@ -260,7 +300,9 @@ function countClick(t,lv){const f=[1320,1480,1760][lv];tone(t,'triangle',f,f*0.8
 // one full bar (every click) rendered offline; sounds that ring past the bar line wrap round to its start so the loop is seamless
 function render(P){const sr=ac.sampleRate,len=Math.max(1,Math.round(P.total*P.per*sr)),tail=Math.round(1.2*sr),OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext,off=new OAC(2,len+tail,sr);
   C=off;OUT=off.destination;try{if(P.ci){for(let st=0;st<P.total;st+=P.k){const bi=st/P.k;if(P.T.c&&!P.T.acc.includes(bi))continue;countClick(st*P.per,bi===0?2:P.T.acc.includes(bi)?1:0)}}
-    else for(let st=0;st<P.total;st++){const bi=Math.floor(st/P.k),onBeat=st%P.k===0;hit((P.k===2&&st%2===1?(st-1+2*P.sr):st)*P.per,!onBeat?0:bi===0?3:P.T.acc.includes(bi)?2:1,bi)}}finally{C=ac;OUT=master}
+    else{const D=OUT,VG={};[1,2,3].forEach(l=>{if(LV[l]<100){VG[l]=off.createGain();VG[l].gain.value=LV[l]/100;VG[l].connect(D)}}); // level volumes (only when not 100 %, so the default bar is unchanged)
+      for(let st=0;st<P.total;st++){const bi=Math.floor(st/P.k),onBeat=st%P.k===0,g=grid[bi];if(!g)continue; // level 0: the beat and its subdivisions are silent
+      OUT=onBeat&&VG[g]||D;hit((P.k===2&&st%2===1?(st-1+2*P.sr):st)*P.per,!onBeat?0:g,bi,onBeat)}OUT=D}}finally{C=ac;OUT=master}
   const done=b=>{const o=ac.createBuffer(2,len,sr);for(let c=0;c<2;c++){const a=b.getChannelData(Math.min(c,b.numberOfChannels-1)),d=o.getChannelData(c);d.set(a.subarray(0,len));for(let i=len;i<a.length;i++)d[(i-len)%len]+=a[i]}return o};
   const pr=off.startRendering();return pr&&pr.then?pr.then(done):new Promise(ok=>{off.oncomplete=e=>ok(done(e.renderedBuffer))})}
 // Speed trainer: the tempo of groove bar gb (0 = the first bar after the count-in); steps up every trb bars and holds at the goal
@@ -277,7 +319,7 @@ const segAt=t=>segs.find(x=>t>=x.at&&t<x.end);
 // rebuild after any change. While the count-in or a Speed trainer climb is running, the new bars take over on the next bar line (the count and the
 // climb carry on from there); otherwise on the next click, so the beat never skips
 function rebuild(){clearTimeout(rbT);rbT=setTimeout(()=>{if(!running)return;const n=++rbN;
-  if(!segs.length){const L=segList(0,ciBars);renderAll(L).then(()=>{if(n!==rbN||!running)return;runAt=ac.currentTime+0.12;launch(L,runAt);segs=L;$('go').textContent='Stop';if(document.hidden)toBg()}).catch(()=>{});return}
+  if(!segs.length){const L=segList(0,ciBars);renderAll(L).then(()=>{if(n!==rbN||!running)return;runAt=ac.currentTime+0.12;launch(L,runAt);segs=L;$('go').textContent='Stop';if(document.hidden)hideBg()}).catch(()=>{});return}
   const now=ac.currentTime+0.12,cur=segAt(now)||segs[0];
   if(cur.ci||cur.end!==Infinity||now<cur.at){const bl=barLen(cur.P);let T=cur.at+Math.max(0,Math.ceil((now+0.2-cur.at)/bl-1e-6))*bl,gb=cur.b0+Math.round((T-cur.at)/bl);
     if(T>=cur.end-1e-6){T=cur.end;gb=cur.b0+cur.bars}
@@ -285,7 +327,7 @@ function rebuild(){clearTimeout(rbT);rbT=setTimeout(()=>{if(!running)return;cons
   const P=plan(trRun?cur.bpm:bpm);render(P).then(buf=>{if(n!==rbN||!running)return;const now2=ac.currentTime+0.12,c=segAt(now2)||cur,P0=c.P;
     const into=(now2-c.at)%barLen(P0),k=Math.ceil(into/P0.per-1e-6),at=now2+(k*P0.per-into),st=(P0.k===P.k&&P0.total===P.total)?k%P.total:0;
     const L=[{P,bars:Infinity,b0:c.b0,bpm:trRun?c.bpm:bpm,buf}];cut(at);launch(L,at,st*P.per);segs=L}).catch(()=>{})},segs.length?60:0)}
-function draw(){if(!running)return;const now=ac.currentTime,x=segAt(now);if(x&&x!==prepX&&!bgOn){prepX=x;bgPrep(x.ci?segs.find(s=>!s.ci):x)}if(x){const st=Math.floor(((now-x.at)%barLen(x.P))/x.P.per),b=Math.floor(st/x.P.k),d=$('dots').children;
+function draw(){if(!running)return;const now=ac.currentTime,x=segAt(now);if(x&&x!==prepX&&!bgOn){prepX=x;bgPrep(x.ci?segs.find(s=>!s.ci):x)}if(x){const st=Math.floor(((now-x.at)%barLen(x.P))/x.P.per),b=Math.floor(st/x.P.k),d=$('grid').children;
   for(let i=0;i<d.length;i++){d[i].classList.toggle('on',!x.ci&&i===b);d[i].classList.toggle('cin',!!x.ci&&i===b)}
   const lb=x.ci?'COUNT-IN':'BEATS PER MINUTE';if($('bpmLbl').textContent!==lb)$('bpmLbl').textContent=lb;if(x.bpm!==liveB){liveB=x.bpm;$('bpm').textContent=x.bpm}}requestAnimationFrame(draw)}
 function media(on){try{const ms=navigator.mediaSession;if(!ms)return;if(window.MediaMetadata&&on)ms.metadata=new MediaMetadata({title:'Simple Metronome',artist:bpm+' BPM · '+(TS[ts].l||ts),album:'Clarendon Hills Music Academy'});ms.playbackState=on?'playing':'paused';
@@ -293,9 +335,9 @@ function media(on){try{const ms=navigator.mediaSession;if(!ms)return;if(window.M
 function start(){audio();if(bgPlayer())bgp.unlock();bgOff();prepX=null;running=true;segs=[];trBase=bpm;trRun=trOn&&trg>bpm;liveB=bpm;const n=++rbN;$('go').textContent='Loading…';$('go').classList.add('stop');
   whenLoaded(needs()).then(()=>{if(!running||n!==rbN)return;rebuild();requestAnimationFrame(draw);media(true)})}
 // Stop: back to the start speed (the Speed trainer climb starts over next time)
-function stop(){running=false;rbN++;clearTimeout(rbT);bgOff();cut();segs=[];trRun=false;liveB=0;[...$('dots').children].forEach(d=>d.classList.remove('on','cin'));$('bpm').textContent=bpm;$('bpmLbl').textContent='BEATS PER MINUTE';media(false);$('go').textContent='Start';$('go').classList.remove('stop')}
+function stop(){running=false;rbN++;clearTimeout(rbT);bgOff();cut();segs=[];trRun=false;liveB=0;[...$('grid').children].forEach(d=>d.classList.remove('on','cin'));$('bpm').textContent=bpm;$('bpmLbl').textContent='BEATS PER MINUTE';media(false);$('go').textContent='Start';$('go').classList.remove('stop')}
 function toggle(){running?stop():start()}
-function needFirst(){if(ac){if(VNEED[first])need(VNEED[first]);if(VNEED[subS])need(VNEED[subS])}}
+function needFirst(){if(ac)need(needs())}
 function fill(){const e=$('slider'),m=maxB();if(+e.max!==m)e.max=m;e.value=bpm;e.style.setProperty('--p',((bpm-30)/(m-30)*100)+'%')}
 // a speed change by hand while the Speed trainer climbs ends the climb for this run and holds the new speed
 const curB=()=>running&&liveB?liveB:bpm;
@@ -306,18 +348,27 @@ function mark(id,cur){$(id).value=String(cur)}
 function showSw(){const on=sub===2&&sw>0&&!TS[ts].e;$('swRow').style.display=on?'':'none';if(on){$('swing').value=sw;$('swv').textContent=swText(sw)}}
 let swAmt=sw||67; // the last swing amount, kept when you switch to straight 8ths and back
 $('swing').oninput=e=>{sw=swAmt=+e.target.value;$('swv').textContent=swText(sw);save();if(running)rebuild()};
-function setTs(v){ts=v;const T=TS[ts];$('dots').innerHTML='';for(let i=0;i<T.n;i++){const d=document.createElement('div');d.className='dot'+(i===0?' one':T.acc.includes(i)?' grp':'');$('dots').appendChild(d)}
+// the grid: tap or click a beat to cycle 3 -> 2 -> 1 -> 0 -> 3; Enter too (Space stays Start/Stop), and Up/Down on a focused beat, Left/Right to move between beats
+function paintGrid(){[...$('grid').children].forEach((c,i)=>{c.dataset.l=grid[i];c.setAttribute('aria-label','Beat '+(i+1)+', level '+grid[i]+' of 3')})}
+function setLv(i,l){grid[i]=Math.max(0,Math.min(3,l));paintGrid();save();if(running)rebuild()}
+function buildGrid(){const T=TS[ts],g=$('grid');g.innerHTML='';for(let i=0;i<T.n;i++){const c=document.createElement('button');c.type='button';c.className='col'+(i&&T.acc.includes(i)?' gs':'');
+  c.innerHTML='<i class="blk"></i><i class="blk"></i><i class="blk"></i><i class="n">'+(i+1)+'</i>';c.addEventListener('click',()=>setLv(i,(grid[i]+3)%4));
+  c.addEventListener('keydown',e=>{const k=e.key;if(k==='ArrowUp'||k==='ArrowDown'){e.preventDefault();e.stopPropagation();setLv(i,grid[i]+(k==='ArrowUp'?1:-1))}
+    else if(k==='ArrowLeft'||k==='ArrowRight'){e.preventDefault();e.stopPropagation();const n=g.children[i+(k==='ArrowRight'?1:-1)];if(n)n.focus()}});g.appendChild(c)}paintGrid()}
+function setTs(v,keep){ts=v;const T=TS[ts];if(!keep)grid=LV0(ts);buildGrid();
   $('subRow').hidden=!!T.e;$('hint8').hidden=!T.e;$('buRow').hidden=!T.c;mark('bu',bu);$('hint8').textContent=T.c&&bu==='dq'?'Each click is an eighth note. The speed counts the dotted quarter (3 clicks).':'Each click is an eighth note. The speed counts eighth notes.';mark('ts',ts);if(bpm>maxB())setBpm(bpm);else fill();showSw();save();if(running)rebuild()}
 function setSub(v){if(v==='sw'){sub=2;sw=swAmt}else{sub=+v;sw=0}mark('sub',sub===2&&sw?'sw':sub);showSw();$('subsnd').disabled=sub===1;save();if(running)rebuild()}
 function setSnd(v){snd=v;mark('snd',snd);paintDk();save();if(running)whenLoaded(needs()).then(()=>{if(running)rebuild()});else if(ac)need(KIT[snd]||[])}
 // Additional sound: greyed out unless the sound is Drum beat
-function paintDk(){const on=snd==='drums',a=$('add');a.disabled=!on;$('addRow').classList.toggle('off',!on);a.value=shk&&xs?'both':shk?'shk':xs?'xs':'none'}
+function paintDk(){const on=snd==='drums',a=$('add');a.disabled=!on;['l3','l2','l1'].forEach(id=>{$(id).disabled=on;$(id).title=on?'With the Drum beat, the grid sets the groove\'s accents':''});$('addRow').classList.toggle('off',!on);a.value=shk&&xs?'both':shk?'shk':xs?'xs':'none'}
 seg('ts',Object.fromEntries(Object.keys(TS).map(k=>[k,TS[k].l||k])),ts,setTs);seg('sub',SUBS,sub===2&&sw?'sw':sub,setSub);showSw();seg('snd',SNDS,snd,setSnd);
 seg('first',FIRSTS,first,v=>{first=v;save();if(running)whenLoaded(needs()).then(()=>{if(running)rebuild()});else needFirst()});
 seg('subsnd',SUBSNDS,subS,v=>{subS=v;save();if(running)whenLoaded(needs()).then(()=>{if(running)rebuild()});else needFirst()});$('subsnd').disabled=sub===1;
+[3,2,1].forEach(l=>{const e=$('v'+l);e.value=LV[l];e.title=LV[l]+' %';e.addEventListener('input',()=>{LV[l]=+e.value;e.title=LV[l]+' %';save();if(running)rebuild()})});
+[3,2,1].forEach(l=>seg('l'+l,LSNDS,LS[l],v=>{LS[l]=v;save();if(running)whenLoaded(needs()).then(()=>{if(running)rebuild()});else needFirst()}));
 seg('add',ADDS,'none',v=>{shk=v==='shk'||v==='both';xs=v==='xs'||v==='both';save();if(running)rebuild()});
 // Speed counts: switching the unit keeps the actual speed (dotted quarter 70 = 210 eighths)
-$('bu').onchange=e=>{const v=e.target.value;if(v===bu)return;const f=v==='e'?3:1/3,run=running;bu=v;setTs(ts);trg=clampT(trg*f);tri=Math.max(1,Math.min(20,Math.round(tri*f)));paintTr();
+$('bu').onchange=e=>{const v=e.target.value;if(v===bu)return;const f=v==='e'?3:1/3,run=running;bu=v;setTs(ts,1);trg=clampT(trg*f);tri=Math.max(1,Math.min(20,Math.round(tri*f)));paintTr();
   if(run){trBase=Math.round(trBase*f);liveB=Math.round(liveB*f)}setBpm(bpm*f);if(run&&!trRun)rebuild()};
 // Count-in and Speed trainer controls
 function paintTr(){$('tr').checked=trOn;$('trRow').hidden=!trOn;$('trg').value=trg;$('tri').value=tri;$('trb').value=String(trb);$('ci').value=String(ciBars)}
@@ -342,13 +393,13 @@ let taps=[];$('tap').addEventListener('pointerdown',e=>{e.preventDefault();const
   if(taps.length>1){const g=(taps[taps.length-1]-taps[0])/(taps.length-1);setBpm(60000/g)}});
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type!=='range')return;
   if(e.code==='Space'){e.preventDefault();toggle()}else if(e.key==='ArrowUp'){e.preventDefault();setBpm(curB()+1)}else if(e.key==='ArrowDown'){e.preventDefault();setBpm(curB()-1)}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){toBg();return}if(running&&ac&&ac.state!=='running'&&!bgOn)ac.resume();fromBg()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hideBg();return}if(BGA&&BGA.onShown)BGA.onShown();if(running&&ac&&ac.state!=='running'&&!bgOn)ac.resume();fromBg()});
 // back on the page but the audio engine would not resume on its own: the next tap anywhere hands back from the <audio> element
 document.addEventListener('pointerdown',()=>{if(bgOn&&!document.hidden)fromBg()},true);
 paintDk();
-setBpm(bpm);setTs(ts);ready=true;
+setBpm(bpm);setTs(ts,1);ready=true;
 const loopSeg=()=>segs.find(x=>x.end===Infinity);
-window.__sm={state:()=>{const L=loopSeg();return{bpm,bu,ts,sub,snd,running,vol,first,shk,xs,subS,sw,ci:ciBars,tr:trOn,trg,tri,trb,sr:plan().sr,loaded:Object.keys(BUF),loop:L?{t0:L.at,len:L.buf.duration,now:ac.currentTime,buf:L.buf}:null}},
+window.__sm={state:()=>{const L=loopSeg();return{bpm,bu,ts,sub,snd,running,vol,first,shk,xs,subS,sw,ci:ciBars,tr:trOn,trg,tri,trb,sr:plan().sr,lv:grid.join(''),ls:Object.assign({},LS),lvol:Object.assign({},LV),loaded:Object.keys(BUF),loop:L?{t0:L.at,len:L.buf.duration,now:ac.currentTime,buf:L.buf}:null}},
   segs:()=>segs.map(x=>({at:x.at,end:x.end===Infinity?null:x.end,bars:x.bars===Infinity?null:x.bars,b0:x.b0,ci:!!x.ci,bpm:x.bpm,per:x.P.per,total:x.P.total,k:x.P.k,buf:x.buf})),runAt:()=>runAt,
   bg:()=>({on:bgOn,seg:bgSeg&&{b0:bgSeg.b0,bpm:bgSeg.bpm,per:bgSeg.P.per,total:bgSeg.P.total,len:bgSeg.buf.length},el:bgp&&bgp.el,bars:bgp&&bgp.bars,unit:bgp&&bgp.unit,lag:bgp&&bgp.lag,gain:master&&master.gain.value,trRun}),
   climb:n=>{const r=[],on=trOn&&trg>bpm;for(let b=0;b<n;b++)r.push(on?Math.min(trg,bpm+tri*Math.floor(b/trb)):bpm);return r}};
