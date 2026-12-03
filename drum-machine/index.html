@@ -4932,6 +4932,8 @@ function handover(){if(!ctx||!playing)return;const lim=ctx.currentTime+0.2;if(ne
 // Coming back, the scheduler restarts on fresh buses at the element's next bar line (like handover() below) and the element stops there.
 // While hidden nothing changes (no new fills, the tempo trainer holds); fills and section changes inside the looped bars repeat with them.
 // 'playback' (init) plays through the silent switch and pauses music playing in another app or tab.
+// 2026-12-02.3 (owner report on desktop: switching tabs made the sound stutter): the hand-over runs only where the hidden page's audio stops
+// (shared/bgaudio.js v1.1.0 onHidden: at once on iPhone/iPad, elsewhere only if the audio engine stalls); desktop keeps Web Audio playing.
 const BGA=window.BgAudio||null,BG_RING=60,BG_MAXS=48;let bgp=null,bgOn=false,bgW=null,bgN=0,bgCap=null,bgCapP=null,bgBars=[],bgRing=null;
 function bgBarLog(t,st){if(xBusy||simming||!ctx||ctx instanceof OfflineAudioContext)return;bgBars.push({t,bar:st.bar,bpm:st.bpm,pf:st.pf,mu:st.mu,bl:beats*60/st.bpm});if(bgBars.length>80)bgBars.splice(0,bgBars.length-80)}
 // the tap: blocks of 4096 frames, stamped with the audio frame they start on, into a ring on the page
@@ -4966,7 +4968,7 @@ function fromBg(){if(!bgOn||!playing||!ctx)return;const n=++bgN,C=ctx;
   setTimeout(()=>{if(!bgOn)bgp.stop()},d*1000)}).catch(()=>{})}
 window.__mmBg=()=>({on:bgOn,w:bgW&&{N:bgW.N,bl:bgW.bl,t0:bgW.t0,bars:bgW.bars.map(b=>b.bar)},el:bgp&&bgp.el,unit:bgp&&bgp.unit,lag:bgp&&bgp.lag,gain:out&&out.gain.value,vol:volG($('mv').value),ring:bgRing&&{end:bgRing.end,sr:bgRing.sr},bars:bgBars.slice(-4),now:ctx&&ctx.currentTime,playing,pb:(()=>{try{return passBars()}catch(e){return null}})()});
 function bgOff(){bgN++;const was=bgOn;bgOn=false;bgW=null;if(bgp)bgp.stop();if(was&&ctx&&out){out.gain.cancelScheduledValues(0);out.gain.value=volG($('mv').value)}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&logData){try{saveLog();logUI()}catch(e){}}if(!ctx||!playing)return;if(document.hidden)toBg();else{if(ctx.state!=='running')ctx.resume().catch(()=>{});if(bgOn)fromBg();else handover()}sched()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&logData){try{saveLog();logUI()}catch(e){}}if(!ctx||!playing)return;if(document.hidden){if(BGA&&BGA.onHidden)BGA.onHidden(ctx,toBg);else toBg()}else{if(BGA&&BGA.onShown)BGA.onShown();if(ctx.state!=='running')ctx.resume().catch(()=>{});if(bgOn)fromBg();else handover()}sched()});
 function wake(){if(bgOn&&!document.hidden){fromBg();return}if(!ctx||!playing||ctx.state==='running')return;ctx.resume().then(()=>{if(ctx.state==='running')handover()}).catch(()=>{});if(el&&$('mode').value==='compat')el.play().catch(()=>{})}
 window.addEventListener('focus',wake);['pointerdown','keydown'].forEach(t=>document.addEventListener(t,wake,true));
 let starting=null; // one start at a time: a second Space/tap while the sounds load must not start a second loop
@@ -5447,7 +5449,7 @@ prInit();prDraw();
   if(sp.get('xp')){setSel($('xlen'),sp.get('xp'));history.replaceState(null,'',location.pathname);$('xst').textContent='Your settings from Notion are loaded. Tap Export to build and save your MP3.';setTimeout(()=>{if(window.mmShowTab)mmShowTab('Export');$('xbtn').scrollIntoView({block:'center'});$('xbtn').focus()},300)}}})();
 ['xby','xtimes','xci','bon','kon','arr','ab','cb','av','ac','prog','cprog','bpc','fe','bmode','kmode','rbars','pre','ts'].forEach(id=>{const e=$(id);if(e)e.addEventListener('change',()=>setTimeout(xInfo,0))});xInfo();
 
-</script><script>(function(){const C=['#e8412c','#f28c28','#f6c33b','#efe6d2'];document.querySelectorAll('.sec>h4').forEach((h,i)=>h.style.setProperty('--band',C[i%4]))})();</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Modal Metronome · Version 2026-12-02.2</p>
+</script><script>(function(){const C=['#e8412c','#f28c28','#f6c33b','#efe6d2'];document.querySelectorAll('.sec>h4').forEach((h,i)=>h.style.setProperty('--band',C[i%4]))})();</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Modal Metronome · Version 2026-12-02.3</p>
 <script>/* 2026-11-29.1: the sliders that follow the groove until they are touched (Loose to tight, Simple to busy). The saved value is "auto" or a number. */
 (function(){const $=id=>document.getElementById(id),sv=()=>{try{if(typeof window.save==='function')window.save()}catch(e){}};
  [['dtg','dtgr','dtga'],['kbusy','kbusyr','kbusya']].forEach(([h,r,b])=>{const H=$(h),R=$(r),B=$(b);if(!H||!R)return;
