@@ -3,7 +3,7 @@
 <title>Simple Metronome · Clarendon Hills Music Academy</title>
 <meta name="description" content="An easy metronome: speed, time signature, subdivisions and drum sounds.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Clarendon Hills Music Academy"><meta property="og:title" content="Simple Metronome · Clarendon Hills Music Academy"><meta property="og:description" content="An easy metronome: speed, time signature, subdivisions and drum sounds.">
-<link rel="stylesheet" href="../shared/chma.css"><script src="../shared/brand.js"></script><script src="../shared/footdots.js"></script><script src="../shared/bgaudio.js"></script>
+<link rel="stylesheet" href="../shared/chma.css"><script src="../shared/brand.js"></script><script src="../shared/footdots.js"></script><script src="../shared/embedpop.js"></script><script src="../shared/bgaudio.js"></script>
 <style>
 /* Simple Metronome v1.4.0 (2026-11-20: every option is a dropdown; 1st beat sound menu replaces Kick on 1; Additional sound menu for the Drum beat; Tap under the tempo; BPM thumb; volume under the speed slider): the one-screen metronome for song pages. Speed, Start, time signature, subdivision, sound (the Modal Metronome's drum samples), tap, volume. */
 :root{--bg:#fff;--fg:#37352f;--mut:#787774;--bd:#e3e2e0;--btn:#f7f6f3;--on:#2383e2;--acc:#e03e3e;--dot:#e3e2e0;--lit:#9fc7ef}
@@ -123,7 +123,7 @@ label.opt{cursor:default}
   <div class="opt" id="ciRow"><span class="lbl">Count-in</span><select id="ci" aria-label="Count-in"><option value="0">Off</option><option value="1">1 bar</option><option value="2">2 bars</option></select><label class="trk"><input type="checkbox" id="tr"> Speed trainer</label></div>
   <div class="opt" id="trRow" hidden><span class="lbl">Speed up</span><span class="trs" title="Starts at the speed above, speeds up, then holds at the goal"><span>to</span><input type="number" id="trg" min="30" max="400" aria-label="Goal speed"><span>by +</span><input type="number" id="tri" min="1" max="20" aria-label="BPM step"><span>every</span><select id="trb" aria-label="Bars per step"><option>1</option><option>2</option><option>4</option><option>8</option></select><span>bars</span></span></div>
   <p class="hint">Space bar starts and stops. Up and down arrows change the speed.</p>
-  <p class="appver">Simple Metronome · Version 2026-12-02.5</p>
+  <p class="appver">Simple Metronome · Version 2026-12-03.1</p>
   </div>
 </main>
 <script>
@@ -388,6 +388,8 @@ hold($('minus'),-1);hold($('plus'),1);
 $('slider').addEventListener('input',e=>setBpm(+e.target.value));
 $('vol').value=vol;$('vol').addEventListener('input',e=>{vol=+e.target.value;if(master)master.gain.value=Math.pow(vol/100,1.5);prepX=null;save()});
 $('go').addEventListener('click',toggle);
+// Inside Notion: scrolling away removes the embed and stops the click, so offer the same setup at the current speed in its own tab (2026-12-03.1)
+if(window.EmbedPop)EmbedPop.add($('go'),()=>{const u=new URL(location.href);u.searchParams.set('bpm',bpm);return u.href},()=>{if(running)stop()});
 // tap tempo: the average of the last few taps (a pause over 2 seconds starts over)
 let taps=[];$('tap').addEventListener('pointerdown',e=>{e.preventDefault();const t=performance.now();if(taps.length&&t-taps[taps.length-1]>2000)taps=[];taps.push(t);taps=taps.slice(-6);
   if(taps.length>1){const g=(taps[taps.length-1]-taps[0])/(taps.length-1);setBpm(60000/g)}});
