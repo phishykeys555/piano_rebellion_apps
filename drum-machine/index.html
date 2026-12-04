@@ -797,7 +797,7 @@ body.ly .chma-head{max-width:1200px;margin:0 auto}
 #ly .grp .row.trrow select{width:auto!important;min-height:40px!important;flex:0 0 auto;padding:4px 4px 4px 8px}
 @media (max-width:359px){#ly .grp .row.trrow>label:not(:first-child){font-size:13px;gap:4px}#ly .grp .row.trrow{column-gap:6px}}
 </style>
-</head><body><div class="wrap">
+</head><body><script>/* 2026-12-04.6 (owner report: "When I refresh I see the older interface"): hide the old controls from the first paint; the new layout shows itself when built. Safety: if it never finishes, the old controls come back 2 s after load. */document.body.classList.add('ly');addEventListener('load',()=>setTimeout(()=>{if(!window.__lyOK)document.body.classList.remove('ly')},2000))</script><div class="wrap">
 <div data-chma-head></div>
 <h1 class="mmt">Modal <em>Metronome</em></h1>
 <div class="top"><div class="bpm"><span id="v" role="button" tabindex="0" title="Tap to type a tempo" aria-label="Tempo 90 BPM. Tap to type a tempo">90</span><input id="bpmIn" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" enterkeyhint="done" autocomplete="off" spellcheck="false" aria-label="Type a tempo, 40 to 280 BPM" hidden> <small>BPM</small> <span class="medal" id="m"></span></div>
@@ -1816,7 +1816,7 @@ function nkArt(id,key,cb,tier){const S=NKS[id],K=NKD[id];if(!S)return Promise.re
 // what a groove needs first (the kit sounds only when these are in), then what the fills, crashes and lifted sections will ask for; the rest loads the first time it is played
 function nkArts(id){const K=NKD[id],rows=new Set(),A=[],add=(d,a)=>{if(K.d[d]&&K.d[d][a]&&!A.includes(d+'.'+a))A.push(d+'.'+a)};
  [curName].concat(songGrooves()).forEach(x=>{const G=P[x];if(G)Object.keys(G.h).forEach(k=>rows.add(+k))});
- if(typeof grid==='object'&&grid)for(const k in grid)if(grid[k]&&grid[k].some(v=>v>0))rows.add(+k);{const s=SUBK[$('cy').value];if(s&&rows.has(42))rows.add(s)}
+ if(typeof grid==='object'&&grid)for(const k in grid)if(grid[k]&&grid[k].some(v=>v>0))rows.add(+k);{const s=SUBK[cyV()];if(s&&rows.has(42))rows.add(s)}
  const fam=PKG[curName]||'',rd=nkRide(id);add('kick','center');add('snare','center');
  if(rows.has(42)){add('hat','closed');add('hat','tight');add('hat','closed_edge')}if(rows.has(46)){add('hat','open');add('hat','half');add('hat','open34')}if(rows.has(44))add('hat','pedal');if(rows.has(37)){add('snare','sidestick');add('snare','rimclick');if(id==='brushes')add('snare','edge')}
  if(rows.has(51)||rows.has(53)){add(rd,'bow');add('ride','bell')}if(rows.has(97))add('snare','stir');
@@ -2017,6 +2017,9 @@ const RIDE={zil:(t,a)=>smp('av_rz'+rideLayer(velOf(51,a)),t,a*0.85,0.995+Math.ra
 const BELL=(t,a)=>{if(CYK[$('rv').value]){const g=cymHit($('rv').value,'bell',53,t,a,1.3);if(g)return g}if(($('rv').value==='zil'||$('rv').value==='sab')&&buf.av_rzb5)return smp(velOf(53,a)<.8?'av_rzb3':'av_rzb5',t,a*0.75);const g=smp('p_ride2',t,a*0.9,0.995+Math.random()*0.01,8500);if($('rv').value==='soft'||$('rv').value==='bright')smp('p_ride1',t,a*0.25,1,3500);return g};
 // Subdivide: the time-keeping part, as written in the groove or replaced by a steady pulse on any instrument
 const SUBK={hat:42,ride:51,bell:53,open:46,shaker:82,tamb:54,cow:56,rim:37,clave:75,wood:76};
+// 2026-12-04.6 (owner report: "WHY IS EVERY THING RIDE ONLY"): "Subdivide with" used to replace the hi-hat in EVERY groove, even with Subdivide on As written,
+// and the new layout never showed it, so a device that once saved Ride played ride everywhere. It now applies only when a subdivision layer is on; Time on is the hat/ride control.
+function cyV(){const d=document.getElementById('sdv');return d&&d.value!=='groove'?document.getElementById('cy').value:'hat'};
 const FBK={cow:56,clave:75,wood:76,rim:37,bell:53,clap:39,crash:49};
 [[65,60],[66,61],[67,56],[68,56],[85,76],[86,54]].forEach(([a,b])=>{if(!SYN[a]&&SYN[b])SYN[a]=SYN[b]});
 // ===== Hand percussion (2026-11-27.8) =====
@@ -2055,7 +2058,7 @@ function pcInsts(n,g){const lat=PKG[g]==='latin',me=g==='maqsum'||g==='saidi';
   case 63:return ['congax'];case 64:return me?['tumba']:lat?(P[g]&&P[g].cl&&P[g].b>=8?['congax','quinto']:['congax']):['quinto'];case 39:return ['clapgroup','clap'];case 99:return ['snap']}return []}
 function pcNeed(){const S=new Set(),add=(n,g)=>{if(PCROW[n])pcInsts(n,g).forEach(x=>S.add(x))};
  [curName].concat($('arr')&&songGrooves()).forEach(g=>{const G=P[g];if(G)for(const k in G.h)add(+k,g)});
- if(typeof grid==='object'&&grid)for(const k in grid)if(grid[k]&&grid[k].some(v=>v>0))add(+k,curName);if(/^(cuban|chacha)$/.test(FAM[curName]||'')){S.add('timbalehi');S.add('timbalelo')}add(SUBK[$('cy').value],curName);add(FBK[$('fb').value],curName);return S}
+ if(typeof grid==='object'&&grid)for(const k in grid)if(grid[k]&&grid[k].some(v=>v>0))add(+k,curName);if(/^(cuban|chacha)$/.test(FAM[curName]||'')){S.add('timbalehi');S.add('timbalelo')}add(SUBK[cyV()],curName);add(FBK[$('fb').value],curName);return S}
 // memory: the instruments of the groove in use stay decoded; the others go once the percussion holds more than about 14 MB
 function pcEvict(need){let m=0;for(const f in PCS.buf){const b=PCS.buf[f];m+=b.length*b.numberOfChannels*4}if(m<14*1048576||xBusy)return;for(const i in PCS.ok)if(!need.has(i)){for(const f in PCS.buf)if(f.startsWith(i+'_'))delete PCS.buf[f];delete PCS.ok[i]}}
 function pcMem(){let m=0,n=0;for(const f in PCS.buf){const b=PCS.buf[f];m+=b.length*b.numberOfChannels*4;n++}return {mb:+(m/1048576).toFixed(1),files:n,dl:+(PCS.bytes/1048576).toFixed(2),inst:Object.keys(PCS.ok)}}
@@ -2082,7 +2085,7 @@ function pcDir(R,i,t){if(!R){if(i%sub===0&&Math.abs(t-next)<0.02)return PCS.alt=
 // One percussion hit: which instrument, which stroke, how strong. Returns nothing when the recorded percussion is off or still loading (the older sound plays).
 // (while an instrument is still loading and the music plays, the row waits in silence: no older sound in between)
 function pcVoice(n,t,vel){PCS.wt=false;const r=pcVoice0(n,t,vel);return r?r:PCS.wt&&playing&&!xBusy?null:undefined}
-function pcVoice0(n,t,vel){if($('pc').value!=='smp'||!nkCtx||!rowVol[n])return;const g=curName,i=pos,BG=barG||grid,R=BG[n]&&BG[n][i]>0?BG[n]:n===SUBK[$('cy').value]&&BG[42]&&BG[42][i]>0?BG[42]:null,wv=R?R[i]:vel,on=sub?i%sub===0:true,bt=sub?Math.floor(i/sub):0,
+function pcVoice0(n,t,vel){if($('pc').value!=='smp'||!nkCtx||!rowVol[n])return;const g=curName,i=pos,BG=barG||grid,R=BG[n]&&BG[n][i]>0?BG[n]:n===SUBK[cyV()]&&BG[42]&&BG[42][i]>0?BG[42]:null,wv=R?R[i]:vel,on=sub?i%sub===0:true,bt=sub?Math.floor(i/sub):0,
   lat=PKG[g]==='latin',me=g==='maqsum'||g==='saidi',sd=nameSeed(),ns=steps(),rdy=x=>PCS.ok[x]?x:(PCS.bad[x]||xBusy||(PCS.wt=true,pcLoadInst(x)),null);
  // the arm settles and pushes: a slow drift over two bars, and the last beat of a four-bar phrase rises a little
  const arc=(1+0.05*Math.sin((barN*ns+i)/(ns*2)*Math.PI*2+sd))*(barN%4===3&&bt===beats-1?1.08:1);
@@ -2372,7 +2375,7 @@ function limbs(pend,i,fEv,crashHere){
 function barGrid(){const n=steps();barG=null;barM=null;barPF=false;barPFR=new Set();barLift=false;barLifted=false;barA16=false;barTP=false;barST=false;barSD=null;barDG=null;barLS=false;
  if(pocketNow()===PK.machine||!grid0[36]||grid0[36].length!==n||!grid[36]||grid[36].length!==n)return;
  const G={},M={};ROWS.forEach(([k])=>{G[k]=(grid[k]||new Array(n).fill(0)).slice();M[k]=new Array(n).fill(1)});
- const same=(k,i)=>Math.abs((grid[k][i]||0)-(grid0[k][i]||0))<0.005,seed=gSeedOf(curName),hatOK=(SUBK[$('cy').value]||42)===42,sdvOn=$('sdv').value!=='groove',fam=PKG[curName]||'pocket';
+ const same=(k,i)=>Math.abs((grid[k][i]||0)-(grid0[k][i]||0))<0.005,seed=gSeedOf(curName),hatOK=(SUBK[cyV()]||42)===42,sdvOn=$('sdv').value!=='groove',fam=PKG[curName]||'pocket';
  const lined=!!SG||$('arr').checked,lifted=SG?SGlift:lined?secName==='CHORUS':Math.floor(barN/8)%2===1,toLine=lined?secLeft:8-barN%8;barLifted=lifted;barLS=lifted&&!prevLifted&&barN>0;prevLifted=lifted;
  const pf=sub===cur.s&&n===cur.b*cur.s?pfBars(curName):null;
  if(pf&&pf.t){const L=pf.length,u=barN%L,cy=Math.floor(barN/L),B=pf[u];barPF=true;barTP=true; // 2026-11-27.7 the drummer's own bar, note for note. A row the user has edited plays exactly as the grid shows it.
@@ -4821,12 +4824,12 @@ function sched(h){if(typeof h!=='number'&&ctx){const nowT=performance.now(),gap=
    const sdvM=$('sdv').value,sdvOn=sdvM!=='groove';
    const BG=barG||grid,pfOn=barPF&&!inFill,pend=[],machNow=pocketNow()===PK.machine,crashHere=i===0&&!grid[49][0]&&(crashNow||crashBar()),RT=cur.rt&&!fillOn?rtNow():null;
    ROWS.forEach(([k])=>{if(fillOn&&KITROWS.has(k)&&k!==44){if(k==36||k==35){if(fKick||fHere&&i%sub!==0)return}else if(k==42||k==51||k==46){if(!fKeep||fCym)return}else return} // 2026-11-27.3 under a fill: the kick keeps its pattern on the beats (off-beat kicks give way to the hands), the cymbal pulse stays where a hand is free
-   if(fillOn&&curFill.pm&&curFill.pm.has(k))return;if(k==35&&bass808())return;if(sdvOn&&(k==42||k==51||k==46))return;if(k==42&&RT&&RT.some(r=>i>=r[0]&&i<r[0]+r[1]))return;let val=BG[k]&&BG[k][i];if(k==97){if(val)sweepAt(i,Math.max(now,next),val*hv());return}let gho=false;if(!inFill&&k==38&&val>0&&val<0.5&&cur.kit!=='brushes'&&!cur.tp){gho=true;const sdg=barSD&&barSD[38][i];if(ghostsOff()||!barPF&&!sdg&&pkMove.gDrop===i&&!cur.gk)val=0;else if(!barPF&&!sdg)val=ghostLevel(i,val)}if(val){let kk=k;if(k==42)kk=SUBK[$('cy').value]||42;if(kk==51&&bellAt(i))kk=53;pend.push([k,kk,val,gho])}});
+   if(fillOn&&curFill.pm&&curFill.pm.has(k))return;if(k==35&&bass808())return;if(sdvOn&&(k==42||k==51||k==46))return;if(k==42&&RT&&RT.some(r=>i>=r[0]&&i<r[0]+r[1]))return;let val=BG[k]&&BG[k][i];if(k==97){if(val)sweepAt(i,Math.max(now,next),val*hv());return}let gho=false;if(!inFill&&k==38&&val>0&&val<0.5&&cur.kit!=='brushes'&&!cur.tp){gho=true;const sdg=barSD&&barSD[38][i];if(ghostsOff()||!barPF&&!sdg&&pkMove.gDrop===i&&!cur.gk)val=0;else if(!barPF&&!sdg)val=ghostLevel(i,val)}if(val){let kk=k;if(k==42)kk=SUBK[cyV()]||42;if(kk==51&&bellAt(i))kk=53;pend.push([k,kk,val,gho])}});
    if(!machNow||curName==='trap808')limbs(pend,i,fEv,crashHere); // 2026-11-27.4 four limbs only
    for(const [k,kk,val,gho] of pend){const [po,pv0]=pocketHit(kk,i,val),direct=pfOn&&barPFR.has(k)?(barTP?2:1):gho&&barSD&&barSD[38][i]&&!inFill?2:0,pv=direct?1:pv0,mm=barM&&barM[k]?barM[k][i]||1:1,mach=pocketNow()===PK.machine,acc=mach&&(kk==42||kk==51)&&!(cur.gk&&PKG[curName]==='machine')?(i%sub?0.65:1):1,tj=i===0&&crashNow&&(kk==36||kk==35||kk==49)?pocketNow().kk/1000:po+(mach?hj():humT(kk,i,val,gho))*ptR(kk);if(kk==36||kk==35){kickT=t;kickO=tj}let hvv=Math.min(1.3,mach?val*acc*pv*hv():direct?val*mm*(1+(direct===2?0.4:1)*(gho?0.05:kk==38?0.035:kk==36||kk==35?0.04:0.06)*hz()*Math.min(1.5,humF()/0.55)):humV(kk,i,val*acc*pv,gho,barST&&!inFill&&GSROW.has(k))*mm);if(gho)hvv=mach?Math.max(0.19,Math.min(0.49,hvv)):ghostTouch(i,hvv,direct,BG);else if(cur.tp&&kk==38&&val<0.5)hvv=Math.max(0.23,hvv);if(!mach)hvv=Math.min(1.3,touch(kk,i,hvv,val,direct,gho,BG));if(cur.lv&&!mach&&!inFill&&sub===cur.s)hvv=lvTouch(kk,i,hvv,val);if(gho&&hvv<GLIFT)hvv=GLIFT-(GLIFT-hvv)*0.4;/* 2026-11-27.15: the softest ghost notes were under hearing (26-28 dB under the backbeat): lifted, order kept */const lh=cur.lr&&kk==38&&i%2===1&&!mach;LHAND=lh;hit(kk,Math.max(now,t+tj),hvv,looseAt(kk,i,val));LHAND=false}
    if(barDG&&barDG[i]&&!inFill&&!machNow&&!ghostsOff()&&rowVol[38]){const span=sub!==3?dt*(1+(i%2?-1:1)*(swNow()-.5)*2):dt;hit(38,Math.max(now,t+span/2+pocketHit(38,i,0.3)[0]),barDG[i]*(1+0.05*hz()),{roll:1})} // a drag: the drummer's second soft stroke, exactly half a step on (still on the grid)
-   if(RT)for(const r of RT)if(r[0]===i){const kk=SUBK[$('cy').value]||42;for(let j=0;j<r[2];j++){const v=r[3]+(r[4]-r[3])*j/Math.max(1,r[2]-1);hit(kk,Math.max(now,t+j*r[1]*dt/r[2]+(machNow?0:humT(kk,i,v,false))),v*(machNow?hv():1+0.05*hz()))}} // a hat roll: even strokes across its steps, the strength ramping
-   if(sdvOn){let kk=SUBK[$('cy').value]||42;if(!(fillOn&&(!fKeep||fCym))&&!(!machNow&&(crashHere||handsAt(pend,fEv)>=2))){if(kk==51&&bellAt(i))kk=53;for(const [tt,sv] of sdvEvents(sdvM,i,t,next,dt))hit(kk,Math.max(now,tt+(pocketNow()===PK.machine?hj():humT(kk,i,sv,false))),pocketNow()===PK.machine?sv*hv():humV(kk,-1,sv,false))}}
+   if(RT)for(const r of RT)if(r[0]===i){const kk=SUBK[cyV()]||42;for(let j=0;j<r[2];j++){const v=r[3]+(r[4]-r[3])*j/Math.max(1,r[2]-1);hit(kk,Math.max(now,t+j*r[1]*dt/r[2]+(machNow?0:humT(kk,i,v,false))),v*(machNow?hv():1+0.05*hz()))}} // a hat roll: even strokes across its steps, the strength ramping
+   if(sdvOn){let kk=SUBK[cyV()]||42;if(!(fillOn&&(!fKeep||fCym))&&!(!machNow&&(crashHere||handsAt(pend,fEv)>=2))){if(kk==51&&bellAt(i))kk=53;for(const [tt,sv] of sdvEvents(sdvM,i,t,next,dt))hit(kk,Math.max(now,tt+(pocketNow()===PK.machine?hj():humT(kk,i,sv,false))),pocketNow()===PK.machine?sv*hv():humV(kk,-1,sv,false))}}
    pcStep(i,t,now);if(i===0){const fbv=$('fb').value;if(fbv==='beep')clickV(Math.max(now,t),true);else if(FBK[fbv])hit(FBK[fbv],Math.max(now,t),1)}
    if(fillOn&&fEv.length){ // fills hold the groove's meter: one tiny shared offset per step (same SD as a groove hit), in-between notes exactly even inside the step's real (swung) length, no rush, no drag
     const mach=pocketNow()===PK.machine,fo=mach?hj():humT(43,i,1,false),span=sub!==3?dt*(1+(i%2?-1:1)*(swNow()-.5)*2):dt;
@@ -5457,7 +5460,7 @@ prInit();prDraw();
   if(sp.get('xp')){setSel($('xlen'),sp.get('xp'));history.replaceState(null,'',location.pathname);$('xst').textContent='Your settings from Notion are loaded. Tap Export to build and save your MP3.';setTimeout(()=>{if(window.mmShowTab)mmShowTab('Export');$('xbtn').scrollIntoView({block:'center'});$('xbtn').focus()},300)}}})();
 ['xby','xtimes','xci','bon','kon','arr','ab','cb','av','ac','prog','cprog','bpc','fe','bmode','kmode','rbars','pre','ts'].forEach(id=>{const e=$(id);if(e)e.addEventListener('change',()=>setTimeout(xInfo,0))});xInfo();
 
-</script><script>(function(){const C=['#e8412c','#f28c28','#f6c33b','#efe6d2'];document.querySelectorAll('.sec>h4').forEach((h,i)=>h.style.setProperty('--band',C[i%4]))})();</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Modal Metronome · Version 2026-12-04.5</p>
+</script><script>(function(){const C=['#e8412c','#f28c28','#f6c33b','#efe6d2'];document.querySelectorAll('.sec>h4').forEach((h,i)=>h.style.setProperty('--band',C[i%4]))})();</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Modal Metronome · Version 2026-12-04.6</p>
 <script>/* 2026-11-29.1: the sliders that follow the groove until they are touched (Loose to tight, Simple to busy). The saved value is "auto" or a number. */
 (function(){const $=id=>document.getElementById(id),sv=()=>{try{if(typeof window.save==='function')window.save()}catch(e){}};
  [['dtg','dtgr','dtga'],['kbusy','kbusyr','kbusya']].forEach(([h,r,b])=>{const H=$(h),R=$(r),B=$(b);if(!H||!R)return;
@@ -5780,7 +5783,7 @@ const fire=(e,t)=>e.dispatchEvent(new Event(t||'change',{bubbles:true}));
 const sv=()=>{try{save()}catch(e){}},dbg=e=>{window.lyErr=(window.lyErr||0)+1;if(window.LYDBG)console.error('layout',e&&e.stack||e)};
 const setv=(id,v)=>{const e=$(id);if(!e)return;if(e.type==='checkbox'){if(e.checked!==!!v){e.checked=!!v;fire(e)}return}if(String(e.value)!==String(v)){e.value=v;fire(e,'input');fire(e)}};
 const store=$('lyStore'),SB=$('lySB');
-document.body.classList.add('ly');
+document.body.classList.add('ly');window.__lyOK=1;
 // ---------- moving the old controls ----------
 const fld=(id,text)=>{const e=$(id);if(!e)return null;const l=e.closest('label')||e;if(text){const tn=l.querySelector('.tn');if(tn)tn.textContent=text;else{const n=[...l.childNodes].find(x=>x.nodeType===3&&x.textContent.trim());if(n)n.textContent=(e.type==='checkbox'?' ':'')+text+' ';else if(l!==e)l.insertBefore(document.createTextNode(text+' '),l.firstChild)}}return l};
 const G={};
@@ -5817,7 +5820,7 @@ pList.addEventListener('click',e=>{const b=e.target.closest('.gi');if(!b)return;
 const styTiles=E('div','tiles'),gSearch=E('input'),gList=E('div','glist');gSearch.type='search';gSearch.placeholder='Search all grooves';gSearch.setAttribute('aria-label','Search all grooves');gSearch.id='lyGS';
 group('styles','One-tap styles',[styTiles,note('A style sets the groove, the band, the sliders and starter sections in one tap.')],true);
 group('grooves','All grooves',[gSearch,gList,['pre','Groove']],false,'by family');
-group('time','Time and beat',[['ts','Time signature'],['b','Beats in a bar'],['sub','Smallest notes']],false);
+group('time','Time and beat',[['ts','Time signature'],['b','Beats in a bar'],['sub','Smallest notes'],['sdv','Subdivide (extra pulse layer)'],['cy','Subdivide with']],false);
 // players
 const mixSlot=k=>{const d=E('div','mixslot');d.dataset.only=k;return d};
 group('d_kit','Kit',[['tk','Time on (hi-hat or ride)'],['kit','Kit'],['kk','Kick'],['sn','Snare'],['rv','Ride'],['hh','Hi-hats'],['hfeel','Hat feel'],['sfeel','Snare feel'],['kfeel','Kick feel'],['tm','Toms']],true);
