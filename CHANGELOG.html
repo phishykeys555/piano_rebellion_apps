@@ -42,6 +42,11 @@
 
 <!-- ============================================================ -->
 <h2>Shared and site</h2>
+<h3>shared/embedpop.js v1.0.0 2026-12-03 (beta 2026-12-03)</h3>
+<h4>Added</h4>
+<ul>
+  <li>New shared helper for apps embedded in Notion pages. Notion removes an embed once it scrolls out of view and reloads it at the start when it scrolls back, so the sound stops. Inside an embed, the app shows one line ("Scrolling away stops the player inside this page.") and a "Play in its own tab" link that opens the same setup in its own tab, where it keeps playing. Tapping the link stops the embed's sound first. Nothing shows outside an embed. Owner report. <code>shared/embedpop.js</code></li>
+</ul>
 <h3>shared/bgaudio.js v1.1.0 and shared/bgstretch.js v1.1.0 2026-12-02 (beta 2026-12-02)</h3>
 <h4>Added</h4>
 <ul>
@@ -61,7 +66,7 @@
 <ul>
   <li>New <code>shared/bgaudio.js</code>: keeps an app's sound going in a background tab, another app or on the lock screen (owner: "that definitely needs to be corrected on any app we make"). Audio Session <code>playback</code>, a looping <code>&lt;audio&gt;</code> element fed a WAV of the app's own loop, unlock on the Start tap, phase-aligned hand-over both ways, Media Session helpers. First user: Simple Metronome 2026-12-02.4. Checker <code>tools/check_bgaudio.js</code> (Chromium, or <code>--webkit</code>).</li>
 </ul>
-<h3>shared/footdots.js Version 2026-12-01.1 (beta 2026-12-01)</h3>
+<h3>shared/footdots.js Version 2026-12-01.1 (beta 2026-12-01, live 2026-12-03)</h3>
 <h4>Changed</h4>
 <ul>
   <li>Footer dots: a dot now shows only between two items on the same line. Where the footer wraps at a dot, the dot becomes an invisible line break, whether it would start the new line or end the old one (beta tester follow-up to 2026-11-30.1). Re-checked on resize. Loaded only by the 16 beta copies so far; the apps keep their 2026-11-30.1 version lines. File <code>shared/footdots.js</code>.</li>
@@ -173,7 +178,12 @@
 </ul>
 
 <h2>Simple Metronome — simple-metronome/</h2>
-<h3>Version 2026-12-02.5 (beta 2026-12-02, live 2026-12-03)</h3>
+<h3>Version 2026-12-03.1 (beta 2026-12-03)</h3>
+<h4>Added</h4>
+<ul>
+  <li>Inside a Notion page: a "Play in its own tab" link under Start opens the same setup at the current speed in its own tab, which keeps clicking while you scroll. Owner report. <code>simple-metronome/index.html</code>, <code>shared/embedpop.js</code></li>
+</ul>
+<h3>Version 2026-12-02.5 (beta 2026-12-02)</h3>
 <h4>Added</h4>
 <ul>
   <li>Beat grid: tap a beat to set it loud/medium/soft/silent; choose a sound for each level (owner request). One column per beat of the time signature (4/4 has 4, 7/8 has 7, 9/8 (2+2+2+3) has 9), each a stack of three blocks lit to its level; a tap cycles 3, 2, 1, 0 (silent) and back to 3. The grid replaces the beat dots and shows the playing beat (orange outline during the count-in). Columns are buttons ("Beat 2, level 1 of 3"); Enter cycles, Up and Down change the level, Left and Right move between beats.</li>
@@ -199,7 +209,7 @@
   <li>Speed trainer while hidden: the climb holds the speed it had reached and carries on from that bar when you come back. Hidden during the count-in: the groove starts straight away. Volume is fixed at its level when you leave the page.</li>
 </ul>
 
-<h3>Version 2026-12-02.3 (beta 2026-12-02, live 2026-12-02)</h3>
+<h3>Version 2026-12-02.3 (beta 2026-12-02)</h3>
 <h4>Added</h4>
 <ul>
   <li>Speed counts (6/8, 9/8, 12/8 only): "♪ 8ths" or "♩. Dotted quarter", and <code>bu=8</code> / <code>bu=dq</code> in links. The new default is 8ths, so a 9/8 at 70 plays 70 eighth-note clicks a minute, as other metronomes do. Owner request: our 9/8 at 70 ran 3 times faster than a trusted metronome. The hint text follows the choice. Switching keeps the actual speed (dotted quarter 70 = 210 eighths). The speed range goes up to 400 when a compound meter counts 8ths. Existing links keep their speed: preset links and bare <code>ts=</code> links count the dotted quarter unless they say <code>bu=8</code>, and settings saved before this version restore as dotted quarter.</li>
@@ -217,7 +227,7 @@
   <li>Jingle bells, cat and dog: new, cleaner recordings (owner pick). Same file names in <code>simple-metronome/sounds/</code>; sources in <code>simple-metronome/sounds/SOURCES.md</code> (v2.0.0); levels set near the hand clap and tambourine.</li>
   <li>Playback is now a chain of rendered bars started and stopped at exact bar lines on the audio engine (count-in, one per Speed trainer step, then the bar that loops). It still needs no page timers, so it keeps time in the background on iPad and iPhone.</li>
 </ul>
-<h3>Version 2026-12-02.2 (beta 2026-12-02, live 2026-12-02)</h3>
+<h3>Version 2026-12-02.2 (beta 2026-12-02)</h3>
 <h4>Added</h4>
 <ul>
   <li>New time signature "9/8 (2+2+2+3)": nine eighth-note clicks grouped 12 12 12 123, accents on 8th steps 1, 3, 5 and 7. Not compound: the BPM counts the eighth note. The old 9/8 (3+3+3) is unchanged. Owner request.</li>
@@ -238,7 +248,7 @@
   <li>Cat (meow) and Dog (woof): new sounds in the Sound, 1st beat and subdivision menus, for fun. As the main sound, beat 1 is a little higher in pitch so the count is clear (<code>simple-metronome/sounds/cat.mp3</code>, <code>dog.mp3</code>). Owner request.</li>
   <li>The three new recordings are public domain (CC0) Freesound recordings, trimmed to short one-shots; sources and licences are listed in <code>simple-metronome/sounds/SOURCES.md</code>.</li>
 </ul>
-<h3>Version 2026-11-30.1 (beta 2026-11-30)</h3>
+<h3>Version 2026-11-30.1 (beta 2026-11-30, live 2026-12-03)</h3>
 <h4>Changed</h4>
 <ul>
   <li>Footer dots: when the footer wraps, a separating dot stays at the end of the line above and never starts the next line (beta tester request). New file <code>shared/footdots.js</code>, loaded after <code>shared/brand.js</code> in <code>simple-metronome/index.html</code>; display only.</li>
@@ -298,7 +308,7 @@
 
 <!-- ============================================================ -->
 <h2>Hold Steady — hold-steady/</h2>
-<h3>Version 2026-11-30.1 (beta 2026-11-30)</h3>
+<h3>Version 2026-11-30.1 (beta 2026-11-30, live 2026-12-03)</h3>
 <h4>Changed</h4>
 <ul>
   <li>Footer dots: when the footer wraps, a separating dot stays at the end of the line above and never starts the next line (beta tester request). New file <code>shared/footdots.js</code>, loaded after <code>shared/brand.js</code> in <code>hold-steady/index.html</code>; display only.</li>
@@ -361,7 +371,7 @@
 </ul>
 
 <h2>Match Point — match-point/</h2>
-<h3>Version 2026-11-30.1 (beta 2026-11-30)</h3>
+<h3>Version 2026-11-30.1 (beta 2026-11-30, live 2026-12-03)</h3>
 <h4>Changed</h4>
 <ul>
   <li>Footer dots: when the footer wraps, a separating dot stays at the end of the line above and never starts the next line (beta tester request). New file <code>shared/footdots.js</code>, loaded after <code>shared/brand.js</code> in <code>match-point/index.html</code>; display only.</li>
@@ -404,7 +414,7 @@
 </ul>
 
 <h2>Guitar Revolution Strobe Tuner — guitar-tuner/</h2>
-<h3>Version 2026-11-30.1 (beta 2026-11-30)</h3>
+<h3>Version 2026-11-30.1 (beta 2026-11-30, live 2026-12-03)</h3>
 <h4>Changed</h4>
 <ul>
   <li>Footer dots: when the footer wraps, a separating dot stays at the end of the line above and never starts the next line (beta tester request). New file <code>shared/footdots.js</code>, loaded after <code>shared/brand.js</code> in <code>guitar-tuner/index.html</code>; display only.</li>
@@ -468,7 +478,7 @@
 <ul>
   <li>Keeps playing when you switch tabs or apps, or lock the screen (owner request): Loop is now the track element's own loop (it used to restart from a script, which a hidden page may not run), and the lock screen / Control Center Play and Pause drive the Play button (Media Session). 'playback' plays through the silent switch and pauses music playing in another app or tab. Not yet tried on a real iPad. <code>hanon-player/index.html</code></li>
 </ul>
-<h3>Version 2026-11-30.1 (beta 2026-11-30)</h3>
+<h3>Version 2026-11-30.1 (beta 2026-11-30, live 2026-12-03)</h3>
 <h4>Changed</h4>
 <ul>
   <li>Footer dots: when the footer wraps, a separating dot stays at the end of the line above and never starts the next line (beta tester request). New file <code>shared/footdots.js</code>, loaded after <code>shared/brand.js</code> in <code>hanon-player/index.html</code>; display only.</li>
@@ -532,7 +542,7 @@
 
 <!-- ============================================================ -->
 <h2>Key Finder — key-finder/</h2>
-<h3>Version 2026-11-30.1 (beta 2026-11-30)</h3>
+<h3>Version 2026-11-30.1 (beta 2026-11-30, live 2026-12-03)</h3>
 <h4>Changed</h4>
 <ul>
   <li>Footer dots: when the footer wraps, a separating dot stays at the end of the line above and never starts the next line (beta tester request). New file <code>shared/footdots.js</code>, loaded after <code>shared/brand.js</code> in <code>key-finder/index.html</code>; display only.</li>
@@ -620,7 +630,7 @@
 <ul>
   <li>Pauses cleanly when you switch tabs or apps (owner request; the defined behaviour for interactive apps): a run in progress already stopped unscored with "The app was in the background"; now the results jingle stops too. <code>meter-master/index.html</code></li>
 </ul>
-<h3>Version 2026-11-30.1 (beta 2026-11-30)</h3>
+<h3>Version 2026-11-30.1 (beta 2026-11-30, live 2026-12-03)</h3>
 <h4>Changed</h4>
 <ul>
   <li>Footer dots: when the footer wraps, a separating dot stays at the end of the line above and never starts the next line (beta tester request). New file <code>shared/footdots.js</code>, loaded after <code>shared/brand.js</code> in <code>meter-master/index.html</code>; display only.</li>
@@ -699,7 +709,7 @@
 
 <!-- ============================================================ -->
 <h2>Rhythm Trainer — rhythm-trainer/</h2>
-<h3>Version 2026-12-02.2 (beta 2026-12-02, live 2026-12-02)</h3>
+<h3>Version 2026-12-02.2 (beta 2026-12-02)</h3>
 <h4>Fixed</h4>
 <ul>
   <li>Pauses cleanly when you switch tabs or apps (owner request; the defined behaviour for interactive apps): with the practice Loop on, coming back the button read "Stop" and the first press only stopped the loop; now the loop ends with the try, the button reads "Start", and one press starts a new try. The cut-off try is never scored. <code>rhythm-trainer/index.html</code></li>
@@ -714,7 +724,7 @@
   <li><code>tools/check_rhythm_trainer.js</code> v1.0.0: Level 1 never deals a value shorter than a quarter in Single tries or Challenge Rounds 1 to 3 (500 seeds, holds on and off, 2/4, 3/4, 4/4), and every level's Rounds 1 to 3 stay in that level. Two test-hook helpers (<code>__rt.reset</code>, <code>__rt.holds</code>) for it; no saved-data change.</li>
 </ul>
 
-<h3>Version 2026-11-30.1 (beta 2026-11-30)</h3>
+<h3>Version 2026-11-30.1 (beta 2026-11-30, live 2026-12-03)</h3>
 <h4>Changed</h4>
 <ul>
   <li>Footer dots: when the footer wraps, a separating dot stays at the end of the line above and never starts the next line (beta tester request). New file <code>shared/footdots.js</code>, loaded after <code>shared/brand.js</code> in <code>rhythm-trainer/index.html</code>; display only.</li>
@@ -979,7 +989,7 @@
 
 <!-- ============================================================ -->
 <h2>Ear Trainer — ear-trainer/</h2>
-<h3>Version 2026-11-30.1 (beta 2026-11-30)</h3>
+<h3>Version 2026-11-30.1 (beta 2026-11-30, live 2026-12-03)</h3>
 <h4>Changed</h4>
 <ul>
   <li>Footer dots: when the footer wraps, a separating dot stays at the end of the line above and never starts the next line (beta tester request). New file <code>shared/footdots.js</code>, loaded after <code>shared/brand.js</code> in <code>ear-trainer/index.html</code>; display only.</li>
@@ -1054,7 +1064,7 @@
 
 <!-- ============================================================ -->
 <h2>Fab Fours — fab-fours/</h2>
-<h3>Version 2026-11-30.1 (beta 2026-11-30)</h3>
+<h3>Version 2026-11-30.1 (beta 2026-11-30, live 2026-12-03)</h3>
 <h4>Changed</h4>
 <ul>
   <li>Footer dots: when the footer wraps, a separating dot stays at the end of the line above and never starts the next line (beta tester request). New file <code>shared/footdots.js</code>, loaded after <code>shared/brand.js</code> in <code>fab-fours/index.html</code>; display only.</li>
@@ -1125,7 +1135,7 @@
   <li>Playing while someone talks loudly right next to the device: a soft key can now be missed (play it again, a little firmer). Measured: 74 of 99 keys under continuous talking, 87 before.</li>
 </ul>
 
-<h3>Version 2026-11-30.1 (beta 2026-11-30)</h3>
+<h3>Version 2026-11-30.1 (beta 2026-11-30, live 2026-12-03)</h3>
 <h4>Changed</h4>
 <ul>
   <li>Footer dots: when the footer wraps, a separating dot stays at the end of the line above and never starts the next line (beta tester request). New file <code>shared/footdots.js</code>, loaded after <code>shared/brand.js</code> in <code>note-sprint/index.html</code>; display only.</li>
@@ -1248,7 +1258,7 @@
 
 <!-- ============================================================ -->
 <h2>Riff Simon Says — riff-says/</h2>
-<h3>Version 2026-11-30.1 (beta 2026-11-30)</h3>
+<h3>Version 2026-11-30.1 (beta 2026-11-30, live 2026-12-03)</h3>
 <h4>Changed</h4>
 <ul>
   <li>Footer dots: when the footer wraps, a separating dot stays at the end of the line above and never starts the next line (beta tester request). New file <code>shared/footdots.js</code>, loaded after <code>shared/brand.js</code> in <code>riff-says/index.html</code>; display only.</li>
@@ -1310,7 +1320,7 @@
 
 <!-- ============================================================ -->
 <h2>Scale Climber — scale-climber/</h2>
-<h3>Version 2026-11-30.1 (beta 2026-11-30)</h3>
+<h3>Version 2026-11-30.1 (beta 2026-11-30, live 2026-12-03)</h3>
 <h4>Changed</h4>
 <ul>
   <li>Footer dots: when the footer wraps, a separating dot stays at the end of the line above and never starts the next line (beta tester request). New file <code>shared/footdots.js</code>, loaded after <code>shared/brand.js</code> in <code>scale-climber/index.html</code>; display only.</li>
@@ -1360,7 +1370,31 @@
 
 <!-- ============================================================ -->
 <h2>Song Dissector — song-player/</h2>
-<h3>Version 2026-12-02.2 (beta 2026-12-02, live 2026-12-03)</h3>
+<h3>Version 2026-12-03.3 (beta 2026-12-03)</h3>
+<h4>Added</h4>
+<ul>
+  <li>Picks up where you left off: the spot in each song and track is kept for 6 hours, so after Notion reloads the embed (or the page is reopened) the first tap of ▶ starts there ("Tap ▶ to pick up at 1:23"). Owner report: "This is failing to play when I scroll up the page." <code>song-player/index.html</code></li>
+  <li>Inside a Notion page: a "Play in its own tab" link under the player opens the same song, track, settings and spot in its own tab, which keeps playing while you scroll (<code>?at=</code> seconds). <code>shared/embedpop.js</code></li>
+</ul>
+<h4>Fixed</h4>
+<ul>
+  <li>The full-screen tab (Export inside Notion, and the new link) now keeps the chosen track (<code>?t=</code>); it used to open the first track.</li>
+</ul>
+
+<h3>Version 2026-12-03.2</h3>
+<h4>Added</h4>
+<ul>
+  <li>Songs can carry several tracks (for example With vocals, No vocals, No piano or vocals): a row of buttons under the title switches between them (<code>?t=&lt;n&gt;</code>); each track keeps its own split parts. Derek request. <code>song-player/index.html</code></li>
+  <li>Song: The Scientist with its three custom backing tracks (<code>?s=scientist</code>, <code>song-player/audio/scientist/</code>).</li>
+</ul>
+
+<h3>Version 2026-12-03.1</h3>
+<h4>Added</h4>
+<ul>
+  <li>TUNE control under KEY: fine-tune ±50 cents (5-cent steps on the buttons) for a record that is a little sharp or flat against the piano. Saved with the other settings; Reset sets it to 0. Derek request. <code>song-player/index.html</code></li>
+  <li>Song: Sail (<code>?s=sail</code>, original record, <code>song-player/audio/sail.mp3</code>). Derek request.</li>
+</ul>
+<h3>Version 2026-12-02.2 (beta 2026-12-02)</h3>
 <h4>Fixed</h4>
 <ul>
   <li>Desktop: switching tabs no longer makes the sound stutter (owner report). The background hand-over to the <code>&lt;audio&gt;</code> element now runs only where a hidden page's audio actually stops: at once on iPhone/iPad (iPadOS reporting as a Mac included; Chrome and Firefox there are WebKit too), and elsewhere only if the audio engine really stalls. Chrome, Edge, Firefox and Mac Safari keep playing the normal engine untouched, so there is no seam. Through <code>shared/bgaudio.js</code> v1.1.0 <code>BgAudio.onHidden</code> (<code>shared/bgstretch.js</code> v1.1.0 <code>h.hidden()</code>). While the page is hidden the player no longer stops itself when the audio engine pauses; the watch hands over to the element instead (<code>song-player/index.html</code>).</li>
@@ -1370,7 +1404,7 @@
 <ul>
   <li>Keeps playing when you switch tabs or apps, or lock the screen (owner request), through <code>shared/bgstretch.js</code>: the song file itself at your speed when the key is unchanged and every part is on; your A-B section with speed, key and the parts mix, looped; otherwise the next 2 minutes rendered when the page hides (several seconds of work with 4 to 6 parts). Lock-screen Play/Pause work. 'playback' plays through the silent switch and pauses music playing in another app or tab. Not yet tried on a real iPad. <code>song-player/index.html</code></li>
 </ul>
-<h3>Version 2026-11-30.1 (beta 2026-11-30)</h3>
+<h3>Version 2026-11-30.1 (beta 2026-11-30, live 2026-12-03)</h3>
 <h4>Changed</h4>
 <ul>
   <li>Footer dots: when the footer wraps, a separating dot stays at the end of the line above and never starts the next line (beta tester request). New file <code>shared/footdots.js</code>, loaded after <code>shared/brand.js</code> in <code>song-player/index.html</code>; display only.</li>
@@ -1451,7 +1485,7 @@
 
 <!-- ============================================================ -->
 <h2>Symbol Memory — symbol-memory/</h2>
-<h3>Version 2026-11-30.1 (beta 2026-11-30)</h3>
+<h3>Version 2026-11-30.1 (beta 2026-11-30, live 2026-12-03)</h3>
 <h4>Changed</h4>
 <ul>
   <li>Footer dots: when the footer wraps, a separating dot stays at the end of the line above and never starts the next line (beta tester request). New file <code>shared/footdots.js</code>, loaded after <code>shared/brand.js</code> in <code>symbol-memory/index.html</code>; display only.</li>
@@ -1508,7 +1542,7 @@
 
 <!-- ============================================================ -->
 <h2>Pop Quiz — trivia/</h2>
-<h3>Version 2026-11-30.1 (beta 2026-11-30)</h3>
+<h3>Version 2026-11-30.1 (beta 2026-11-30, live 2026-12-03)</h3>
 <h4>Changed</h4>
 <ul>
   <li>Footer dots: when the footer wraps, a separating dot stays at the end of the line above and never starts the next line (beta tester request). New file <code>shared/footdots.js</code>, loaded after <code>shared/brand.js</code> in <code>trivia/index.html</code>; display only.</li>
@@ -1567,12 +1601,32 @@
 
 <!-- ============================================================ -->
 <h2>Modal Metronome — drum-machine/</h2>
-<h3>Version 2026-12-02.3 (beta 2026-12-02, live 2026-12-03)</h3>
+<h3>Version 2026-12-04.4 (2026-12-04, live without beta on Derek's word)</h3>
+<h4>Fixed</h4>
+<ul>
+  <li>Time on (hi-hat or ride) now shows at the top of Drums › Kit; 2026-12-04.1 added it to the settings but not to the panel, so it was invisible. Practice tools now also holds "Practise in every key" (open) and Tempo trainer (they stay under the KEY and TEMPO tiles too). The key-change help is one short current line each. Owner report: "I dont see it". <code>drum-machine/index.html</code></li>
+</ul>
+<h3>Version 2026-12-04.3 (2026-12-04)</h3>
+<h4>Fixed</h4>
+<ul>
+  <li>Key changes: the KEY tile in the top bar now shows the new key on the bar it lands (it stayed on the starting key until you tapped something). Owner report: "Key has to change here, this is the driver." Keys reached going down or round the 4ths read in flats (B♭, E♭, A♭); going up or round the 5ths, in sharps (F♯). <code>drum-machine/index.html</code></li>
+</ul>
+<h3>Version 2026-12-04.2 (2026-12-04)</h3>
+<h4>Added</h4>
+<ul>
+  <li>Practice tools › Key changes: Whole steps up (C, D, E …) and Whole steps down (C, B♭, A♭ …), alongside the circle of 5ths, circle of 4ths and half steps; "every" now also offers 16 and 32 bars. Stop still returns to the starting key. Owner request: "a modulation function to transpose every 8, 16 and 32 bars. Whole steps, half steps, fourths and fifths". Half steps are renamed from "Chromatic" (same values, old links unchanged). <code>drum-machine/index.html</code></li>
+</ul>
+<h3>Version 2026-12-04.1 (beta 2026-12-04)</h3>
+<h4>Added</h4>
+<ul>
+  <li>Time on: As written / Hi-hat / Ride, in the drum settings next to Subdivide with. One switch for every groove: Hi-hat moves the ride's time onto the closed hi-hat (pedal hat and ride bell stay), Ride moves closed and open hi-hat time onto the ride. Count-in clicks are untouched; the grid still shows the groove as written; the choice saves with the setup and share links (older versions ignore it). Owner request: "Should we have a hat version and ride version for all grooves". Checked with real playback: Funk on Ride 16 ride hits, 0 hats; Bebop on Hi-hat 10 closed hats, 0 ride. <code>drum-machine/index.html</code></li>
+</ul>
+<h3>Version 2026-12-02.3 (beta 2026-12-02)</h3>
 <h4>Fixed</h4>
 <ul>
   <li>Desktop: switching tabs no longer makes the sound stutter (owner report). The background hand-over to the <code>&lt;audio&gt;</code> element now runs only where a hidden page's audio actually stops: at once on iPhone/iPad (iPadOS reporting as a Mac included; Chrome and Firefox there are WebKit too), and elsewhere only if the audio engine really stalls. Chrome, Edge, Firefox and Mac Safari keep playing the normal engine untouched, so there is no seam. Through <code>shared/bgaudio.js</code> v1.1.0 <code>BgAudio.onHidden</code> (<code>drum-machine/index.html</code>).</li>
 </ul>
-<h3>Version 2026-12-02.2 (beta 2026-12-02, live 2026-12-02)</h3>
+<h3>Version 2026-12-02.2 (beta 2026-12-02)</h3>
 <h4>Fixed</h4>
 <ul>
   <li>Keeps playing when you switch tabs or apps, or lock the screen (owner request): the band's own output (after the limiter) is tapped into a 60 s ring; when the page hides, the last whole bars at the current tempo (as many full passes of the progression as fit in 48 s, else 8, 4, 2 or 1 bars) loop in an <code>&lt;audio&gt;</code> element from <code>shared/bgaudio.js</code>, started at the same point in the loop. Coming back, the scheduler restarts on fresh buses at the element's next bar line. While hidden nothing new happens (no new fills, the tempo trainer holds); fills inside the looped bars repeat. Hidden during the count-in or in the first bar: no hand-over (as before). 'playback' plays through the silent switch and pauses music playing in another app or tab. Not yet tried on a real iPad.</li>
@@ -2509,7 +2563,7 @@
 
 <!-- ============================================================ -->
 <h2>Blues Shuffle Play-Along — practice-player/blues-shuffle/ (not on the hub)</h2>
-<h3>Version 2026-12-02.2 (beta 2026-12-02, live 2026-12-03)</h3>
+<h3>Version 2026-12-02.2 (beta 2026-12-02)</h3>
 <h4>Fixed</h4>
 <ul>
   <li>Desktop: switching tabs no longer makes the sound stutter (owner report). The background hand-over to the <code>&lt;audio&gt;</code> element now runs only where a hidden page's audio actually stops: at once on iPhone/iPad (iPadOS reporting as a Mac included; Chrome and Firefox there are WebKit too), and elsewhere only if the audio engine really stalls. Chrome, Edge, Firefox and Mac Safari keep playing the normal engine untouched, so there is no seam. Through <code>shared/bgaudio.js</code> v1.1.0 <code>BgAudio.onHidden</code> (<code>shared/bgstretch.js</code> v1.1.0 <code>h.hidden()</code>). While the page is hidden the player no longer stops itself when the audio engine pauses; the watch hands over to the element instead (<code>practice-player/blues-shuffle/index.html</code>).</li>
@@ -2528,7 +2582,7 @@
 </ul>
 
 <h2>Major 7th Play-Along — practice-player/major-7th/ (not on the hub)</h2>
-<h3>Version 2026-12-02.2 (beta 2026-12-02, live 2026-12-03)</h3>
+<h3>Version 2026-12-02.2 (beta 2026-12-02)</h3>
 <h4>Fixed</h4>
 <ul>
   <li>Desktop: switching tabs no longer makes the sound stutter (owner report). The background hand-over to the <code>&lt;audio&gt;</code> element now runs only where a hidden page's audio actually stops: at once on iPhone/iPad (iPadOS reporting as a Mac included; Chrome and Firefox there are WebKit too), and elsewhere only if the audio engine really stalls. Chrome, Edge, Firefox and Mac Safari keep playing the normal engine untouched, so there is no seam. Through <code>shared/bgaudio.js</code> v1.1.0 <code>BgAudio.onHidden</code> (<code>shared/bgstretch.js</code> v1.1.0 <code>h.hidden()</code>). While the page is hidden the player no longer stops itself when the audio engine pauses; the watch hands over to the element instead (<code>practice-player/major-7th/index.html</code>).</li>
