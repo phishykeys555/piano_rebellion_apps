@@ -848,6 +848,7 @@ body.ly .chma-head{max-width:1200px;margin:0 auto}
 <label class="adv" style="display:none">Notes <select id="sub" data-s><option value="2" selected>8ths</option><option value="3">Triplets</option><option value="4">16ths</option></select></label>
 <label>Subdivide <select id="sdv" data-s><option value="groove" selected>As written (groove)</option><option value="q">Quarter notes</option><option value="e">8th notes</option><option value="s">16th notes</option><option value="t">Triplets</option><option value="off">Off-beats (the &amp;s)</option><option value="none">Off</option></select></label>
 <label>Subdivide with <select id="cy" data-s><option value="hat" selected>Closed hi-hat</option><option value="ride">Ride cymbal</option><option value="bell">Ride bell</option><option value="open">Open hi-hat</option><option value="shaker">Shaker</option><option value="tamb">Tambourine</option><option value="cow">Cowbell</option><option value="rim">Side stick</option><option value="clave">Claves</option><option value="wood">Woodblock</option></select></label>
+<label title="Which cymbal keeps time in any groove. As written plays the groove the way it was written; Hi-hat moves ride time onto the closed hi-hat; Ride moves hi-hat time (closed and open) onto the ride. The grid still shows the groove as written.">Time on <select id="tk" data-s><option value="auto" selected>As written</option><option value="hat">Hi-hat</option><option value="ride">Ride</option></select></label>
 <label>First beat <select id="fb" data-s><option value="none" selected>Nothing extra</option><option value="beep">Beep</option><option value="cow">Cowbell</option><option value="clave">Claves</option><option value="wood">Woodblock</option><option value="rim">Side stick</option><option value="bell">Ride bell</option><option value="clap">Hand clap</option><option value="crash">Crash cymbal</option></select></label>
 <label style="display:none">Ride bell <select id="rb" data-s><option value="off">Off</option><option value="beats" selected>On the beats (accents)</option><option value="one">Beat 1 only</option><option value="24">Beats 2 &amp; 4</option><option value="and">Off-beats (&amp;s)</option></select></label>
 </div>
@@ -2327,7 +2328,9 @@ function volG(x){x=+x;return x<=0?0:Math.pow(10,(-45+45*x/100)/20)}
 let ARTRATE=1;
 function artOf(n){const id=n==36||n==35?'kfeel':n==38?'sfeel':n==42?'hfeel':null;return id&&$(id)?$(id).value:'n'}
 // every drum hit plays into its mixer group: master points at the group's input while the voice is built
-function hit(n,t,vel,o){if(SGdrop&&KITROWS.has(n)&&!isCount)return;const M0=master,G=MX&&MX.g[MXG[n]];if(G)master=G;try{return hit0(n,t,vel,o)}finally{master=M0}}
+// Time on (2026-12-04.1, owner request: hat and ride versions of every groove): one switch moves the time-keeping cymbal. Count-in clicks are left alone.
+function tkMap(n){if(isCount)return n;const e=document.getElementById('tk'),v=e?e.value:'auto';if(v==='hat'){if(n==51)return 42}else if(v==='ride'){if(n==42||n==46)return 51}return n}
+function hit(n,t,vel,o){if(SGdrop&&KITROWS.has(n)&&!isCount)return;if(rowVol[n]){const m=tkMap(n);if(m!==n){if(!rowVol[m])return hit0r(m,n,t,vel,o);n=m}}const M0=master,G=MX&&MX.g[MXG[n]];if(G)master=G;try{return hit0(n,t,vel,o)}finally{master=M0}}
 // ===== Real performances, four limbs, song awareness (2026-11-27.4) =====
 // PF: for each groove with a close stylistic match in the Groove MIDI Dataset (Gillick et al., ICML 2019, CC BY 4.0; modified by CHMA),
 // a 2-, 4- or 8-bar cycle of that drummer's playing, snapped to the groove's own grid (the dataset's loose timing is NOT imported):
@@ -2420,6 +2423,7 @@ function barGrid(){const n=steps();barG=null;barM=null;barPF=false;barPFR=new Se
 function rtNow(){const r=cur.rt;if(!r||sub!==cur.s||steps()!==cur.b*cur.s||$('sdv').value!=='groove'||!grid0[42]||!grid[42]||grid[42].some((v,i)=>Math.abs(v-(grid0[42][i]||0))>0.005))return null;return r[barN%r.length]}
 function looseAt(kk,i,val){return barLift&&kk===42&&i%sub===0&&val>=0.7&&artOf(42)==='n'?{lo:0.6}:undefined}
 let LHAND=false; // left-hand stroke on an alternating-hand groove: a touch darker and lower
+function hit0r(m,n,t,vel,o){const r=rowVol[m];rowVol[m]=rowVol[n];try{const M0=master,G=MX&&MX.g[MXG[m]];if(G)master=G;try{return hit0(m,t,vel,o)}finally{master=M0}}finally{rowVol[m]=r}}
 function hit0(n,t,vel,o){if(!ctx||!rowVol[n])return;let a=VOL[n]*rowVol[n]*vel;const art=artOf(n);if(n==38&&vel<1&&!DKIT[$('sn').value])a*=velG(vel,1)/Math.max(vel,0.05);
  ARTRATE=art==='n'?1:n==38?(art==='t'?1.04:0.93):n==36?(art==='t'?1.03:0.92):1;if(LHAND&&n==38)ARTRATE*=0.991;
  let gg;const NV=nkVoice(n,t,vel,o,art);if(NV!==undefined)gg=NV;else if(PCROW[n]&&pcVoice(n,t,vel)!==undefined){ARTRATE=1;return}else{ /* 2026-11-27.8 hand percussion: the recorded strokes; the older sound only while they load */
@@ -5452,7 +5456,7 @@ prInit();prDraw();
   if(sp.get('xp')){setSel($('xlen'),sp.get('xp'));history.replaceState(null,'',location.pathname);$('xst').textContent='Your settings from Notion are loaded. Tap Export to build and save your MP3.';setTimeout(()=>{if(window.mmShowTab)mmShowTab('Export');$('xbtn').scrollIntoView({block:'center'});$('xbtn').focus()},300)}}})();
 ['xby','xtimes','xci','bon','kon','arr','ab','cb','av','ac','prog','cprog','bpc','fe','bmode','kmode','rbars','pre','ts'].forEach(id=>{const e=$(id);if(e)e.addEventListener('change',()=>setTimeout(xInfo,0))});xInfo();
 
-</script><script>(function(){const C=['#e8412c','#f28c28','#f6c33b','#efe6d2'];document.querySelectorAll('.sec>h4').forEach((h,i)=>h.style.setProperty('--band',C[i%4]))})();</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Modal Metronome · Version 2026-12-02.3</p>
+</script><script>(function(){const C=['#e8412c','#f28c28','#f6c33b','#efe6d2'];document.querySelectorAll('.sec>h4').forEach((h,i)=>h.style.setProperty('--band',C[i%4]))})();</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Modal Metronome · Version 2026-12-04.1</p>
 <script>/* 2026-11-29.1: the sliders that follow the groove until they are touched (Loose to tight, Simple to busy). The saved value is "auto" or a number. */
 (function(){const $=id=>document.getElementById(id),sv=()=>{try{if(typeof window.save==='function')window.save()}catch(e){}};
  [['dtg','dtgr','dtga'],['kbusy','kbusyr','kbusya']].forEach(([h,r,b])=>{const H=$(h),R=$(r),B=$(b);if(!H||!R)return;
