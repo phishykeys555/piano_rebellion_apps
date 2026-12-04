@@ -4719,11 +4719,15 @@ function barStart(){try{mstTr()}catch(e){}if(cin<=0&&holdBusy&&playing&&!simming
   if(barN>0&&barN%ev==0){if(kcBase==null)kcBase=$('key').value;$('key').value=NOTES[(keyPc()+stp)%12];trMsg=(trMsg?trMsg+' · ':'')+'Key change: '+kn($('key').value);if(!simming){setTimeout(()=>{try{buildProgMenu()}catch(e){}},0);/* 2026-12-04.3: the KEY tile in the top bar shows the new key on the bar it lands */const d=(typeof next==='number'&&ctx&&!xBusy)?Math.max(0,(next-ctx.currentTime)*1000):0;setTimeout(()=>{try{top()}catch(e){}},d)}}
   const left=ev-(barN%ev);kcInfo='next key '+kn(NOTES[(keyPc()+stp)%12])+' in '+left+' bar'+(left===1?'':'s')}}
  const prog=SG?songProg():hRe(parseProg()),bpc=bpcV(),cB=SG?SGq:barN,sL=SG?SGlast:false,nxF=sL?SGnxF:null;
+ // 2026-12-04.5 (owner report: on the bar before a key change the Next chord still showed the old key, "a bait and switch"): when the key moves at the next bar,
+ // the next chord (the display, the band's pushes and the bass lead-in) is worked out in the new key.
+ let kN=false,progN=prog,nxFN=nxF;{const st2={c5:7,c4:5,up:1,dn:11,wu:2,wd:10}[$('kcm').value];if(st2){const kv=$('kce').value,ev2=Math.max(1,kv==='pass'?passBars():+kv||4);
+  const kIn=ev2-(barN%ev2),chgIn=bpc<1?1:bpc-(cB%bpc);if(kIn<=chgIn){const k0=$('key').value,nf=SGnxF,cl=chLiteral;try{$('key').value=NOTES[(keyPc()+st2)%12];progN=SG?songProg():hRe(parseProg());nxFN=sL?SGnxF:null;kN=progN&&progN.length===prog.length}catch(e){progN=prog;nxFN=nxF}finally{$('key').value=k0;SGnxF=nf;chLiteral=cl}}}}
  if(bpc<1){ // half a bar per chord: two chords in every bar, the change lands on the middle beat
-  const L=prog.length,a=(2*cB)%L,n=steps();halfAt=Math.round(beats/2)*sub;chordNow=prog[a];chordB=prog[(a+1)%L];chordC=nxF||prog[(a+2)%L];chordNext=chordB;
+  const L=prog.length,a=(2*cB)%L,n=steps();halfAt=Math.round(beats/2)*sub;chordNow=prog[a];chordB=prog[(a+1)%L];chordC=kN?(nxFN||progN[(a+2)%L]):(nxF||prog[(a+2)%L]);chordNext=chordB;
   if($('bon').checked){const seed=(2*cB)%(L*2),A=(bassIB=0,bassSpan=Math.round(halfAt/sub),genBass(chordNow,chordB,true,seed)),B=(bassSpan=beats-Math.round(halfAt/sub),genBass(chordB,chordC,true,seed+1)),clip=(e,end)=>({...e,d:Math.min(e.d,end-e.s)});
    bassEv=A.filter(e=>e.s<halfAt).map(e=>clip(e,halfAt)).concat(B.filter(e=>e.s<n-halfAt).map(e=>clip({...e,s:e.s+halfAt},n)))}else bassEv=[]}
- else{ halfAt=0;const ci=Math.floor(cB/bpc)%prog.length;chordNow=prog[ci];chordNext=nxF||prog[(ci+1)%prog.length];
+ else{ halfAt=0;const ci=Math.floor(cB/bpc)%prog.length;chordNow=prog[ci];chordNext=kN?(nxFN||progN[(ci+1)%prog.length]):(nxF||prog[(ci+1)%prog.length]);
   bassIB=cB%bpc;bassSpan=beats;bassEv=$('bon').checked?genBass(chordNow,chordNext,sL||cB%bpc==bpc-1,cB%(prog.length*bpc*2)):[];}
  if(bassEv.length){BST.tie=BST.tieN;BST.tieN=0;if(BST.tie&&!BST.land)bassEv=bassEv.filter(e=>e.s!==0); // the pushed note from the last bar is still ringing: beat 1 is left to it
   const lastB=bpc>=1&&(sL||cB%bpc==bpc-1)&&chordNext&&chordNow&&chordNext!==chordNow&&(chordNext.pc!==chordNow.pc||chordNext.bass!==chordNow.bass),nb=bpc<1?chordC:(nxF||prog[Math.floor((cB+1)/bpc)%prog.length]);
@@ -5456,7 +5460,7 @@ prInit();prDraw();
   if(sp.get('xp')){setSel($('xlen'),sp.get('xp'));history.replaceState(null,'',location.pathname);$('xst').textContent='Your settings from Notion are loaded. Tap Export to build and save your MP3.';setTimeout(()=>{if(window.mmShowTab)mmShowTab('Export');$('xbtn').scrollIntoView({block:'center'});$('xbtn').focus()},300)}}})();
 ['xby','xtimes','xci','bon','kon','arr','ab','cb','av','ac','prog','cprog','bpc','fe','bmode','kmode','rbars','pre','ts'].forEach(id=>{const e=$(id);if(e)e.addEventListener('change',()=>setTimeout(xInfo,0))});xInfo();
 
-</script><script>(function(){const C=['#e8412c','#f28c28','#f6c33b','#efe6d2'];document.querySelectorAll('.sec>h4').forEach((h,i)=>h.style.setProperty('--band',C[i%4]))})();</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Modal Metronome · Version 2026-12-04.4</p>
+</script><script>(function(){const C=['#e8412c','#f28c28','#f6c33b','#efe6d2'];document.querySelectorAll('.sec>h4').forEach((h,i)=>h.style.setProperty('--band',C[i%4]))})();</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Modal Metronome · Version 2026-12-04.5</p>
 <script>/* 2026-11-29.1: the sliders that follow the groove until they are touched (Loose to tight, Simple to busy). The saved value is "auto" or a number. */
 (function(){const $=id=>document.getElementById(id),sv=()=>{try{if(typeof window.save==='function')window.save()}catch(e){}};
  [['dtg','dtgr','dtga'],['kbusy','kbusyr','kbusya']].forEach(([h,r,b])=>{const H=$(h),R=$(r),B=$(b);if(!H||!R)return;
