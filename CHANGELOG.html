@@ -177,6 +177,145 @@
   <li>2026-11-13: <code>CLAUDE.md</code> with the no-names rule; a tester's name removed from code comments.</li>
 </ul>
 
+<h2>Simple Metronome — simple-metronome/</h2>
+<h3>Version 2026-12-09.1 (beta 2026-12-09)</h3>
+<h4>Changed</h4>
+<ul>
+  <li>Level 3, Level 2 and Level 1 sound menus now work with the Drum beat: the chosen sound plays on top of the groove on that level's beats (before, the menus were greyed out with the Drum beat and the only explanation was a hover tip phones never show). With every other sound the level sound still replaces the main sound, as before. Owner request. <code>simple-metronome/index.html</code></li>
+</ul>
+<h4>Fixed</h4>
+<ul>
+  <li>"Play in its own tab" (inside Notion) now carries the whole setup: sound, 1st beat, Additional sound, subdivision and its sound, swing, count-in, speed trainer, beat grid, and each level's sound and volume. Before, the link named only the speed, and the embed's saved settings sit in storage a normal tab cannot read, so the new tab opened with the default sounds. Owner report. <code>simple-metronome/index.html</code></li>
+</ul>
+<h3>Version 2026-12-03.1 (beta 2026-12-03)</h3>
+<h4>Added</h4>
+<ul>
+  <li>Inside a Notion page: a "Play in its own tab" link under Start opens the same setup at the current speed in its own tab, which keeps clicking while you scroll. Owner report. <code>simple-metronome/index.html</code>, <code>shared/embedpop.js</code></li>
+</ul>
+<h3>Version 2026-12-02.5 (beta 2026-12-02)</h3>
+<h4>Added</h4>
+<ul>
+  <li>Beat grid: tap a beat to set it loud/medium/soft/silent; choose a sound for each level (owner request). One column per beat of the time signature (4/4 has 4, 7/8 has 7, 9/8 (2+2+2+3) has 9), each a stack of three blocks lit to its level; a tap cycles 3, 2, 1, 0 (silent) and back to 3. The grid replaces the beat dots and shows the playing beat (orange outline during the count-in). Columns are buttons ("Beat 2, level 1 of 3"); Enter cycles, Up and Down change the level, Left and Right move between beats.</li>
+  <li>Level 3 (loudest), Level 2 and Level 1 menus: "Same sound" (the default, today's sound at that level) or any click sound (Click, Beep, Woodblock, Claves, Cowbell, Cat and so on). With the Drum beat the menus are greyed out and the levels shape the groove instead (3 = the big kick, 2 = the group kick, 1 = the normal beat, 0 = silent). A silent beat silences its subdivisions too. The 1st beat extra sound is unchanged (on beat 1, unless beat 1 is silent).</li>
+  <li>The defaults are exactly the old accents (beat 1 = 3, group starts = 2, other beats = 1), so an untouched grid sounds as before: every audited song link renders sample for sample the same bar as 2026-12-02.4 (<code>tools/check_simple_metronome.js --baseline</code>).</li>
+  <li>Links and saved settings: <code>lv</code> (one digit per beat, e.g. <code>lv=3010</code>) and <code>l3</code>, <code>l2</code>, <code>l1</code> (e.g. <code>l3=cow&amp;l2=wood&amp;l1=click</code>), saved additively (<code>lv</code>, <code>lvTs</code>, <code>l3</code>, <code>l2</code>, <code>l1</code>). A song link (<code>pre=</code>) takes the defaults unless it names them; changing the time signature by hand resets the grid to that meter's defaults. The background loop carries the grid and the level sounds.</li>
+  <li>A volume slider for each level, beside its sound (0 to 100 %, default 100 % = as before; owner request "level options for each sound, simple"). It scales everything on that level's beats, the Drum beat included; subdivisions keep their volume. Saved (<code>v3</code>, <code>v2</code>, <code>v1</code>) and in links (<code>?v2=60</code>); the background loop carries it.</li>
+  <li>Four new sounds in the Sound, level, 1st beat and subdivision menus (owner request): Timpani (kettle drum), Toms, Snare and Bongos. Real CC0 recordings: timpani from VCSL (new <code>simple-metronome/sounds/timpani-hi.mp3</code>, <code>timpani-lo.mp3</code>, 18 KB together), toms and snare from the Modal Metronome's CC0 Virtuosity Drums jazz kit, bongos from its VCSL bongos (reused, no new bytes). Timpani, Toms and Bongos play the high drum on level 3 and the low drum on the other levels. Levels matched to the hand clap and tambourine; a synthesized stand-in plays if a recording can't load. Sources in <code>simple-metronome/sounds/SOURCES.md</code> v2.1.0.</li>
+  <li>The level menus use short names (Same sound, Cat, Dog, Timpani) so they fit beside the sliders on a phone.</li>
+  <li><code>tools/check_simple_metronome.js</code> v1.2.0: checks 16-23 (defaults, muting, level sounds by sample and pitch, tap cycling and keyboard, link round trip, phone layout at 375/390/430 px, the new sounds on every level, level volumes).</li>
+</ul>
+<h4>Fixed</h4>
+<ul>
+  <li>Desktop: switching tabs no longer makes the sound stutter (owner report). The background hand-over to the <code>&lt;audio&gt;</code> element now runs only where a hidden page's audio actually stops: at once on iPhone/iPad (iPadOS reporting as a Mac included; Chrome and Firefox there are WebKit too), and elsewhere only if the audio engine really stalls. Chrome, Edge, Firefox and Mac Safari keep playing the normal engine untouched, so there is no seam. Through <code>shared/bgaudio.js</code> v1.1.0 <code>BgAudio.onHidden</code> (<code>simple-metronome/index.html</code>).</li>
+</ul>
+<h3>Version 2026-12-02.4 (beta 2026-12-02)</h3>
+<h4>Fixed</h4>
+<ul>
+  <li>Keeps playing when you switch tabs or apps on iPad/iPhone (owner report: a student started it, went to her music in another tab, and it stopped). iPad/iPhone Safari pauses a hidden page's audio engine, so while the page is hidden the same bar now plays from a looping audio element (up to 8 bars as one WAV, so each loop seam lands on a bar line), started at the same point in the bar; coming back, the normal engine takes over at the element's point in the bar. Lock-screen play/pause/stop still work. Nothing changes while the page is on screen (<code>tools/check_simple_metronome.js --timing</code> passes). File <code>simple-metronome/index.html</code>, new <code>shared/bgaudio.js</code>.</li>
+</ul>
+<h4>Changed</h4>
+<ul>
+  <li>Speed trainer while hidden: the climb holds the speed it had reached and carries on from that bar when you come back. Hidden during the count-in: the groove starts straight away. Volume is fixed at its level when you leave the page.</li>
+</ul>
+
+<h3>Version 2026-12-02.3 (beta 2026-12-02)</h3>
+<h4>Added</h4>
+<ul>
+  <li>Speed counts (6/8, 9/8, 12/8 only): "♪ 8ths" or "♩. Dotted quarter", and <code>bu=8</code> / <code>bu=dq</code> in links. The new default is 8ths, so a 9/8 at 70 plays 70 eighth-note clicks a minute, as other metronomes do. Owner request: our 9/8 at 70 ran 3 times faster than a trusted metronome. The hint text follows the choice. Switching keeps the actual speed (dotted quarter 70 = 210 eighths). The speed range goes up to 400 when a compound meter counts 8ths. Existing links keep their speed: preset links and bare <code>ts=</code> links count the dotted quarter unless they say <code>bu=8</code>, and settings saved before this version restore as dotted quarter.</li>
+  <li>Count-in: a new "Count-in" menu (Off, 1 bar, 2 bars) and the <code>ci=</code> link setting the song pages already use. Before the groove starts, the count-in plays its own high woodblock click (beat 1 highest; 6/8, 9/8 and 12/8 count the big beats). The dots light orange and the label reads COUNT-IN. The groove starts exactly on the next bar line. Owner request.</li>
+  <li>Speed trainer: a "Speed trainer" checkbox with a compact row (to goal BPM, by + step, every 1/2/4/8 bars), and the song pages' <code>tr=1</code>, <code>trg=</code>, <code>tri=</code>, <code>trb=</code> link settings. It starts at the speed above, steps up on bar lines, then holds at the goal (Fever Dream: 80, +4 every 4 bars, holds at 108). The big BPM number shows the speed as it climbs. Stop goes back to the start speed. Changing a sound during the climb takes over on the next bar line and the climb carries on. Changing the speed by hand holds that speed. Owner request.</li>
+  <li>Saved settings gain <code>ci</code>, <code>tr</code>, <code>trg</code>, <code>tri</code>, <code>trb</code> (added fields only). Song links set them (off unless the link names them) and never take them from the saved settings.</li>
+  <li><code>tools/check_simple_metronome.js</code> v1.1.0: count-in timing, the climb schedule, inter-onset intervals at every tempo change, the live display, and old links.</li>
+</ul>
+<h4>Fixed</h4>
+<ul>
+  <li>Steady tempo (owner report: "your tempo is total wavering"). Each drum sample that finished loading after Start used to rebuild and restart the loop, and on a slow phone a restart could land late, so the beat jumped. Start now shows "Loading…" and waits for the samples the setup needs (up to 2 s, then the click stands in). A sample that arrives later is not swapped in mid-play. A sound change waits for its samples too. Every swap is scheduled at least 0.12 s ahead, on a click or bar line, and never late.</li>
+</ul>
+<h4>Changed</h4>
+<ul>
+  <li>Jingle bells, cat and dog: new, cleaner recordings (owner pick). Same file names in <code>simple-metronome/sounds/</code>; sources in <code>simple-metronome/sounds/SOURCES.md</code> (v2.0.0); levels set near the hand clap and tambourine.</li>
+  <li>Playback is now a chain of rendered bars started and stopped at exact bar lines on the audio engine (count-in, one per Speed trainer step, then the bar that loops). It still needs no page timers, so it keeps time in the background on iPad and iPhone.</li>
+</ul>
+<h3>Version 2026-12-02.2 (beta 2026-12-02)</h3>
+<h4>Added</h4>
+<ul>
+  <li>New time signature "9/8 (2+2+2+3)": nine eighth-note clicks grouped 12 12 12 123, accents on 8th steps 1, 3, 5 and 7. Not compound: the BPM counts the eighth note. The old 9/8 (3+3+3) is unchanged. Owner request.</li>
+  <li>Song presets for <code>?pre=</code> links: <code>bluerondo</code> (9/8 2+2+2+3, Click), <code>click</code> (Click on every beat), <code>click8</code> (Click with 8ths), <code>click16</code> (Click with 16ths) and <code>pop</code> (Drum beat with 8ths), matching what the song pages say.</li>
+  <li><code>tools/check_simple_metronome.js</code>: headless checks for song links, saved settings and the 9/8 (2+2+2+3) accents.</li>
+</ul>
+<h4>Fixed</h4>
+<ul>
+  <li>Song links set the whole setup. A link with <code>?pre=</code> no longer picks up the last session's 1st beat sound, Additional sound, subdivision sound or swing: anything the link does not name takes the preset's default (Nothing extra, None, Same sound, no swing). Settings named on the link (for example <code>&amp;first=beep</code>) still win. Owner report: the Blue Rondo page opened in 4/4 Drum beat with Hand clap and Shaker + side stick.</li>
+  <li>Opening a song link no longer overwrites the saved settings; a plain visit still restores them, and anything changed by hand after a song link loads saves as before.</li>
+  <li>Song pages set to "plain click with eighth notes" (<code>pre=click8</code>) opened as a Drum beat in quarters; they now get Click with 8ths. "Plain click on every beat" (<code>pre=click</code>) now always clicks instead of using the last saved sound.</li>
+</ul>
+<h3>Version 2026-12-02.1 (beta 2026-12-02)</h3>
+<h4>Added</h4>
+<ul>
+  <li>Swung 8ths: a new Subdivision choice, "Swung 8ths", with a Swing slider (Light, Medium, Triplet, Hard). The slider sets how late the second 8th of each beat lands: from just past halfway, through triplet swing (2:1) at the middle-high setting, to hard swing (3:1) at the top. Every sound swings, the Drum beat included. Only in 2/4, 3/4, 4/4 and 5/4; the x/8 meters stay as they are. Links can carry it as <code>?sub=sw&amp;sw=67</code>; the swing amount is saved with the other settings (<code>sw</code>), and old saved settings and old links (<code>?sub=2</code> and so on) play exactly as before. Owner request. <code>simple-metronome/index.html</code></li>
+  <li>Jingle bells: a new sound in the Sound, 1st beat and subdivision menus (<code>simple-metronome/sounds/jingle-bells.mp3</code>). Owner request.</li>
+  <li>Cat (meow) and Dog (woof): new sounds in the Sound, 1st beat and subdivision menus, for fun. As the main sound, beat 1 is a little higher in pitch so the count is clear (<code>simple-metronome/sounds/cat.mp3</code>, <code>dog.mp3</code>). Owner request.</li>
+  <li>The three new recordings are public domain (CC0) Freesound recordings, trimmed to short one-shots; sources and licences are listed in <code>simple-metronome/sounds/SOURCES.md</code>.</li>
+</ul>
+<h3>Version 2026-11-30.1 (beta 2026-11-30, live 2026-12-03)</h3>
+<h4>Changed</h4>
+<ul>
+  <li>Footer dots: when the footer wraps, a separating dot stays at the end of the line above and never starts the next line (beta tester request). New file <code>shared/footdots.js</code>, loaded after <code>shared/brand.js</code> in <code>simple-metronome/index.html</code>; display only.</li>
+</ul>
+<h3>Version 2026-11-24.1 (beta 2026-11-24)</h3>
+<h4>Added</h4>
+<ul>
+  <li>Sound menu: Claves, Side stick, Tambourine, Hand clap and Shaker join Click, Woodblock, Sticks, Hi-hat, Ride, More Cowbell and Drum beat. Tambourine and hand clap are the Modal Metronome's recordings (<code>simple-metronome/sounds/tambourine.mp3</code>, <code>clap.mp3</code>). Beta tester request.</li>
+  <li>Subdivision sound: a second menu on the Subdivision line picks the sound between the beats ("Same sound" by default; greyed out on quarters). Saved with the other settings as <code>subS</code>; old saved settings still load. Beta tester request.</li>
+  <li>Favicon: its own icon in the browser tab, bookmarks and the home screen (<code>shared/icons/simple-metronome.svg</code>, <code>-32.png</code>, <code>-180.png</code>). Beta tester request.</li>
+</ul>
+<h4>Changed</h4>
+<ul>
+  <li>1st beat menu now offers every sound in the app. Old choices (Kick, Cowbell, Side stick, Woodblock, Beep) keep working. Beta tester request.</li>
+  <li>Woodblock: the Modal Metronome's cleaner woodblock recipe (a pitched triangle tone plus a soft overtone) replaces the old one, which had a snare-like edge. Beta tester request. <code>simple-metronome/index.html</code></li>
+</ul>
+<h3>Version 2026-11-20.1</h3>
+<h4>Added</h4>
+<ul>
+  <li>"1st beat" menu, always visible: Nothing extra, Kick, Cowbell, Side stick, Woodblock, Beep.</li>
+  <li>"Additional sound" menu for the Drum beat: Shaker (8ths), Side stick, or both. Greyed out unless the sound is Drum beat.</li>
+  <li>Big round slider thumb that reads "BPM".</li>
+  <li>SVG mute and speaker icons on the volume slider.</li>
+</ul>
+<h4>Changed</h4>
+<ul>
+  <li>Every option (time signature, subdivision, sound) is a dropdown, to cut scrolling on phones. The only buttons left are Start/Stop, Tap tempo and the minus and plus buttons.</li>
+  <li>"Tap tempo" sits right under the tempo number.</li>
+  <li>The volume slider sits under the speed slider.</li>
+  <li>The "Kick on 1" button is gone; a saved Kick on 1 setting, or ?kick=1 in a link, now selects Kick in "1st beat".</li>
+</ul>
+
+<h3>Version 2026-11-19.2</h3>
+<h4>Added</h4>
+<ul>
+  <li>Keeps playing in the background on iPad / iPhone, with lock-screen controls.</li>
+</ul>
+<h3>Version 2026-11-19.1</h3>
+<h4>Added</h4>
+<ul>
+  <li>Shaker and Side stick options for the Drum beat.</li>
+</ul>
+<h3>Versions 2026-11-18.1 to 2026-11-18.7</h3>
+<p class="note">18.6 not recorded.</p>
+<h4>Added</h4>
+<ul>
+  <li>18.1: first release, a one-screen metronome for song pages.</li>
+  <li>18.2: time signatures, subdivisions, drum sounds.</li>
+  <li>18.3: song pages keep their Modal Metronome feel.</li>
+  <li>18.4: real cowbell; button renamed "More Cowbell".</li>
+</ul>
+<h4>Changed</h4>
+<ul>
+  <li>18.5: fits a Notion embed box with no scrolling.</li>
+  <li>18.7: title with logo, recorded cowbell, Kick on 1.</li>
+</ul>
+
+<!-- ============================================================ -->
 <h2>Modal Metronome — drum-machine/</h2>
 <h3>Version 2026-12-09.1 (beta 2026-12-09)</h3>
 <h4>Changed</h4>
@@ -1109,136 +1248,6 @@
 <ul>
   <li>Renamed Groove Metronome to Modal Metronome (2026-11-05).</li>
   <li>Volume on a fader taper; bass lines kept in real bass range.</li>
-</ul>
-
-<!-- ============================================================ -->
-<h2>Simple Metronome — simple-metronome/</h2>
-<h3>Version 2026-12-03.1 (beta 2026-12-03)</h3>
-<h4>Added</h4>
-<ul>
-  <li>Inside a Notion page: a "Play in its own tab" link under Start opens the same setup at the current speed in its own tab, which keeps clicking while you scroll. Owner report. <code>simple-metronome/index.html</code>, <code>shared/embedpop.js</code></li>
-</ul>
-<h3>Version 2026-12-02.5 (beta 2026-12-02)</h3>
-<h4>Added</h4>
-<ul>
-  <li>Beat grid: tap a beat to set it loud/medium/soft/silent; choose a sound for each level (owner request). One column per beat of the time signature (4/4 has 4, 7/8 has 7, 9/8 (2+2+2+3) has 9), each a stack of three blocks lit to its level; a tap cycles 3, 2, 1, 0 (silent) and back to 3. The grid replaces the beat dots and shows the playing beat (orange outline during the count-in). Columns are buttons ("Beat 2, level 1 of 3"); Enter cycles, Up and Down change the level, Left and Right move between beats.</li>
-  <li>Level 3 (loudest), Level 2 and Level 1 menus: "Same sound" (the default, today's sound at that level) or any click sound (Click, Beep, Woodblock, Claves, Cowbell, Cat and so on). With the Drum beat the menus are greyed out and the levels shape the groove instead (3 = the big kick, 2 = the group kick, 1 = the normal beat, 0 = silent). A silent beat silences its subdivisions too. The 1st beat extra sound is unchanged (on beat 1, unless beat 1 is silent).</li>
-  <li>The defaults are exactly the old accents (beat 1 = 3, group starts = 2, other beats = 1), so an untouched grid sounds as before: every audited song link renders sample for sample the same bar as 2026-12-02.4 (<code>tools/check_simple_metronome.js --baseline</code>).</li>
-  <li>Links and saved settings: <code>lv</code> (one digit per beat, e.g. <code>lv=3010</code>) and <code>l3</code>, <code>l2</code>, <code>l1</code> (e.g. <code>l3=cow&amp;l2=wood&amp;l1=click</code>), saved additively (<code>lv</code>, <code>lvTs</code>, <code>l3</code>, <code>l2</code>, <code>l1</code>). A song link (<code>pre=</code>) takes the defaults unless it names them; changing the time signature by hand resets the grid to that meter's defaults. The background loop carries the grid and the level sounds.</li>
-  <li>A volume slider for each level, beside its sound (0 to 100 %, default 100 % = as before; owner request "level options for each sound, simple"). It scales everything on that level's beats, the Drum beat included; subdivisions keep their volume. Saved (<code>v3</code>, <code>v2</code>, <code>v1</code>) and in links (<code>?v2=60</code>); the background loop carries it.</li>
-  <li>Four new sounds in the Sound, level, 1st beat and subdivision menus (owner request): Timpani (kettle drum), Toms, Snare and Bongos. Real CC0 recordings: timpani from VCSL (new <code>simple-metronome/sounds/timpani-hi.mp3</code>, <code>timpani-lo.mp3</code>, 18 KB together), toms and snare from the Modal Metronome's CC0 Virtuosity Drums jazz kit, bongos from its VCSL bongos (reused, no new bytes). Timpani, Toms and Bongos play the high drum on level 3 and the low drum on the other levels. Levels matched to the hand clap and tambourine; a synthesized stand-in plays if a recording can't load. Sources in <code>simple-metronome/sounds/SOURCES.md</code> v2.1.0.</li>
-  <li>The level menus use short names (Same sound, Cat, Dog, Timpani) so they fit beside the sliders on a phone.</li>
-  <li><code>tools/check_simple_metronome.js</code> v1.2.0: checks 16-23 (defaults, muting, level sounds by sample and pitch, tap cycling and keyboard, link round trip, phone layout at 375/390/430 px, the new sounds on every level, level volumes).</li>
-</ul>
-<h4>Fixed</h4>
-<ul>
-  <li>Desktop: switching tabs no longer makes the sound stutter (owner report). The background hand-over to the <code>&lt;audio&gt;</code> element now runs only where a hidden page's audio actually stops: at once on iPhone/iPad (iPadOS reporting as a Mac included; Chrome and Firefox there are WebKit too), and elsewhere only if the audio engine really stalls. Chrome, Edge, Firefox and Mac Safari keep playing the normal engine untouched, so there is no seam. Through <code>shared/bgaudio.js</code> v1.1.0 <code>BgAudio.onHidden</code> (<code>simple-metronome/index.html</code>).</li>
-</ul>
-<h3>Version 2026-12-02.4 (beta 2026-12-02)</h3>
-<h4>Fixed</h4>
-<ul>
-  <li>Keeps playing when you switch tabs or apps on iPad/iPhone (owner report: a student started it, went to her music in another tab, and it stopped). iPad/iPhone Safari pauses a hidden page's audio engine, so while the page is hidden the same bar now plays from a looping audio element (up to 8 bars as one WAV, so each loop seam lands on a bar line), started at the same point in the bar; coming back, the normal engine takes over at the element's point in the bar. Lock-screen play/pause/stop still work. Nothing changes while the page is on screen (<code>tools/check_simple_metronome.js --timing</code> passes). File <code>simple-metronome/index.html</code>, new <code>shared/bgaudio.js</code>.</li>
-</ul>
-<h4>Changed</h4>
-<ul>
-  <li>Speed trainer while hidden: the climb holds the speed it had reached and carries on from that bar when you come back. Hidden during the count-in: the groove starts straight away. Volume is fixed at its level when you leave the page.</li>
-</ul>
-
-<h3>Version 2026-12-02.3 (beta 2026-12-02)</h3>
-<h4>Added</h4>
-<ul>
-  <li>Speed counts (6/8, 9/8, 12/8 only): "♪ 8ths" or "♩. Dotted quarter", and <code>bu=8</code> / <code>bu=dq</code> in links. The new default is 8ths, so a 9/8 at 70 plays 70 eighth-note clicks a minute, as other metronomes do. Owner request: our 9/8 at 70 ran 3 times faster than a trusted metronome. The hint text follows the choice. Switching keeps the actual speed (dotted quarter 70 = 210 eighths). The speed range goes up to 400 when a compound meter counts 8ths. Existing links keep their speed: preset links and bare <code>ts=</code> links count the dotted quarter unless they say <code>bu=8</code>, and settings saved before this version restore as dotted quarter.</li>
-  <li>Count-in: a new "Count-in" menu (Off, 1 bar, 2 bars) and the <code>ci=</code> link setting the song pages already use. Before the groove starts, the count-in plays its own high woodblock click (beat 1 highest; 6/8, 9/8 and 12/8 count the big beats). The dots light orange and the label reads COUNT-IN. The groove starts exactly on the next bar line. Owner request.</li>
-  <li>Speed trainer: a "Speed trainer" checkbox with a compact row (to goal BPM, by + step, every 1/2/4/8 bars), and the song pages' <code>tr=1</code>, <code>trg=</code>, <code>tri=</code>, <code>trb=</code> link settings. It starts at the speed above, steps up on bar lines, then holds at the goal (Fever Dream: 80, +4 every 4 bars, holds at 108). The big BPM number shows the speed as it climbs. Stop goes back to the start speed. Changing a sound during the climb takes over on the next bar line and the climb carries on. Changing the speed by hand holds that speed. Owner request.</li>
-  <li>Saved settings gain <code>ci</code>, <code>tr</code>, <code>trg</code>, <code>tri</code>, <code>trb</code> (added fields only). Song links set them (off unless the link names them) and never take them from the saved settings.</li>
-  <li><code>tools/check_simple_metronome.js</code> v1.1.0: count-in timing, the climb schedule, inter-onset intervals at every tempo change, the live display, and old links.</li>
-</ul>
-<h4>Fixed</h4>
-<ul>
-  <li>Steady tempo (owner report: "your tempo is total wavering"). Each drum sample that finished loading after Start used to rebuild and restart the loop, and on a slow phone a restart could land late, so the beat jumped. Start now shows "Loading…" and waits for the samples the setup needs (up to 2 s, then the click stands in). A sample that arrives later is not swapped in mid-play. A sound change waits for its samples too. Every swap is scheduled at least 0.12 s ahead, on a click or bar line, and never late.</li>
-</ul>
-<h4>Changed</h4>
-<ul>
-  <li>Jingle bells, cat and dog: new, cleaner recordings (owner pick). Same file names in <code>simple-metronome/sounds/</code>; sources in <code>simple-metronome/sounds/SOURCES.md</code> (v2.0.0); levels set near the hand clap and tambourine.</li>
-  <li>Playback is now a chain of rendered bars started and stopped at exact bar lines on the audio engine (count-in, one per Speed trainer step, then the bar that loops). It still needs no page timers, so it keeps time in the background on iPad and iPhone.</li>
-</ul>
-<h3>Version 2026-12-02.2 (beta 2026-12-02)</h3>
-<h4>Added</h4>
-<ul>
-  <li>New time signature "9/8 (2+2+2+3)": nine eighth-note clicks grouped 12 12 12 123, accents on 8th steps 1, 3, 5 and 7. Not compound: the BPM counts the eighth note. The old 9/8 (3+3+3) is unchanged. Owner request.</li>
-  <li>Song presets for <code>?pre=</code> links: <code>bluerondo</code> (9/8 2+2+2+3, Click), <code>click</code> (Click on every beat), <code>click8</code> (Click with 8ths), <code>click16</code> (Click with 16ths) and <code>pop</code> (Drum beat with 8ths), matching what the song pages say.</li>
-  <li><code>tools/check_simple_metronome.js</code>: headless checks for song links, saved settings and the 9/8 (2+2+2+3) accents.</li>
-</ul>
-<h4>Fixed</h4>
-<ul>
-  <li>Song links set the whole setup. A link with <code>?pre=</code> no longer picks up the last session's 1st beat sound, Additional sound, subdivision sound or swing: anything the link does not name takes the preset's default (Nothing extra, None, Same sound, no swing). Settings named on the link (for example <code>&amp;first=beep</code>) still win. Owner report: the Blue Rondo page opened in 4/4 Drum beat with Hand clap and Shaker + side stick.</li>
-  <li>Opening a song link no longer overwrites the saved settings; a plain visit still restores them, and anything changed by hand after a song link loads saves as before.</li>
-  <li>Song pages set to "plain click with eighth notes" (<code>pre=click8</code>) opened as a Drum beat in quarters; they now get Click with 8ths. "Plain click on every beat" (<code>pre=click</code>) now always clicks instead of using the last saved sound.</li>
-</ul>
-<h3>Version 2026-12-02.1 (beta 2026-12-02)</h3>
-<h4>Added</h4>
-<ul>
-  <li>Swung 8ths: a new Subdivision choice, "Swung 8ths", with a Swing slider (Light, Medium, Triplet, Hard). The slider sets how late the second 8th of each beat lands: from just past halfway, through triplet swing (2:1) at the middle-high setting, to hard swing (3:1) at the top. Every sound swings, the Drum beat included. Only in 2/4, 3/4, 4/4 and 5/4; the x/8 meters stay as they are. Links can carry it as <code>?sub=sw&amp;sw=67</code>; the swing amount is saved with the other settings (<code>sw</code>), and old saved settings and old links (<code>?sub=2</code> and so on) play exactly as before. Owner request. <code>simple-metronome/index.html</code></li>
-  <li>Jingle bells: a new sound in the Sound, 1st beat and subdivision menus (<code>simple-metronome/sounds/jingle-bells.mp3</code>). Owner request.</li>
-  <li>Cat (meow) and Dog (woof): new sounds in the Sound, 1st beat and subdivision menus, for fun. As the main sound, beat 1 is a little higher in pitch so the count is clear (<code>simple-metronome/sounds/cat.mp3</code>, <code>dog.mp3</code>). Owner request.</li>
-  <li>The three new recordings are public domain (CC0) Freesound recordings, trimmed to short one-shots; sources and licences are listed in <code>simple-metronome/sounds/SOURCES.md</code>.</li>
-</ul>
-<h3>Version 2026-11-30.1 (beta 2026-11-30, live 2026-12-03)</h3>
-<h4>Changed</h4>
-<ul>
-  <li>Footer dots: when the footer wraps, a separating dot stays at the end of the line above and never starts the next line (beta tester request). New file <code>shared/footdots.js</code>, loaded after <code>shared/brand.js</code> in <code>simple-metronome/index.html</code>; display only.</li>
-</ul>
-<h3>Version 2026-11-24.1 (beta 2026-11-24)</h3>
-<h4>Added</h4>
-<ul>
-  <li>Sound menu: Claves, Side stick, Tambourine, Hand clap and Shaker join Click, Woodblock, Sticks, Hi-hat, Ride, More Cowbell and Drum beat. Tambourine and hand clap are the Modal Metronome's recordings (<code>simple-metronome/sounds/tambourine.mp3</code>, <code>clap.mp3</code>). Beta tester request.</li>
-  <li>Subdivision sound: a second menu on the Subdivision line picks the sound between the beats ("Same sound" by default; greyed out on quarters). Saved with the other settings as <code>subS</code>; old saved settings still load. Beta tester request.</li>
-  <li>Favicon: its own icon in the browser tab, bookmarks and the home screen (<code>shared/icons/simple-metronome.svg</code>, <code>-32.png</code>, <code>-180.png</code>). Beta tester request.</li>
-</ul>
-<h4>Changed</h4>
-<ul>
-  <li>1st beat menu now offers every sound in the app. Old choices (Kick, Cowbell, Side stick, Woodblock, Beep) keep working. Beta tester request.</li>
-  <li>Woodblock: the Modal Metronome's cleaner woodblock recipe (a pitched triangle tone plus a soft overtone) replaces the old one, which had a snare-like edge. Beta tester request. <code>simple-metronome/index.html</code></li>
-</ul>
-<h3>Version 2026-11-20.1</h3>
-<h4>Added</h4>
-<ul>
-  <li>"1st beat" menu, always visible: Nothing extra, Kick, Cowbell, Side stick, Woodblock, Beep.</li>
-  <li>"Additional sound" menu for the Drum beat: Shaker (8ths), Side stick, or both. Greyed out unless the sound is Drum beat.</li>
-  <li>Big round slider thumb that reads "BPM".</li>
-  <li>SVG mute and speaker icons on the volume slider.</li>
-</ul>
-<h4>Changed</h4>
-<ul>
-  <li>Every option (time signature, subdivision, sound) is a dropdown, to cut scrolling on phones. The only buttons left are Start/Stop, Tap tempo and the minus and plus buttons.</li>
-  <li>"Tap tempo" sits right under the tempo number.</li>
-  <li>The volume slider sits under the speed slider.</li>
-  <li>The "Kick on 1" button is gone; a saved Kick on 1 setting, or ?kick=1 in a link, now selects Kick in "1st beat".</li>
-</ul>
-
-<h3>Version 2026-11-19.2</h3>
-<h4>Added</h4>
-<ul>
-  <li>Keeps playing in the background on iPad / iPhone, with lock-screen controls.</li>
-</ul>
-<h3>Version 2026-11-19.1</h3>
-<h4>Added</h4>
-<ul>
-  <li>Shaker and Side stick options for the Drum beat.</li>
-</ul>
-<h3>Versions 2026-11-18.1 to 2026-11-18.7</h3>
-<p class="note">18.6 not recorded.</p>
-<h4>Added</h4>
-<ul>
-  <li>18.1: first release, a one-screen metronome for song pages.</li>
-  <li>18.2: time signatures, subdivisions, drum sounds.</li>
-  <li>18.3: song pages keep their Modal Metronome feel.</li>
-  <li>18.4: real cowbell; button renamed "More Cowbell".</li>
-</ul>
-<h4>Changed</h4>
-<ul>
-  <li>18.5: fits a Notion embed box with no scrolling.</li>
-  <li>18.7: title with logo, recorded cowbell, Kick on 1.</li>
 </ul>
 
 <!-- ============================================================ -->
