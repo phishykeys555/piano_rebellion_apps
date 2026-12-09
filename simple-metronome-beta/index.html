@@ -126,7 +126,7 @@ label.opt{cursor:default}
   <div class="opt" id="ciRow"><span class="lbl">Count-in</span><select id="ci" aria-label="Count-in"><option value="0">Off</option><option value="1">1 bar</option><option value="2">2 bars</option></select><label class="trk"><input type="checkbox" id="tr"> Speed trainer</label></div>
   <div class="opt" id="trRow" hidden><span class="lbl">Speed up</span><span class="trs" title="Starts at the speed above, speeds up, then holds at the goal"><span>to</span><input type="number" id="trg" min="30" max="400" aria-label="Goal speed"><span>by +</span><input type="number" id="tri" min="1" max="20" aria-label="BPM step"><span>every</span><select id="trb" aria-label="Bars per step"><option>1</option><option>2</option><option>4</option><option>8</option></select><span>bars</span></span></div>
   <p class="hint">Space bar starts and stops. Up and down arrows change the speed.</p>
-  <p class="appver">Simple Metronome · Version 2026-12-03.1</p>
+  <p class="appver">Simple Metronome · Version 2026-12-09.1</p>
   </div>
 </main>
 <script>
@@ -280,8 +280,9 @@ function hit(t,lv,bi,on){
   if(on&&bi===0&&first!=='none'){if(first==='kick'){if(!/^(drums|hat|ride)$/.test(snd))samp('kick_4',t,1)}else voice(first,t,3,first==='beep'?1:0.9)}
   // subdivision sound (2026-11-24.1): replaces the main sound between the beats
   if(lv===0&&subS!=='same'){if(!voice(subS,t,0,0.55))beep(t,880,0.12,0.05);return}
-  // level sound (2026-12-02.5): a voice chosen for this beat's level replaces the main sound (not with the Drum beat, where the level shapes the groove)
-  if(lv&&snd!=='drums'&&LS[lv]!=='same'){if(!voice(LS[lv],t,lv))beep(t,[880,1175,1175,1760][lv],[0.12,0.3,0.36,0.5][lv],0.05);return}
+  // level sound (2026-12-02.5): a voice chosen for this beat's level replaces the main sound. With the Drum beat (2026-12-09.1, owner pick
+  // "Layer over the drum beat") it plays on top of the groove on that level's beats instead, so the menus are never greyed out.
+  if(lv&&LS[lv]!=='same'){if(snd==='drums')voice(LS[lv],t,lv);else{if(!voice(LS[lv],t,lv))beep(t,[880,1175,1175,1760][lv],[0.12,0.3,0.36,0.5][lv],0.05);return}}
   if(snd==='click'){beep(t,[880,1175,1175,1760][lv],[0.12,0.3,0.36,0.5][lv],0.05);return}
   let ok=true;
   if(/^(wood|clave|xstick|tamb|clap|shaker|jingle|cat|dog|timp|toms|snare|bongo)$/.test(snd))ok=voice(snd,t,lv);
@@ -363,7 +364,7 @@ function setTs(v,keep){ts=v;const T=TS[ts];if(!keep)grid=LV0(ts);buildGrid();
 function setSub(v){if(v==='sw'){sub=2;sw=swAmt}else{sub=+v;sw=0}mark('sub',sub===2&&sw?'sw':sub);showSw();$('subsnd').disabled=sub===1;save();if(running)rebuild()}
 function setSnd(v){snd=v;mark('snd',snd);paintDk();save();if(running)whenLoaded(needs()).then(()=>{if(running)rebuild()});else if(ac)need(KIT[snd]||[])}
 // Additional sound: greyed out unless the sound is Drum beat
-function paintDk(){const on=snd==='drums',a=$('add');a.disabled=!on;['l3','l2','l1'].forEach(id=>{$(id).disabled=on;$(id).title=on?'With the Drum beat, the grid sets the groove\'s accents':''});$('addRow').classList.toggle('off',!on);a.value=shk&&xs?'both':shk?'shk':xs?'xs':'none'}
+function paintDk(){const on=snd==='drums',a=$('add');a.disabled=!on;['l3','l2','l1'].forEach(id=>{$(id).disabled=false;$(id).title=on?'With the Drum beat, this sound plays on top of the groove':''});$('addRow').classList.toggle('off',!on);a.value=shk&&xs?'both':shk?'shk':xs?'xs':'none'}
 seg('ts',Object.fromEntries(Object.keys(TS).map(k=>[k,TS[k].l||k])),ts,setTs);seg('sub',SUBS,sub===2&&sw?'sw':sub,setSub);showSw();seg('snd',SNDS,snd,setSnd);
 seg('first',FIRSTS,first,v=>{first=v;save();if(running)whenLoaded(needs()).then(()=>{if(running)rebuild()});else needFirst()});
 seg('subsnd',SUBSNDS,subS,v=>{subS=v;save();if(running)whenLoaded(needs()).then(()=>{if(running)rebuild()});else needFirst()});$('subsnd').disabled=sub===1;
@@ -392,7 +393,14 @@ $('slider').addEventListener('input',e=>setBpm(+e.target.value));
 $('vol').value=vol;$('vol').addEventListener('input',e=>{vol=+e.target.value;if(master)master.gain.value=Math.pow(vol/100,1.5);prepX=null;save()});
 $('go').addEventListener('click',toggle);
 // Inside Notion: scrolling away removes the embed and stops the click, so offer the same setup at the current speed in its own tab (2026-12-03.1)
-if(window.EmbedPop)EmbedPop.add($('go'),()=>{const u=new URL(location.href);u.searchParams.set('bpm',bpm);return u.href},()=>{if(running)stop()});
+// 2026-12-09.1 (owner report "don't reset the sounds"): the link names every setting. Inside Notion the frame's saved settings
+// live in storage a normal tab cannot read, so a link with only the speed opened with the default sounds.
+function popURL(){const u=new URL(location.href),P=u.searchParams,S=(k,v)=>P.set(k,String(v));
+  S('bpm',bpm);S('ts',ts);if(sub===2&&sw>0){S('sub','sw');S('sw',sw)}else{S('sub',sub);P.delete('sw')}
+  S('snd',snd);S('first',first);P.delete('kick');S('shk',shk?1:0);S('xs',xs?1:0);S('subsnd',subS);S('bu',bu);
+  S('ci',ciBars);S('tr',trOn?1:0);S('trg',trg);S('tri',tri);S('trb',trb);S('lv',grid.join(''));
+  [3,2,1].forEach(n=>{S('l'+n,LS[n]);S('v'+n,LV[n])});return u.href}
+if(window.EmbedPop)EmbedPop.add($('go'),popURL,()=>{if(running)stop()});
 // tap tempo: the average of the last few taps (a pause over 2 seconds starts over)
 let taps=[];$('tap').addEventListener('pointerdown',e=>{e.preventDefault();const t=performance.now();if(taps.length&&t-taps[taps.length-1]>2000)taps=[];taps.push(t);taps=taps.slice(-6);
   if(taps.length>1){const g=(taps[taps.length-1]-taps[0])/(taps.length-1);setBpm(60000/g)}});
