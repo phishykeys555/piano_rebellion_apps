@@ -401,7 +401,7 @@ details.how p{margin:0;padding:0 16px 12px;line-height:1.45;color:var(--muted)}
       </fieldset>
     </div>
   </details>
-  <p class="appver appverp" id="appVer">Note Sprint · Version 2026-12-02.1</p>
+  <p class="appver appverp" id="appVer">Note Sprint · Version 2026-12-09.1</p>
   </div>
   <div class="play">
 
@@ -525,12 +525,12 @@ details.how p{margin:0;padding:0 16px 12px;line-height:1.45;color:var(--muted)}
   let st={correct:0,points:0,total:0,streak:0,best:0,misses:{}};
   KEYS.forEach(([n,k])=>{const o=document.createElement("option");o.value=k;o.textContent=n+(k===0?" (no sharps or flats)":k>0?` (${k}♯)`:` (${-k}♭)`);$("keySel").appendChild(o)});
   {const o=document.createElement("option");o.value="mix";o.textContent="Mix: new key every note";$("keySel").appendChild(o)}
-  // a link can pick the answer mode, level and key (?mode=mic&level=2&key=-1): used by "Open full screen" from an embed
+  // a link can pick the answer mode, level and key (?mode=mic&level=L2&key=-1; level also takes an internal id): used by "Open full screen" from an embed
   const QS=(()=>{ try{ return new URLSearchParams(location.search) }catch(e){ return {get:()=>null} } })();
   { const ok=v=>[...$("keySel").options].some(o=>o.value===String(v)), k=QS.get("key")!=null&&ok(QS.get("key"))?QS.get("key"):store.get("key","0"); $("keySel").value=ok(k)?String(k):"0" }
   $("keySel").addEventListener("change",()=>{store.set("key",$("keySel").value);resetScore();layout();newQuestion(true)});
   const keyName=k=>(KEYS.find(x=>x[1]===k)||["C"])[0];
-  let q=null, idx=0, acc="", locked=false, timer=null, timeLeft=0, sprintOver=false, audio=null, level=String(QS.get("level")||store.get("level","6"));
+  let q=null, idx=0, acc="", locked=false, timer=null, timeLeft=0, sprintOver=false, audio=null, level=String((v=>{ const m=/^L(\d+)$/i.exec(v||""); if(!m) return v; const vis=LEVELS.filter(L=>!L.hidden&&L.id!=="C"); return (vis[+m[1]-1]||{}).id })(QS.get("level"))||store.get("level","6"));   // 2026-12-09.1: ?level=L1, L2... match the buttons on screen; plain ids still work
   if(!LEVELS.some(L=>L.id===level)) level=String(store.get("level","1")); if(!LEVELS.some(L=>L.id===level)) level="1";   // old or broken saved data never strands the app
   let arc=null, timeMax=30, qTok=0;   // challenge mode state
 
