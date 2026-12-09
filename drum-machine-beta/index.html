@@ -779,6 +779,14 @@ body.ly .chma-head{max-width:1200px;margin:0 auto}
 #ly #beat .cstrip .cc:first-child{padding-left:0;min-width:0}
 /* Big beat light in light mode: the flash stays dark, so the light text keeps its contrast (beta tester request) */
 #ly #beat.flash{background:#1c3550!important}#ly #beat.flash1{background:#4a1a16!important}
+/* 2026-12-09.2 (beta tester request): the window uses its space: bigger beat lights, chords and messages, on phone and computer */
+#ly #beat{padding:14px 16px;row-gap:14px}
+#ly #beat .dots{flex-wrap:wrap;gap:10px;margin-right:10px}#ly #beat .dot{width:26px;height:26px}
+#ly #beat .blm{font-size:17px}
+#ly #beat .cstrip .cn,#ly #beat .cstrip .cc.nxt .cn{font-size:44px}#ly #beat .cstrip .rn,#ly #beat .cstrip .cc.nxt .rn{font-size:22px}
+#ly #beat .cstrip .cc{min-width:64px;padding:2px 16px}#ly #beat .cstrip .cmode{font-size:16px}
+#ly #beat.big .dot{width:40px;height:40px}#ly #beat.big .cstrip .cn{font-size:54px}
+@media (min-width:1000px){#ly #beat{padding:18px 20px;min-height:150px!important}#ly #beat .dot{width:30px;height:30px}#ly #beat .cstrip .cn,#ly #beat .cstrip .cc.nxt .cn{font-size:52px}#ly #beat .cstrip .rn,#ly #beat .cstrip .cc.nxt .rn{font-size:25px}}
 /* tempo sheet: the number keeps its face while typing, sits on the line with BPM, the medal to its left (beta tester requests) */
 #ly .bpm{display:flex!important;align-items:baseline;justify-content:center;gap:8px}
 #ly .bpm #v,#ly .bpm #bpmIn{font:700 56px/1 var(--l-display)!important;letter-spacing:0;color:var(--l-fg)}
@@ -5494,7 +5502,7 @@ prInit();prDraw();
   if(sp.get('xp')){setSel($('xlen'),sp.get('xp'));history.replaceState(null,'',location.pathname);$('xst').textContent='Your settings from Notion are loaded. Tap Export to build and save your MP3.';setTimeout(()=>{if(window.mmShowTab)mmShowTab('Export');$('xbtn').scrollIntoView({block:'center'});$('xbtn').focus()},300)}}})();
 ['xby','xtimes','xci','bon','kon','arr','ab','cb','av','ac','prog','cprog','bpc','fe','bmode','kmode','rbars','pre','ts'].forEach(id=>{const e=$(id);if(e)e.addEventListener('change',()=>setTimeout(xInfo,0))});xInfo();
 
-</script><script>(function(){const C=['#e8412c','#f28c28','#f6c33b','#efe6d2'];document.querySelectorAll('.sec>h4').forEach((h,i)=>h.style.setProperty('--band',C[i%4]))})();</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Modal Metronome · Version 2026-12-09.1</p>
+</script><script>(function(){const C=['#e8412c','#f28c28','#f6c33b','#efe6d2'];document.querySelectorAll('.sec>h4').forEach((h,i)=>h.style.setProperty('--band',C[i%4]))})();</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Modal Metronome · Version 2026-12-09.2</p>
 <script>/* 2026-11-29.1: the sliders that follow the groove until they are touched (Loose to tight, Simple to busy). The saved value is "auto" or a number. */
 (function(){const $=id=>document.getElementById(id),sv=()=>{try{if(typeof window.save==='function')window.save()}catch(e){}};
  [['dtg','dtgr','dtga'],['kbusy','kbusyr','kbusya']].forEach(([h,r,b])=>{const H=$(h),R=$(r),B=$(b);if(!H||!R)return;
@@ -5784,14 +5792,13 @@ document.addEventListener('click',function(e){var t=e.target&&e.target.closest&&
 <div class="lsong"><button type="button" class="big style" id="lyStyle" aria-haspopup="dialog" title="A style sets the groove, the band, the sliders and starter sections in one tap"><small>Style</small><b id="lyStyleV">Rock</b></button><button type="button" class="big" id="lySong" aria-haspopup="dialog" title="Your song: save it, load it, share it"><small>Song</small><b id="lySongV">Untitled song</b></button></div>
 <h2 id="lySecH">Sections: the song plays left to right</h2>
 <div class="secs" id="lySecs" role="group" aria-labelledby="lySecH"></div>
-<div class="swrow" id="lyWholeR" hidden><span>Play the whole song (sections left to right)</span><button type="button" class="sw" id="lyWhole" role="switch" aria-checked="false" aria-label="Play the whole song"><i></i></button></div>
+<div class="swrow" id="lyWholeR" hidden><span>Play the whole song</span><button type="button" class="sw" id="lyWhole" role="switch" aria-checked="false" aria-label="Play the whole song"><i></i></button></div>
 <section class="panel" id="lyPanel" aria-label="The picked section">
 <div class="hrow"><h3 class="ptitle" id="lyPT">Verse</h3><div class="stp" role="group" aria-label="Bars in this section"><button type="button" id="lyBm" aria-label="Fewer bars">&minus;</button><span class="stpv" id="lyBarsB" role="button" tabindex="0" aria-label="Bars in this section. Tap to type a number"><b id="lyBars">8 bars</b><small id="lyLoopTag" hidden>loops</small></span><button type="button" id="lyBp" aria-label="More bars">+</button></div></div>
 <div><div class="hint" id="lyCH" style="margin-bottom:6px">Chords in this section</div><div class="chords" id="lyChords"></div></div>
 <div class="lrow"><button type="button" class="btn pri" id="lyChg" aria-haspopup="dialog">Change chords</button><span id="lyBpcSlot" style="flex:1 1 150px;min-width:0"></span></div>
 <label>Groove in this section <select id="lySecG"></select></label>
-<details class="lg secmore" id="lySecMore"><summary>Loop, move, copy, rename, remove</summary><div class="grp">
-<div class="swrow"><span>Loop this section (practice it)</span><button type="button" class="sw" id="lyLoop" role="switch" aria-checked="false" aria-label="Loop this section"><i></i></button></div>
+<details class="lg secmore" id="lySecMore"><summary>Move, copy, rename, remove</summary><div class="grp">
 <div class="lrow" id="lySecBtns"><button type="button" class="btn" id="lyEar">&#9664; Earlier</button><button type="button" class="btn" id="lyLat">Later &#9654;</button><button type="button" class="btn" id="lyCopy">Copy</button><button type="button" class="btn" id="lyRen">Rename</button><button type="button" class="btn" id="lyDel">Remove</button></div>
 </div></details>
 </section>
@@ -5853,7 +5860,8 @@ pList.addEventListener('click',e=>{const b=e.target.closest('.gi');if(!b)return;
 // style sheet
 const styTiles=E('div','tiles'),gSearch=E('input'),gList=E('div','glist');gSearch.type='search';gSearch.placeholder='Search all grooves';gSearch.setAttribute('aria-label','Search all grooves');gSearch.id='lyGS';
 group('styles','One-tap styles',[styTiles,note('A style sets the groove, the band, the sliders and starter sections in one tap.')],true);
-group('grooves','All grooves',[gSearch,gList,['pre','Groove']],false,'by family');
+group('grooves','All grooves',[gSearch,gList],false,'by family');
+{const l=fld('pre');if(l){l.hidden=true;store.appendChild(l)}} // 2026-12-09.2 (beta tester request): the list above is the menu; the Groove dropdown stays hidden as the setting
 group('time','Time and beat',[['ts','Time signature'],['b','Beats in a bar'],['sub','Smallest notes'],['sdv','Subdivide (extra pulse layer)'],['cy','Subdivide with']],false);
 // players
 const mixSlot=k=>{const d=E('div','mixslot');d.dataset.only=k;return d};
@@ -5884,7 +5892,7 @@ function ciUI(){const v=String(($('ci')||{}).value||'0');[...ciSeg.children].for
 const ciLab=E('div','lyf');{const t=E('span','tn','Count-in');if(window.mmTipBind)mmTipBind(t,'Clicks before the band comes in, so you know when to start. While the band plays, the Count-in button at the top plays a drum fill.');ciLab.appendChild(t);ciLab.appendChild(ciSeg)}
 group('m_top','Quick',[tiles,ciLab],true);
 {const x=document.querySelector('.wrap .row.exp')||($('xbtn')&&$('xbtn').closest('.row'));const bx=E('div','grp');bx.style.padding='0';for(const n of [fld('xby','Length by'),$('xtl'),$('xml'),fld('xci','Count-in on the recording'),$('xbtn'),$('xst'),$('xinfo')])if(n)bx.appendChild(n);group('m_exp','Export options',[bx],false)}
-group('m_songs','My songs',[['ps','My saved songs'],$('psl'),$('psd'),['psn'],$('pss'),$('psx'),$('psi'),$('gsh'),$('psf'),$('psq'),$('psxm'),note('Song code: one line of text that holds the whole song. Paste a code and tap Load code.'),$('cx'),$('ci2'),$('cmsg'),$('code')],false,'save, load, share');
+group('m_songs','My songs',[['ps','My saved songs'],$('psl'),$('psd'),['psn'],$('pss'),$('psx'),$('psi'),$('gsh'),$('psf'),$('psq'),$('psxm'),note('Song code: one line of text that holds the whole song. Paste a code and tap Load code.'),$('cx'),$('ci2'),$('cmsg'),$('code')],true,'save, load, share');
 group('m_prac','Practice tools',[['do','Drop-out'],['bigl','Big beat light'],$('log'),$('logclr')],false);
 const finSeg=E('div','seg2');finSeg.setAttribute('role','group');finSeg.setAttribute('aria-label','Finish');
 const mixBox=E('div','lymix');{const ms=document.querySelector('.wrap .mxsec');if(ms)mixBox.appendChild(ms)} // the whole mixer section moves: its listeners sit on the section itself
@@ -5907,11 +5915,11 @@ group('m_about','About and credits',[about],false);
 const SHEETS={tempo:['Tempo',['tempo','trainer']],key:['Key',['key','keych']],chords:['Change chords',['chords']],style:['Pick a style',['styles','grooves','time']],
  drums:['Drums',['d_kit','d_feel','d_fill','d_grid','d_mix']],perc:['Percussion',['p_inst','p_mix']],bass:['Bass',['b_snd','b_play','b_own','b_mix']],
  keys1:['Keys 1',['k1_snd','k_both','k_mix']],keys2:['Keys 2',['k2_snd','k_both','k_mix']],
- more:['Options',['m_top','m_exp','m_songs','m_dev','m_reset','m_about']],mixer:['Mixer',['m_fin','m_mix']],roll:['Piano roll',['m_ed']],prac:['Practice tools',['m_prac','keych','trainer']]};
+ more:['Options',['m_top','m_exp','m_dev','m_reset','m_about']],song:['My songs',['m_songs']],mixer:['Mixer',['m_fin','m_mix']],roll:['Piano roll',['m_ed']],prac:['Practice tools',['m_prac','keych','trainer']]};
 let curSheet='',lastFocus=null,extra=null;
 function closeSheet(){if(!curSheet)return;mixHome.appendChild(mixBox);delete mixBox.dataset.only;[...SB.children].forEach(n=>store.appendChild(n));$('lyShade').hidden=true;curSheet='';extra=null;document.documentElement.style.overflow='';try{$('chpop').hidden=true}catch(e){}if(lastFocus&&lastFocus.focus)try{lastFocus.focus({preventScroll:true})}catch(e){}}
 function openSheet(name,focusG,custom){if(curSheet)[...SB.children].forEach(n=>store.appendChild(n));else lastFocus=document.activeElement;const S=SHEETS[name];curSheet=name;
- $('lyST').textContent=custom?custom.title:S[0];$('lySheet').classList.toggle('wide',name==='more'||name==='drums'||name==='mixer'||name==='roll');
+ $('lyST').textContent=custom?custom.title:S[0];$('lySheet').classList.toggle('wide',name==='more'||name==='song'||name==='drums'||name==='mixer'||name==='roll');
  if(custom){SB.appendChild(custom.node);extra=custom.node}else for(const k of S[1])if(G[k]){SB.appendChild(G[k]);if(focusG)G[k].open=k===focusG}
  const only={drums:'drums',perc:'perc',bass:'bass',keys1:'keys',keys2:'keys',more:'',mixer:''}[name];if(only!=null&&!custom){const slot=SB.querySelector('.mixslot');if(slot){slot.appendChild(mixBox);if(only)mixBox.dataset.only=only;else delete mixBox.dataset.only;try{mixUI()}catch(e){}}}
  $('lyShade').hidden=false;document.documentElement.style.overflow='hidden';SB.scrollTop=0;if(focusG&&G[focusG])try{G[focusG].scrollIntoView({block:'start'})}catch(e){}
@@ -5920,10 +5928,10 @@ $('lyClose').onclick=closeSheet;$('lyShade').addEventListener('click',e=>{if(e.t
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&curSheet){e.stopPropagation();closeSheet()}},true);
 function openRoll(lane){openSheet('roll','m_ed');const b=document.querySelector('#ly .prlane button[data-l="'+lane+'"]');if(b)b.click()}
 window.lyOpen=openSheet;window.lyClose=closeSheet;window.lySheets=SHEETS;for(const k in G)G[k].dataset.open0=G[k].open?'1':'0';window.lySync=f=>sync(f);
-$('lyTempo').onclick=()=>openSheet('tempo');$('lyKey').onclick=()=>openSheet('key');$('lyMore').onclick=()=>openSheet('more');$('lyTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;const t=b.dataset.t;openSheet(t,t==='roll'?'m_ed':t==='prac'?'m_prac':null);if(t==='mixer'){G.m_fin.open=true;G.m_mix.open=true}});$('lyStyle').onclick=()=>openSheet('style');$('lySong').onclick=()=>openSheet('more','m_songs');$('lyChg').onclick=()=>openSheet('chords');
+$('lyTempo').onclick=()=>openSheet('tempo');$('lyKey').onclick=()=>openSheet('key');$('lyMore').onclick=()=>openSheet('more');$('lyTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;const t=b.dataset.t;openSheet(t,t==='roll'?'m_ed':t==='prac'?'m_prac':null);if(t==='mixer'){G.m_fin.open=true;G.m_mix.open=true}});$('lyStyle').onclick=()=>openSheet('style');$('lySong').onclick=()=>openSheet('song'); /* 2026-12-09.2 (beta tester request): My songs left the More menu; the Song button is its one door */$('lyChg').onclick=()=>openSheet('chords');
 $('lyCi').onclick=()=>{if(typeof playing!=='undefined'&&playing){const f=$('fnow');if(f)f.click();return}const c=$('ci');c.value=String((+c.value+1)%3);fire(c);top()};
 // More: the three big tiles
-[['Export MP3','with the options below',()=>{$('xbtn').click();G.m_exp.open=true}],['Save song','on this device',()=>{G.m_songs.open=true;const n=$('psn');if(n&&!n.value.trim()){n.scrollIntoView({block:'center'});n.focus()}else $('pss').click()}],['Share link','opens this exact song',()=>{$('gsh').click();G.m_songs.open=true}]].forEach(([t,s,fn])=>{const b=E('button','tile','<b>'+t+'</b><small>'+s+'</small>');b.type='button';b.onclick=fn;tiles.appendChild(b)});
+[['Export MP3','with the options below',()=>{$('xbtn').click();G.m_exp.open=true}],['Save song','on this device',()=>{openSheet('song');const n=$('psn');if(n&&!n.value.trim()){n.scrollIntoView({block:'center'});n.focus()}else $('pss').click()}],['Share link','opens this exact song',()=>{$('gsh').click();openSheet('song')}]].forEach(([t,s,fn])=>{const b=E('button','tile','<b>'+t+'</b><small>'+s+'</small>');b.type='button';b.onclick=fn;tiles.appendChild(b)});
 // Finish
 [['punchy','Standard'],['loud','Hot']].forEach(([v,t])=>{const b=btn(t,()=>{setv('fin',v);try{mixApply()}catch(e){}sv();finUI()},'');b.dataset.v=v;finSeg.appendChild(b)});
 function finUI(){const v=($('fin')||{}).value==='loud'?'loud':'punchy';[...finSeg.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v?'true':'false'))}
@@ -5955,7 +5963,11 @@ function applyStyle(i){const [name,g,bp,v,c,o]=STY[i],P_=typeof P!=='undefined'?
  try{autoUI()}catch(e){}pick=0;lastSong=null;sync(true);sv();closeSheet()}
 STY.forEach((s,i)=>{const b=E('button','tile','<b>'+s[0]+'</b>');b.type='button';b.onclick=()=>applyStyle(i);b.dataset.n=s[0];styTiles.appendChild(b)});
 // all grooves, by family, with a search box
-function grooveList(){const pre=$('pre'),q=gSearch.value.trim().toLowerCase();let h='';for(const og of pre.querySelectorAll('optgroup')){const it=[...og.children].filter(o=>!q||o.textContent.toLowerCase().includes(q)||og.label.toLowerCase().includes(q));if(!it.length)continue;h+='<h4>'+esc(og.label)+'</h4>';for(const o of it)h+='<button type="button" class="gi" data-v="'+esc(o.value)+'" aria-pressed="'+(o.value===pre.value?'true':'false')+'">'+esc(o.textContent)+'</button>'}gList.innerHTML=h||'<p class="note">No groove with that name.</p>'}
+// 2026-12-09.2 (beta tester request): one folding group per family, all closed; a search opens the families with a match and hides the rest; clearing it closes them again.
+const gOpen=new Set();let gQ='';
+function grooveList(){const pre=$('pre'),q=gSearch.value.trim().toLowerCase();if(!q&&gQ)gOpen.clear();gQ=q;let h='';for(const og of pre.querySelectorAll('optgroup')){const it=[...og.children].filter(o=>!q||o.textContent.toLowerCase().includes(q)||og.label.toLowerCase().includes(q));if(!it.length)continue;const has=[...og.children].some(o=>o.value===pre.value);
+ h+='<details class="pgrp ggrp" data-g="'+esc(og.label)+'"'+(q||gOpen.has(og.label)?' open':'')+'><summary>'+esc(og.label)+(has?' <small>picked</small>':'')+'</summary><div class="glist">';for(const o of it)h+='<button type="button" class="gi" data-v="'+esc(o.value)+'" aria-pressed="'+(o.value===pre.value?'true':'false')+'">'+esc(o.textContent)+'</button>';h+='</div></details>'}gList.innerHTML=h||'<p class="note">No groove with that name.</p>'}
+gList.addEventListener('toggle',e=>{const d=e.target;if(!gQ&&d&&d.classList&&d.classList.contains('ggrp')){if(d.open)gOpen.add(d.dataset.g);else gOpen.delete(d.dataset.g)}},true);
 gSearch.addEventListener('input',grooveList);gList.addEventListener('click',e=>{const b=e.target.closest('.gi');if(!b)return;$('stl').value='';setv('pre',b.dataset.v);grooveList();top();sv()});
 G.grooves.addEventListener('toggle',()=>{if(G.grooves.open)grooveList()});
 $('pre').addEventListener('change',()=>{if(!applying&&!(typeof restoring!=='undefined'&&restoring)){const s=song();if(!s.legacy){s.m=$('pre').value;commit(s,true)}}});
@@ -5984,7 +5996,7 @@ function secUI(){const s=song(),box=$('lySecs');if(pick>=s.s.length)pick=s.s.len
  s.s.forEach((x,i)=>{h+='<button type="button" class="chip'+(i===playK?' playing':'')+'" data-i="'+i+'" aria-pressed="'+(i===pick?'true':'false')+'"><b>'+esc(secName(x))+'</b><small>'+x.b+' bar'+(x.b===1?'':'s')+(loopsAt(s,i)?' · loops':'')+'</small></button>'});
  h+='<button type="button" class="chip add" id="lyAdd" aria-haspopup="dialog"><b>+ Add</b></button>';box.innerHTML=h;
  const x=s.s[pick];$('lyPT').textContent=secName(x);if(!barsEd)$('lyBars').textContent=x.b+' bar'+(x.b===1?'':'s');$('lyLoopTag').hidden=!loopsAt(s,pick);
- $('lyLoop').setAttribute('aria-checked',!s.w&&s.lp===pick?'true':'false');{const one=s.s.length<2;$('lyWhole').setAttribute('aria-checked',s.w?'true':'false');$('lyWholeR').hidden=one;$('lySecH').textContent=one?'Sections':s.w?'Sections: the song plays left to right':'Sections: Play loops the one you pick'}$('lyEar').disabled=pick===0;$('lyLat').disabled=pick===s.s.length-1;$('lyDel').disabled=s.s.length<2;
+ {const one=s.s.length<2;$('lyWhole').setAttribute('aria-checked',s.w?'true':'false');$('lyWholeR').hidden=one;$('lySecH').textContent=one?'Sections':s.w?'Sections: the song plays left to right':'Sections: Play loops the one you pick'}$('lyEar').disabled=pick===0;$('lyLat').disabled=pick===s.s.length-1;$('lyDel').disabled=s.s.length<2;
  const sg=$('lySecG');if(sg.dataset.built!=='1'){let o='<option value="main">The style\'s main groove</option><option value="light">Lighter (the same groove, played down)</option><option value="big">Bigger (the same groove, lifted)</option><option value="half">Half-time</option><option value="drop">Drums drop out</option>';for(const og of $('pre').querySelectorAll('optgroup')){o+='<optgroup label="'+esc(og.label)+'">';for(const q of og.children)o+='<option value="'+esc(q.value)+'">'+esc(q.textContent)+'</option>';o+='</optgroup>'}sg.innerHTML=o;sg.dataset.built='1'}
  sg.value=[...sg.options].some(o=>o.value===x.g)?x.g:'main';chordsUI()}
 function keyName(){try{if(typeof parentName==='string'&&parentName&&!(typeof playing!=='undefined'&&playing&&$('kcm').value!=='off'))return parentName.replace(/b$/,'\u266d').replace(/#$/,'\u266f')}catch(e){}const o=$('key').selectedOptions[0];if(!o)return 'C';const pr=o.textContent.trim().split(' / ');let fl=false;try{fl=['c4','dn','wd'].includes($('kcm').value)&&typeof playing!=='undefined'&&playing}catch(e){}return pr[fl&&pr[1]?1:0]} /* key changes downward or round the 4ths read in flats (B♭, E♭), upward ones in sharps (2026-12-04.3) */
@@ -5997,7 +6009,7 @@ $('lyBarsB').addEventListener('click',barsType);$('lyBarsB').addEventListener('k
 $('lyBm').onclick=()=>edit((s,x)=>{const i=BARS.findIndex(b=>b>=x.b);x.b=BARS[Math.max(0,(i<0?BARS.length:i)-1)]});
 $('lyBp').onclick=()=>edit((s,x)=>{const n=BARS.find(b=>b>x.b);x.b=n||x.b});
 $('lySecG').onchange=()=>edit((s,x)=>{x.g=$('lySecG').value});
-$('lyLoop').onclick=()=>edit(s=>{if(!s.w&&s.lp===pick)s.w=1;else s.w=0;remember(s.w)});
+/* 2026-12-09.2 (beta tester request): the "Loop this section" switch is gone. With "Play the whole song" off, Play loops the section you pick (lp), as before. */
 const remember=w=>{try{localStorage.setItem('drumMachine:songMode',w?'1':'0')}catch(e){}};
 $('lyWhole').onclick=()=>{const s=song();if(s.legacy&&s.s.length<2)return;edit(s2=>{s2.w=s2.w?0:1;remember(s2.w)})};
 $('lyEar').onclick=()=>{if(pick>0)edit(s=>{const a=s.s.splice(pick,1)[0];s.s.splice(pick-1,0,a);if(s.lp===pick)s.lp=pick-1;else if(s.lp===pick-1)s.lp=pick;pick--})};
@@ -6061,7 +6073,7 @@ function cards(){try{
  {const k=C.drums,on=!MIX.d.m;k.sw.setAttribute('aria-checked',on?'true':'false');k.c.classList.toggle('off',!on);if(document.activeElement!==k.vol)k.vol.value=dB2x(MIX.d.v);k.busy.value=av('dbusy',50);let kn='';try{const id=$('kit').value==='auto'?nkId():$('kit').value;kn=optName('kit',id||$('kit').value)}catch(e){}k.sub.textContent=($('kit').value==='auto'?'Auto · ':'')+(kn||'Kit')+(on?'':' · off');k.auto.setAttribute('aria-pressed',isA('dbusy')&&isA('dtg')?'true':'false')}
  {const k=C.perc,on=!MIX.p.m;k.sw.setAttribute('aria-checked',on?'true':'false');k.c.classList.toggle('off',!on);if(document.activeElement!==k.vol)k.vol.value=dB2x(MIX.p.v);const pb=av('pbusy',typeof pbDef==='function'?pbDef():50);k.busy.value=pb;k.tight.value=isA('ptg')?(typeof tgV==='function'?tgV():50):+$('ptg').value;
   const names=[];try{for(const r in ROWN)if(grid[r]&&grid[r].some(x=>x>0)&&!names.includes(ROWN[r]))names.push(ROWN[r]);if(pb>50){if(!names.includes('shaker'))names.push('shaker');if(pb>=70&&!names.includes('tambourine'))names.push('tambourine');if(pb>=90&&!names.includes('cowbell'))names.push('cowbell')}}catch(e){}
-  const t=names.length?names.slice(0,3).join(', '):'No percussion in this groove · slide towards Busy to add some';k.sub.textContent=on?t.charAt(0).toUpperCase()+t.slice(1):'Off';k.c.classList.toggle('off',!on||!names.length); /* 2026-12-02.2 (owner report): greyed when the groove has none, so it no longer reads as playing */k.auto.setAttribute('aria-pressed',isA('pbusy')&&isA('ptg')?'true':'false')}
+  const t=names.length?names.slice(0,3).join(', '):'No percussion in this groove · slide toward Busy to add some';k.sub.textContent=on?t.charAt(0).toUpperCase()+t.slice(1):'Off';k.c.classList.toggle('off',!on||!names.length); /* 2026-12-02.2 (owner report): greyed when the groove has none, so it no longer reads as playing */k.auto.setAttribute('aria-pressed',isA('pbusy')&&isA('ptg')?'true':'false')}
  {const k=C.bass,on=$('bon').checked;k.sw.setAttribute('aria-checked',on?'true':'false');k.c.classList.toggle('off',!on);k.reg.value=Math.max(0,['low','normal','high'].indexOf($('brange').value));let bn='';try{const a=$('bt').value==='auto';bn=(a?'Auto · ':'')+optName('bt',a?bassSoundsFor()[0]:$('bt').value)}catch(e){}k.sub.textContent=on?bn:'Off';k.auto.setAttribute('aria-pressed',+$('bbusy').value===50&&$('brange').value==='normal'?'true':'false')}
  let cf=null;try{cf=kCfg()}catch(e){}
  [0,1].forEach(p=>{const k=C['keys'+(p+1)],c=cf&&cf[p],on=!!(c&&c.on&&$('kon').checked);k.want=on;k.sw.setAttribute('aria-checked',on?'true':'false');k.c.classList.toggle('off',!on);const bid=p?'k2busy':'k1busy',hidd=p?'k2har':'k1har',rid=p?'k2reg':'k1reg';
@@ -6094,8 +6106,7 @@ const stopWatch=setInterval(()=>{try{if(!(typeof playing!=='undefined'&&playing)
  tip($('lyBandH'),'The band: one card per player. Switch a player on or off, set its volume, and use its sliders. The arrow opens all of its options.');
  tip($('lyCH'),'The chords this section plays, in order, with their numbers in the key. Tap Change chords to pick a progression or type your own.');
  tip($('lyBV').querySelector('span'),'Band volume: how loud the whole app plays on this device.');
- const sw=$('lyLoop')&&$('lyLoop').previousElementSibling;tip(sw,'Loop this section: Play repeats only this section, so you can practice it. Off: the whole song plays from left to right.');
- const wh=$('lyWhole')&&$('lyWhole').previousElementSibling;tip(wh,'Play the whole song: the sections play in order, left to right, then start over. Off: Play loops the section you pick.');
+ const wh=$('lyWhole')&&$('lyWhole').previousElementSibling;tip(wh,'Play the whole song: the sections play in order, left to right, then start over. Off: Play loops the section you pick, so you can practice it.');
  const gl=$('lySecG')&&$('lySecG').closest('label');if(gl){const n=[...gl.childNodes].find(x=>x.nodeType===3&&x.textContent.trim());if(n){const t=E('span','',n.textContent.trim());n.replaceWith(t);tip(t,'Groove in this section: the style\'s main groove, a lighter or bigger version of it, half-time, a drop-out, or any other groove.')}}
  const tb=$('lyTabs');if(tb){tb.querySelector('[data-t="mixer"]').title='Mixer: the finish (Standard or Hot) and the full mixer';tb.querySelector('[data-t="roll"]').title='Piano roll: write your own bass or keys part';tb.querySelector('[data-t="prac"]').title='Practice tools: key changes, tempo trainer, drop-out, big beat light and your practice log'}}
 sync(true);setTimeout(()=>sync(),600);setTimeout(()=>sync(),2000);
@@ -6199,21 +6210,22 @@ function ui(){if(!box)return;sw.setAttribute('aria-checked',J.on?'true':'false')
  for(const k in arcB)arcB[k].setAttribute('aria-pressed',String(J.arc?J.arc.min===+k:k==='0'));
  for(const k in brkB)brkB[k].setAttribute('aria-pressed',String(!!(J.brk&&J.brk.mode===k)||J.brkReq===k));
  roomS.setAttribute('aria-checked',J.room?'true':'false');pushS.setAttribute('aria-checked',J.push?'true':'false');
- let t='';if(!J.on)t='Off: the band plays your own settings.';else if(!live())t='Press Play: the band starts at '+NAMES[L]+'.';
+ /* 2026-12-09.2 (beta tester request): no status line while Jam is off or stopped (How it works explains it); it shows only live news (breakdown, Auto build, the next level). */
+ let t='';if(!J.on||!live())t='';
  else if(J.brk){const left=Math.max(0,J.brk.end-barN)*mb();t=BRK[J.brk.mode].t+': back in '+left+' bar'+(left===1?'':'s')+' (tap it again to come back sooner)'}
  else if(J.brkReq)t=BRK[J.brkReq].t+' from the next bar';
  else if(J.at>=0)t='Going to '+NAMES[L]+' on the next bar line';
  else if(J.arc&&J.arc.start>=0){const m0=(barN-J.arc.start)*mb(),a=arcAt(m0),mins=m0*Math.max(1,beats/mb())/bpm;t='Auto build '+J.arc.min+' min · '+Math.floor(mins)+':'+String(Math.floor(mins%1*60)).padStart(2,'0')+' in'+(J.msg?' · '+J.msg:'')}
- else t=J.msg||'Level '+L+': '+NAMES[L];
- st.textContent=t}
+ else t=J.msg||'';
+ st.textContent=t;st.hidden=!t}
 function build(){const host=$('lyBandH');if(!host||box)return;const col=host.closest('.colB')||host.parentNode;
- const css=document.createElement('style');css.textContent='.jam{border:1px solid var(--line,#3334);border-radius:14px;padding:12px;margin:0 0 14px}.jam .jh{display:flex;align-items:center;gap:10px}.jam h2{margin:0;flex:1}.jam .jl{font-weight:700;font-variant-numeric:tabular-nums}.jam input[type=range]{width:100%;margin:10px 0 4px}.jam .jt{display:flex;justify-content:space-between;font-size:12px;opacity:.7}.jam .jrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.jam .jrow>span{font-size:13px;opacity:.8;margin-right:4px}.jam .btn[aria-pressed=true]{outline:2px solid currentColor}.jam .jst{font-size:13px;margin-top:10px;min-height:1.3em}.jam .swrow{margin-top:8px}.jam:not(.on) .jbody{opacity:.75}';document.head.appendChild(css);
+ const css=document.createElement('style');css.textContent='.jam{border:1px solid var(--line,#3334);border-radius:14px;padding:12px;margin:0 0 14px}.jam .jh{display:flex;align-items:center;gap:10px}.jam h2{margin:0;flex:1}.jam .jl{font-weight:700;font-variant-numeric:tabular-nums}.jam .jfr{display:flex;align-items:center;gap:12px;margin:10px 0 0}.jam .jfc{flex:1;min-width:0}.jam .jfr .jl{flex:none;min-width:6.5em;text-align:right;white-space:nowrap}.jam input[type=range]{width:100%;margin:0 0 4px}.jam .jt{display:flex;justify-content:space-between;font-size:12px;opacity:.7}.jam .jrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.jam .jrow>span{font-size:13px;opacity:.8;margin-right:4px;flex-basis:100%}.jam .jg{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%;max-width:420px}.jam .jg .btn{width:100%}.jam .btn[aria-pressed=true]{outline:2px solid currentColor}.jam .jst{font-size:13px;margin-top:10px;min-height:1.3em}.jam .swrow{margin-top:8px}.jam:not(.on) .jbody{opacity:.75}';document.head.appendChild(css);
  box=document.createElement('section');box.className='jam';box.id='jamBox';box.setAttribute('aria-label','Jam intensity');
- box.innerHTML='<div class="jh"><h2>Jam</h2><span class="jl" id="jamLv"></span><button type="button" class="sw" id="jamSw" role="switch" aria-checked="false" aria-label="Jam intensity on or off"><i></i></button></div>'+
- '<div class="jbody"><input type="range" id="jamFad" min="0" max="10" step="1" aria-label="Intensity"><div class="jt"><span>Space</span><span>Riding</span><span>Peak</span></div>'+
- '<div class="jrow" id="jamArcR"><span>Auto build</span></div><div class="jrow" id="jamBrkR"><span>Breakdown</span></div><div class="jst" id="jamSt" role="status" aria-live="polite"></div>'+
- '<div class="swrow"><span>Leave room for me (keys stay mid and lighter from 7 up)</span><button type="button" class="sw" id="jamRoom" role="switch" aria-checked="true" aria-label="Leave room for me"><i></i></button></div>'+
- '<div class="swrow"><span>Push the tempo +2 into the peak</span><button type="button" class="sw" id="jamPush" role="switch" aria-checked="false" aria-label="Push the tempo into the peak"><i></i></button></div>'+
+ box.innerHTML='<div class="jh"><h2>Jam</h2><button type="button" class="sw" id="jamSw" role="switch" aria-checked="false" aria-label="Jam intensity on or off"><i></i></button></div>'+
+ '<div class="jbody"><div class="jfr"><div class="jfc"><input type="range" id="jamFad" min="0" max="10" step="1" aria-label="Intensity"><div class="jt"><span>Space</span><span>Riding</span><span>Peak</span></div></div><span class="jl" id="jamLv"></span></div>'+
+ '<div class="jrow" id="jamArcR"><span>Auto build</span></div><div class="jrow"><span>Breakdown</span><div class="jg" id="jamBrkR"></div></div><div class="jst" id="jamSt" role="status" aria-live="polite"></div>'+
+ '<div class="swrow"><span id="jamRoomL">Leave room for me</span><button type="button" class="sw" id="jamRoom" role="switch" aria-checked="true" aria-label="Leave room for me"><i></i></button></div>'+
+ '<div class="swrow"><span id="jamPushL">Push tempo at the peak</span><button type="button" class="sw" id="jamPush" role="switch" aria-checked="false" aria-label="Push the tempo into the peak"><i></i></button></div>'+
  '<details class="howto"><summary>How it works</summary><div class="hint">Move Intensity and the band changes on the next bar line, with a fill into it (and a crash from 6 up). Auto build plays a whole jam: it builds, peaks, releases, breaks down, builds again and ends on a Hose peak that holds until you move the fader. Moving the fader takes over from Auto build. Stash grooves switch to the Stash peak groove from 7 up. While Jam is on it drives the band\'s busy sliders, volumes, fills and cymbals; your own settings come back when you stop or switch Jam off, and they are never saved over.</div></details></div>';
  col.insertBefore(box,host.closest('.hrow')||host);
  fad=$('jamFad');lv=$('jamLv');st=$('jamSt');sw=$('jamSw');roomS=$('jamRoom');pushS=$('jamPush');
@@ -6222,6 +6234,9 @@ function build(){const host=$('lyBandH');if(!host||box)return;const col=host.clo
  const mk=(row,t,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=t;b.onclick=fn;$(row).appendChild(b);return b};
  for(const [k,t] of [['0','Off'],['5','5 min'],['10','10 min'],['15','15 min']])arcB[k]=mk('jamArcR',t,()=>jamArc(+k));
  for(const k in BRK)brkB[k]=mk('jamBrkR',BRK[k].t,()=>jamBreak(k));
+ {const tip=(el,t)=>{if(el&&window.mmTipBind){el.classList.add('tn');mmTipBind(el,t)}};
+  tip($('jamRoomL'),'Leave room for me: the keys stay in the middle of the keyboard and play lighter from level 7 up, so there is space for you to play.');
+  tip($('jamPushL'),'Push tempo at the peak: the tempo goes up 2 BPM at levels 9 and 10, and comes back down when the level drops.')}
  ui();setInterval(()=>{if(J.on&&live())ui()},1000)}
 if(document.readyState==='loading')addEventListener('DOMContentLoaded',build);else build();
 setTimeout(build,500);
