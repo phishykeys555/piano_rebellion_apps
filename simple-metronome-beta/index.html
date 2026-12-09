@@ -58,6 +58,8 @@ label.opt{cursor:default}
 .bpmsl::-webkit-slider-thumb{-webkit-appearance:none;width:46px;height:46px;margin-top:-19px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);background:var(--on) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 46'%3E%3Ctext x='23' y='27.5' text-anchor='middle' font-family='Helvetica,Arial,sans-serif' font-size='12' font-weight='700' fill='white'%3EBPM%3C/text%3E%3C/svg%3E") center/100% no-repeat}
 .bpmsl::-moz-range-thumb{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);background:var(--on) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 46'%3E%3Ctext x='23' y='27.5' text-anchor='middle' font-family='Helvetica,Arial,sans-serif' font-size='12' font-weight='700' fill='white'%3EBPM%3C/text%3E%3C/svg%3E") center/100% no-repeat}
 .hint{font-size:13px;color:var(--mut);text-align:center;margin:0}
+.cpl{display:block;margin:10px auto 0;min-height:44px;padding:0 16px;border-radius:12px;font-size:15px;font-weight:600;background:transparent;border:1px solid var(--on);color:var(--on)}
+.cpbox{width:100%;margin-top:8px;font-size:13px;border-radius:10px;padding:8px;box-sizing:border-box}
 @media (hover:none){.hint{display:none}}
 .L,.R{display:contents}
 .top{width:100%;display:flex;align-items:center;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--bd)}
@@ -110,6 +112,7 @@ label.opt{cursor:default}
   <input type="range" id="slider" class="bpmsl" min="30" max="240" step="1" value="70" aria-label="Speed in beats per minute">
   <div class="vol"><svg class="vi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg><input type="range" id="vol" min="0" max="100" value="80" aria-label="Volume"><svg class="vi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></div>
   <button class="go" id="go">Start</button>
+  <button class="cpl" id="cp" type="button">Copy my settings link</button><textarea id="cpbox" class="cpbox" rows="3" readonly hidden aria-label="Settings link"></textarea>
   </div>
   <div class="R">
   <label class="opt"><span class="lbl">Time signature</span><select id="ts"></select></label>
@@ -126,13 +129,19 @@ label.opt{cursor:default}
   <div class="opt" id="ciRow"><span class="lbl">Count-in</span><select id="ci" aria-label="Count-in"><option value="0">Off</option><option value="1">1 bar</option><option value="2">2 bars</option></select><label class="trk"><input type="checkbox" id="tr"> Speed trainer</label></div>
   <div class="opt" id="trRow" hidden><span class="lbl">Speed up</span><span class="trs" title="Starts at the speed above, speeds up, then holds at the goal"><span>to</span><input type="number" id="trg" min="30" max="400" aria-label="Goal speed"><span>by +</span><input type="number" id="tri" min="1" max="20" aria-label="BPM step"><span>every</span><select id="trb" aria-label="Bars per step"><option>1</option><option>2</option><option>4</option><option>8</option></select><span>bars</span></span></div>
   <p class="hint">Space bar starts and stops. Up and down arrows change the speed.</p>
-  <p class="appver">Simple Metronome · Version 2026-12-09.1</p>
+  <p class="appver">Simple Metronome · Version 2026-12-09.2</p>
   </div>
 </main>
 <script>
 (function(){
 const $=id=>document.getElementById(id), KEY='chma-simple-metronome';
-const QS=new URLSearchParams(location.search);
+let QS=new URLSearchParams(location.search);
+// 2026-12-09.2 (owner request): a link remembers the last settings used on it. The saved copy is keyed by the link as opened (ORIGQ). Opening that same
+// link again restores the last settings exactly, speed included; a changed link (new speed, new preset) starts fresh from the link. A link made by
+// "Copy my settings link" or "Play in its own tab" names every setting, so it opens with exactly those. The address bar also follows the settings.
+const ORIGQ=location.search, MKEY='chma-simple-metronome:links';
+const memGet=()=>{try{return JSON.parse(localStorage.getItem(MKEY)||'{}')||{}}catch(e){return {}}};
+if(ORIGQ){const m=memGet()[ORIGQ];if(m&&m.q){QS=new URLSearchParams(m.q)}}
 let saved={}; try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}
 // time signatures: n beats of 1/d. In x/8 each click is an eighth note; acc = the beats that start a group (accented)
 // 9/8a (2026-12-02.2, owner request): 9/8 grouped 2+2+2+3 (Blue Rondo, counted 12 12 12 123); not compound, each click is an eighth and the BPM counts the eighth. l = the menu label
@@ -197,7 +206,16 @@ const LV={3:lvq('v3'),2:lvq('v2'),1:lvq('v1')};
 const swText=v=>v<30?'Light':v<55?'Medium':v<75?'Triplet':'Hard';
 // a song link does not overwrite the saved settings just by opening; anything changed by hand after it loads saves as before
 let ready=false;
-const save=()=>{if(PRE&&!ready)return;try{localStorage.setItem(KEY,JSON.stringify({bpm,ts,sub,snd,vol,first,shk,xs,subS,sw,bu,ci:ciBars,tr:trOn,trg,tri,trb,lv:grid.join(''),lvTs:ts,l3:LS[3],l2:LS[2],l1:LS[1],v3:LV[3],v2:LV[2],v1:LV[1]}))}catch(e){}};
+function stateParams(P){const S=(k,v)=>P.set(k,String(v));
+  S('bpm',bpm);S('ts',ts);if(sub===2&&sw>0){S('sub','sw');S('sw',sw)}else{S('sub',sub);P.delete('sw')}
+  S('snd',snd);S('first',first);P.delete('kick');S('shk',shk?1:0);S('xs',xs?1:0);S('subsnd',subS);S('bu',bu);
+  S('ci',ciBars);S('tr',trOn?1:0);S('trg',trg);S('tri',tri);S('trb',trb);S('lv',grid.join(''));
+  [3,2,1].forEach(n=>{S('l'+n,LS[n]);S('v'+n,LV[n])});return P}
+let urlT=null;
+const keepLink=()=>{if(!ready)return;clearTimeout(urlT);urlT=setTimeout(()=>{try{const q=stateParams(new URLSearchParams(QS)).toString();
+  if(ORIGQ){const M=memGet();delete M[ORIGQ];M[ORIGQ]={q,t:Date.now()};const ks=Object.keys(M);if(ks.length>20)ks.sort((a,b)=>M[a].t-M[b].t).slice(0,ks.length-20).forEach(k=>delete M[k]);localStorage.setItem(MKEY,JSON.stringify(M))}
+  history.replaceState(null,'',location.pathname+'?'+q+location.hash)}catch(e){}},300)};
+const save=()=>{keepLink();if(PRE&&!ready)return;try{localStorage.setItem(KEY,JSON.stringify({bpm,ts,sub,snd,vol,first,shk,xs,subS,sw,bu,ci:ciBars,tr:trOn,trg,tri,trb,lv:grid.join(''),lvTs:ts,l3:LS[3],l2:LS[2],l1:LS[1],v3:LV[3],v2:LV[2],v1:LV[1]}))}catch(e){}};
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){} // iPhone: sound even with the ringer switch on silent (and it pauses music playing elsewhere; see shared/bgaudio.js)
 let ac=null,master=null,running=false,C=null,OUT=null;
 // Background play (2026-11-19): iPad/iPhone freeze page timers when you switch apps, so the bar is rendered once and looped on the audio engine (no timers needed to keep time)
@@ -395,12 +413,12 @@ $('go').addEventListener('click',toggle);
 // Inside Notion: scrolling away removes the embed and stops the click, so offer the same setup at the current speed in its own tab (2026-12-03.1)
 // 2026-12-09.1 (owner report "don't reset the sounds"): the link names every setting. Inside Notion the frame's saved settings
 // live in storage a normal tab cannot read, so a link with only the speed opened with the default sounds.
-function popURL(){const u=new URL(location.href),P=u.searchParams,S=(k,v)=>P.set(k,String(v));
-  S('bpm',bpm);S('ts',ts);if(sub===2&&sw>0){S('sub','sw');S('sw',sw)}else{S('sub',sub);P.delete('sw')}
-  S('snd',snd);S('first',first);P.delete('kick');S('shk',shk?1:0);S('xs',xs?1:0);S('subsnd',subS);S('bu',bu);
-  S('ci',ciBars);S('tr',trOn?1:0);S('trg',trg);S('tri',tri);S('trb',trb);S('lv',grid.join(''));
-  [3,2,1].forEach(n=>{S('l'+n,LS[n]);S('v'+n,LV[n])});return u.href}
+function popURL(){const u=new URL(location.href);stateParams(u.searchParams);return u.href}
 if(window.EmbedPop)EmbedPop.add($('go'),popURL,()=>{if(running)stop()});
+// Copy my settings link (2026-12-09.2): the whole setup in one link to text to a student. Inside Notion the clipboard can be blocked, so the link shows in a box to copy.
+$('cp').addEventListener('click',async()=>{const u=popURL(),b=$('cp');let ok=false;try{await navigator.clipboard.writeText(u);ok=true}catch(e){}
+  if(!ok){const t=$('cpbox');t.hidden=false;t.value=u;t.focus();t.select();try{ok=document.execCommand('copy')}catch(e){}}
+  b.textContent=ok?'Link copied':'Select the link below and copy it';clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent='Copy my settings link'},3000)});
 // tap tempo: the average of the last few taps (a pause over 2 seconds starts over)
 let taps=[];$('tap').addEventListener('pointerdown',e=>{e.preventDefault();const t=performance.now();if(taps.length&&t-taps[taps.length-1]>2000)taps=[];taps.push(t);taps=taps.slice(-6);
   if(taps.length>1){const g=(taps[taps.length-1]-taps[0])/(taps.length-1);setBpm(60000/g)}});
