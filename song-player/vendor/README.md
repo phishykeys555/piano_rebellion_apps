@@ -60,6 +60,14 @@ MVSep Mega 53 / wind / bowed-strings, Banquet, ACMID SCNet, AudioSep). They stay
 Checks: the ONNX graph against PyTorch on a 7.8 s piece agrees to within 1.7e-4 (max abs). In the browser, after the JS STFT/iSTFT,
 the result is 66 dB SNR against PyTorch `HTDemucs.forward`. A whole clip comes out within 49 dB (drums) of `demucs.apply.apply_model(shifts=0, overlap=0.25)`.
 
+## Basic Pitch (audio to MIDI)
+Spotify's Basic Pitch note transcriber, ONNX build from the `basic_pitch` 0.4.0 pip wheel (`icassp_2022/nmp.onnx`). Apache 2.0, Copyright 2022 Spotify AB; license text at `models/basic-pitch/LICENSE`.
+It runs on the same onnxruntime-web runtime as the splitter, fully in the browser. Nothing leaves the device.
+
+| file | bytes | sha256 |
+|---|---|---|
+| models/basic-pitch/nmp.onnx | 230444 | 2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec |
+
 ## Hosting
 All files are served by GitHub Pages from this repo, on the same origin as the page. That means no CORS and no third-party CDN,
 and it works inside the Notion embed. The first split downloads the runtime (15 MB) plus one model: Detailed 6 parts 60 MB, or Classic 4 parts 88 MB. Models are kept in the

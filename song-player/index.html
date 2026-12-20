@@ -86,6 +86,7 @@ button:focus-visible,.ghostbtn:focus-visible,select:focus-visible,input:focus-vi
 button,a,label,summary,select,input{-webkit-tap-highlight-color:transparent}
 @media (max-width:440px){.ctl{grid-template-columns:60px 40px 1fr 40px}}
 /* part splitter (any song with no parts yet) */
+#music [hidden]{display:none}#music{background:var(--c-panel2);border:1px solid var(--c-line);border-radius:16px;padding:12px;margin-top:16px}#music .row{margin-top:8px}#music .sec{margin-top:0}#music input[type=range]{vertical-align:middle;width:110px}#music button[disabled]{opacity:.5}#music .nw{display:inline-flex;gap:6px;align-items:center}
 #splitBox{background:var(--c-panel2);border:1px solid var(--c-line);border-radius:16px;padding:12px;margin-top:16px}
 #splitBox .row{margin-top:8px}#splitBox .row:first-child{margin-top:0}#splitBtn{padding:0 14px}
 #splitInfo{margin:0 0 4px;font-size:13px;color:var(--c-ink)}#splitBar{width:100%;height:10px;accent-color:var(--c-act);margin-top:4px}
@@ -113,6 +114,7 @@ button,a,label,summary,select,input{-webkit-tap-highlight-color:transparent}
 <div id="splitBox" hidden><div class="row"><button id="splitBtn">✂ Split into parts</button><span class="hint" id="splitHint">Drums, bass, vocals, guitar, piano and the rest, made on this device.</span></div>
 <div id="splitAsk" hidden><div id="splitPick" role="radiogroup" aria-label="How many parts"></div><p id="splitInfo"></p><div class="row"><button id="splitGo">Start splitting</button><button id="splitNo">Not now</button><a class="ghostbtn" id="splitFull" target="_blank" rel="noopener" hidden>↗ Open full screen</a></div></div>
 <div id="splitRun" hidden><progress id="splitBar" max="1000" value="0"></progress><div class="row"><span class="hint" id="splitSt" role="status" aria-live="polite"></span><button id="splitCancel">✕ Cancel</button></div></div></div>
+<div id="music"></div>
 <div class="row" id="xrow"><button id="xbtn" disabled>⬇ Export MP3</button><span id="xrep" hidden><select id="xn" aria-label="How many times to repeat the section"><option value="1">section once</option><option value="2">section 2×</option><option value="4" selected>section 4×</option><option value="8">section 8×</option><option value="16">section 16×</option></select></span><span class="hint" id="xst" role="status" aria-live="polite">Saves exactly what you hear: speed, key and parts.</span></div>
 <div class="row"><label class="ghostbtn" for="file" tabindex="0" role="button">📂 Load your own MP3</label><input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav,.aac" hidden><span class="hint" id="fileTxt">Any song on this device. It stays on your device and is never uploaded.</span></div>
 <div class="hint" id="splitStore" hidden><span id="splitStoreTxt"></span><button id="splitClear">Clear stored splits</button></div>
@@ -188,9 +190,9 @@ let jumpUntil=0,jumpN=0;function jump(o){const n=++jumpN;jumpUntil=performance.n
 
 // parts are stored at half scale (6 dB headroom) so peaks above full scale never clip; boost = how much the files were turned down
 const toI16=(f,k)=>{const o=new Int16Array(f.length),m=16384*k;for(let i=0;i<f.length;i++){const v=Math.round(f[i]*m);o[i]=v>32767?32767:v<-32768?-32768:v}return o};
-let curList=null,curBoost=1;
+let curList=null,curBoost=1,MU=null;
 let loadGen=0;
-async function loadParts(list,boost=1){cancelX();if(lastX){URL.revokeObjectURL(lastX.url);lastX=null;$('xst').textContent='Saves exactly what you hear: speed, key and parts.'} /* a finished MP3 belongs to the last song */const gen=++loadGen;curList=list;curBoost=boost;ready=false;$('play').disabled=true;$('xbtn').disabled=true;await engine();if(playing)stop();
+async function loadParts(list,boost=1){cancelX();if(lastX){URL.revokeObjectURL(lastX.url);lastX=null;$('xst').textContent='Saves exactly what you hear: speed, key and parts.'} /* a finished MP3 belongs to the last song */const gen=++loadGen;curList=list;curBoost=boost;if(MU)MU.refresh();ready=false;$('play').disabled=true;$('xbtn').disabled=true;await engine();if(playing)stop();
  await node.setStems([]); // free the last song before decoding the next one
  const n=list.length,many=n>1,msg=d=>status(many?'Loading the song… '+d+' of '+n+' parts':'Loading the song…');msg(0);
  const raw=list.map(p=>typeof p.src==='string'?fetch(p.src).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}):p.src.arrayBuffer());raw.forEach(q=>q.catch(()=>{}));
@@ -228,7 +230,7 @@ let wake=0;function start(){if(!ready)return;unlock();BGH.unlock();status('');cl
 function stop(){if(!node)return;clearTimeout(wake);pos=now();if(!own&&S)POS.set(pos);jump({active:false}); /* late reports from the running engine would move the paused spot back */playing=false;$('play').textContent='▶';$('play').setAttribute('aria-label','Play')}
 $('play').onclick=async()=>{if(!ready)return;if(playing)stop();else start()};
 function onLoop(){if($('ramp').checked){const mx=+$('rampMax').value,nv=Math.min(mx,+$('speed').value+ +$('rampStep').value);$('speed').value=nv;apply()}}
-let lastTxt='',lastVal=-1;function tick(){if(ready){const t=now(),tx=fmt(t),v=Math.round(1000*t/dur);if(tx!==lastTxt){$('cur').textContent=lastTxt=tx}if(v!==lastVal&&!scrub){$('seek').value=lastVal=v}
+let lastTxt='',lastVal=-1;function tick(){if(ready){const t=now(),tx=(MU&&MU.tick(t,rate()),fmt(t)),v=Math.round(1000*t/dur);if(tx!==lastTxt){$('cur').textContent=lastTxt=tx}if(v!==lastVal&&!scrub){$('seek').value=lastVal=v}
   if(playing){if(!own&&S&&performance.now()-posSaved>1000){posSaved=performance.now();POS.set(t)}if(t+0.25<lastPos)onLoop(); // wrapped back to the loop start
    if(A!=null&&B!=null&&!$('loop').checked&&t>=B)stop();else if(t>=dur-0.15&&!$('loop').checked){stop();seek(0)}
    lastPos=t}}
@@ -280,7 +282,7 @@ if(!S){$('title').textContent=qs?'Song not found':'Song Dissector';$('sub').text
 else{document.title=S.t+' · Song Dissector';$('title').textContent=S.t;$('sub').textContent=S.sub||'Play-along';if(S.tracks){const tk=$('trk');tk.hidden=false;S.tracks.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n;b.className=i===TI?'on':'';b.setAttribute('aria-pressed',i===TI);b.onclick=()=>{if(i===TI)return;const q=new URLSearchParams(location.search);q.set('t',i);location.search=q.toString()};tk.appendChild(b)})}restore();apply();
  restName=S.rest||'other';const pl=(S.parts||[]).map(k=>({k,src:'audio/'+id+'/'+k+'.mp3',boost:S.boost||1}));
  L0=S.rest?[{k:'mix',src:'audio/'+id+'/mix.mp3',boost:1}].concat(pl):pl.length?pl:[{k:'mix',src:S.f,boost:1}];
- if(!XP){arm(L0,1);const p0=AT!=null?AT:POS.get();if(p0!=null&&p0>2){pos=p0;$('cur').textContent=fmt(p0);status('Tap "▶" to pick up at '+fmt(p0)+'.')}}
+ if(MU)MU.refresh(); if(!XP){arm(L0,1);const p0=AT!=null?AT:POS.get();if(p0!=null&&p0>2){pos=p0;$('cur').textContent=fmt(p0);status('Tap "▶" to pick up at '+fmt(p0)+'.')}}
  else{ // opened from the Export button inside Notion: load and make the MP3 right away (no sound needed), then Save takes one tap
   if([...$('xn').options].some(o=>+o.value===XP))$('xn').value=XP;setTimeout(async()=>{try{await loadParts(await Split.withStored(L0,CK,status),1);$('play').onclick=()=>{if(!ready)return;if(playing)stop();else start()};$('xbtn').scrollIntoView({block:'center'});exportMp3()}catch(e){if(e&&e.message==='superseded')return;console.error(e);err('The song didn’t load. Check your connection and reload the page.');status('')}},0)}}
 // Inside Notion: scrolling away removes the embed and stops the sound, so offer the same song and spot in its own tab (2026-12-03.3)
@@ -379,7 +381,8 @@ SP=Split.attachUI({$,inFrame,auto:QP.get('split')==='1',ready:()=>ready,parts:()
  source:()=>own?(ownFile?{src:ownFile,name:ownFile.name}:null):S?{src:curList&&curList.length===1?curList[0].src:S.f,name:CK}:null,
  fullUrl:()=>own||!S?null:fullUrl(0)+'&split=1',
  useParts:async list=>{const was=playing,at=now();await loadParts(list,1);seek(at);if(was)start()}});
+import('./music.js').then(m=>{MU=m.mountMusic($('music'),{sources:()=>(curList||L0||[]).map(p=>({k:p.k,kind:p.k==='mix'?'mix':p.k,label:p.k==='mix'?'Whole song':(PN[p.k]||p.k),src:p.src})),title:()=>(S&&S.t)||(ownFile&&ownFile.name&&ownFile.name.replace(/\.[^.]+$/,''))||'Song',hasRest:()=>{const l=curList||L0;return !!(l&&l.length>1&&l[0].k==='mix'&&restName)},err:m=>{err(m)}})}).catch(e=>{$('music').hidden=true;console.warn('music panel',e)});
 window.__sp={exp:exportMp3,ctx:()=>ctx,lastX:()=>lastX,level:()=>{if(!an)return 0;const b=new Float32Array(2048);an.getFloatTimeDomainData(b);let q=0;for(const v of b)q+=v*v;return Math.sqrt(q/2048)},solo:i=>{if(i<0)sset.clear();else if(sset.has(i))sset.delete(i);else sset.add(i);sendGains()},mute:(i,v)=>{muted[i]=v;sendGains()},split:Split,state:()=>({ready,playing,pos:now(),dur,A,B,parts,gains:gains(),eng:engineGains()}),seek,start,stop,bg:()=>Object.assign(BGH.debug()||{},{gain:gain&&gain.gain.value})};
-</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:12px 0 8px;font-family:ui-monospace,Menlo,monospace">Song Dissector · Version 2026-12-11.1</p><p class="appver" style="text-align:center;font-size:10px;opacity:.5;margin:0 0 10px">Time-stretch: Signalsmith Stretch (MIT). Part splitting: Demucs v4 by Meta AI (code MIT): htdemucs_6s for 6 parts (weights CC BY-NC 4.0, per its author) and htdemucs for 4 parts, run on your device with ONNX Runtime Web (MIT, Microsoft).</p>
+</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:12px 0 8px;font-family:ui-monospace,Menlo,monospace">Song Dissector · Version 2026-12-20.1</p><p class="appver" style="text-align:center;font-size:10px;opacity:.5;margin:0 0 10px">Time-stretch: Signalsmith Stretch (MIT). Part splitting: Demucs v4 by Meta AI (code MIT): htdemucs_6s for 6 parts (weights CC BY-NC 4.0, per its author) and htdemucs for 4 parts, run on your device with ONNX Runtime Web (MIT, Microsoft).</p>
 <style>.chma-share{margin-left:auto;min-height:44px;padding:0 12px;white-space:nowrap}</style><script src="../shared/share.js"></script><script>/* Share this app: a small button in the brand header, next to the version (shared/share.js adds the short link + studio site). A song opened from a ?s= link adds its own link as an extra line. */(function(){function add(){try{if(window.chmaHead)chmaHead()}catch(e){}const h=document.querySelector(".chma-head");if(!h||h.querySelector(".chma-share"))return;const b=document.createElement("button");b.type="button";b.className="chma-share";b.textContent="Share this app";b.setAttribute("aria-label","Share this app");b.addEventListener("click",()=>{let t="Song Dissector: slow any song down, change the key, loop a section, and split it into parts.";try{const s=window.__songShare&&window.__songShare();if(s)t+="\n"+s.t+": "+s.u}catch(e){}chmaShare.share({app:"song-player",text:t})});h.insertBefore(b,h.querySelector(".chma-ver"))}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",add);else add()})();</script>
 </body></html>
