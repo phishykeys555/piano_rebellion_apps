@@ -89,6 +89,7 @@ button:focus-visible,.ghostbtn:focus-visible,select:focus-visible,input:focus-vi
 button,a,label,summary,select,input{-webkit-tap-highlight-color:transparent}
 @media (max-width:440px){.ctl{grid-template-columns:60px 40px 1fr 40px}}
 /* part splitter (any song with no parts yet) */
+#music [hidden]{display:none}#music{background:var(--c-panel2);border:1px solid var(--c-line);border-radius:16px;padding:12px;margin-top:16px}#music .row{margin-top:8px}#music .sec{margin-top:0}#music input[type=range]{vertical-align:middle;width:110px}#music button[disabled]{opacity:.5}#music .nw{display:inline-flex;gap:6px;align-items:center}
 #splitBox{background:var(--c-panel2);border:1px solid var(--c-line);border-radius:16px;padding:12px;margin-top:16px}
 #splitBox .row{margin-top:8px}#splitBox .row:first-child{margin-top:0}#splitBtn{padding:0 14px}
 #splitInfo{margin:0 0 4px;font-size:13px;color:var(--c-ink)}#splitBar{width:100%;height:10px;accent-color:var(--c-act);margin-top:4px}
@@ -111,11 +112,12 @@ button,a,label,summary,select,input{-webkit-tap-highlight-color:transparent}
 <div class="row"><button id="back">↺ 10 s</button><button id="fwd">10 s ↻</button><button id="setA">Set A</button><button id="setB">Set B</button><button id="clrAB">Clear A-B</button><label class="chk"><input type="checkbox" id="loop" checked> Loop</label></div>
 <div class="hint" id="abTxt" style="margin-top:4px">Loop a tough section: tap "Set A" at its start, "Set B" at its end.</div>
 <div class="row"><label class="chk"><input type="checkbox" id="ramp"> Speed up each loop by</label><select id="rampStep" aria-label="Speed-up step"><option value="2">2%</option><option value="5" selected>5%</option><option value="10">10%</option></select><span class="nw"><span class="hint">until</span> <select id="rampMax" aria-label="Top speed"><option value="100" selected>100%</option><option value="110">110%</option><option value="125">125%</option></select></span><button id="reset">Reset</button></div>
-<div id="mix" hidden><div class="sec">PARTS <span class="hint">split from the record: turn any part down, mute it, or solo it</span></div>
+<div id="mix" hidden><div class="sec">PARTS <span class="hint">split from the record: turn any part down, mute it, or solo it (solo as many as you like)</span></div>
 <div class="chips" id="mixChips" style="margin-left:0"></div><div id="parts"></div></div>
 <div id="splitBox" hidden><div class="row"><button id="splitBtn">✂ Split into parts</button><span class="hint" id="splitHint">Drums, bass, vocals, guitar, piano and the rest, made on this device.</span></div>
 <div id="splitAsk" hidden><div id="splitPick" role="radiogroup" aria-label="How many parts"></div><p id="splitInfo"></p><div class="row"><button id="splitGo">Start splitting</button><button id="splitNo">Not now</button><a class="ghostbtn" id="splitFull" target="_blank" rel="noopener" hidden>↗ Open full screen</a></div></div>
 <div id="splitRun" hidden><progress id="splitBar" max="1000" value="0"></progress><div class="row"><span class="hint" id="splitSt" role="status" aria-live="polite"></span><button id="splitCancel">✕ Cancel</button></div></div></div>
+<div id="music"></div>
 <div class="row" id="xrow"><button id="xbtn" disabled>⬇ Export MP3</button><span id="xrep" hidden><select id="xn" aria-label="How many times to repeat the section"><option value="1">section once</option><option value="2">section 2×</option><option value="4" selected>section 4×</option><option value="8">section 8×</option><option value="16">section 16×</option></select></span><span class="hint" id="xst" role="status" aria-live="polite">Saves exactly what you hear: speed, key and parts.</span></div>
 <div class="row"><label class="ghostbtn" for="file" tabindex="0" role="button">📂 Load your own MP3</label><input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav,.aac" hidden><span class="hint" id="fileTxt">Any song on this device. It stays on your device and is never uploaded.</span></div>
 <div class="hint" id="splitStore" hidden><span id="splitStoreTxt"></span><button id="splitClear">Clear stored splits</button></div>
@@ -131,6 +133,10 @@ const SONGS={
  'save-your-tears':{t:'Save Your Tears',sub:'Backing track · full speed, no click',f:'audio/save-your-tears/mix.mp3',parts:['drums','bass','guitar'],rest:'other',boost:2},
  'sunday-afternoon':{t:'Sunday Afternoon',sub:'Bossa nova drum groove · 120 BPM',f:'audio/sunday-afternoon.mp3',parts:[]},
  'sail':{t:'Sail',sub:'Original record',f:'audio/sail.mp3',parts:[]},
+ 'canon':{t:'Canon in D',sub:'Practice recording · slow it down with Speed',f:'audio/canon.mp3',parts:[]},
+ 'uprising':{t:'Uprising',sub:'Original record · slow it down with Speed',f:'audio/uprising.mp3',parts:[]},
+ 'midnight-sun':{t:'Midnight Sun',sub:'Original record · slow it down with Speed',f:'audio/midnight-sun.mp3',parts:[]},
+ 'tape-machine':{t:'Tape Machine',sub:'Original record · slow it down with Speed',f:'audio/tape-machine.mp3',parts:[]},
  'scientist':{t:'The Scientist',sub:'Custom backing track',parts:[],tracks:[['With vocals','audio/scientist/vocals.mp3'],['No vocals','audio/scientist/novocals.mp3'],['No piano or vocals','audio/scientist/nopiano.mp3']]}
 };
 const PN={vocals:'Vocals',drums:'Drums',bass:'Bass',piano:'Piano',guitar:'Guitar',other:'Everything else',mix:'Full record'};
@@ -148,7 +154,7 @@ const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search).ge
 // Songs with tracks (2026-12-03.2): ?t=<n> picks one; each track has its own split cache.
 const TI=S&&S.tracks?Math.max(0,Math.min(S.tracks.length-1,parseInt(new URLSearchParams(location.search).get('t'))||0)):0,CK='song:'+id+(TI?'~'+TI:'');if(S&&S.tracks)S.f=S.tracks[TI][1];
 const IVN={0:'original key',1:'half step up',2:'whole step up',3:'minor 3rd up',4:'major 3rd up',5:'4th up',6:'tritone up','-1':'half step down','-2':'whole step down','-3':'minor 3rd down','-4':'major 3rd down','-5':'4th down','-6':'tritone down'};
-let an=null,src=[],restName='other',ctx=null,node=null,gain=null,A=null,B=null,dur=0,playing=false,pos=0,posAt=0,lastPos=0,parts=[],pg=[],solo=-1,muted=[],ready=false,SP=null;let KEY='songplayer:'+id;
+let an=null,src=[],restName='other',ctx=null,node=null,gain=null,A=null,B=null,dur=0,playing=false,pos=0,posAt=0,lastPos=0,parts=[],pg=[],solo=-1,sset=new Set(),muted=[],ready=false,SP=null;let KEY='songplayer:'+id;
 // Saved settings: checked field by field (an old or broken save never breaks the page), kept in memory too (private mode blocks storage)
 const num=(x,lo,hi)=>{if(x===null||x===''||typeof x==='boolean')return null;x=+x;return isFinite(x)&&x>=lo&&x<=hi?x:null};
 function clean(o){const r={};if(!o||typeof o!=='object'||Array.isArray(o))return r;const s=num(o.s,40,130),k=num(o.k,-6,6),v=num(o.v,0,150),A=num(o.A,0,36000),B=num(o.B,0,36000),so=num(o.solo,-1,31);
@@ -187,9 +193,9 @@ let jumpUntil=0,jumpN=0;function jump(o){const n=++jumpN;jumpUntil=performance.n
 
 // parts are stored at half scale (6 dB headroom) so peaks above full scale never clip; boost = how much the files were turned down
 const toI16=(f,k)=>{const o=new Int16Array(f.length),m=16384*k;for(let i=0;i<f.length;i++){const v=Math.round(f[i]*m);o[i]=v>32767?32767:v<-32768?-32768:v}return o};
-let curList=null,curBoost=1;
+let curList=null,curBoost=1,MU=null;
 let loadGen=0;
-async function loadParts(list,boost=1){cancelX();if(lastX){URL.revokeObjectURL(lastX.url);lastX=null;$('xst').textContent='Saves exactly what you hear: speed, key and parts.'} /* a finished MP3 belongs to the last song */const gen=++loadGen;curList=list;curBoost=boost;ready=false;$('play').disabled=true;$('xbtn').disabled=true;await engine();if(playing)stop();
+async function loadParts(list,boost=1){cancelX();if(lastX){URL.revokeObjectURL(lastX.url);lastX=null;$('xst').textContent='Saves exactly what you hear: speed, key and parts.'} /* a finished MP3 belongs to the last song */const gen=++loadGen;curList=list;curBoost=boost;if(MU)MU.refresh();ready=false;$('play').disabled=true;$('xbtn').disabled=true;await engine();if(playing)stop();
  await node.setStems([]); // free the last song before decoding the next one
  const n=list.length,many=n>1,msg=d=>status(many?'Loading the song… '+d+' of '+n+' parts':'Loading the song…');msg(0);
  const raw=list.map(p=>typeof p.src==='string'?fetch(p.src).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}):p.src.arrayBuffer());raw.forEach(q=>q.catch(()=>{}));
@@ -200,18 +206,18 @@ async function loadParts(list,boost=1){cancelX();if(lastX){URL.revokeObjectURL(l
  if(gen!==loadGen)throw new Error('superseded');
  const len=Math.min(...bufs.map(b=>b[0].length));const stems=bufs.map(b=>b.map(x=>x.length>len?x.slice(0,len):x));
  dur=await node.setStems(stems,stems.flat().map(x=>x.buffer));src=list.map(p=>p.k);parts=src[0]==='mix'&&src.length>1?src.slice(1).concat(restName):src.slice();
- const sv=LS.get();pg=(sv.pg&&sv.pg.length===parts.length)?sv.pg:parts.map(()=>100);muted=(sv.muted&&sv.muted.length===parts.length)?sv.muted:parts.map(()=>false);solo=sv.solo!=null&&sv.solo<parts.length?sv.solo:-1;
+ const sv=LS.get();pg=(sv.pg&&sv.pg.length===parts.length)?sv.pg:parts.map(()=>100);muted=(sv.muted&&sv.muted.length===parts.length)?sv.muted:parts.map(()=>false);solo=sv.solo!=null&&sv.solo<parts.length?sv.solo:-1;sset=new Set(solo>=0?[solo]:[]);
  if(A!=null&&A>=dur-0.5)A=B=null;if(B!=null&&B>dur)B=null;
  buildMix();$('dur').textContent=fmt(dur);pos=Math.min(pos,dur);ready=true;$('play').disabled=false;$('xbtn').disabled=false;status('');showAB();apply();if(SP)SP.refresh()}
-function gains(){return parts.map((_,i)=>solo>=0?(i===solo?pg[i]/100:0):(muted[i]?0:pg[i]/100))}
+function gains(){return parts.map((_,i)=>muted[i]?0:(sset.size&&!sset.has(i))?0:pg[i]/100)}
 // engine gains: with a 'rest' part the first track is the whole record, so rest = record - parts
 function engineGains(){const u=gains();if(src[0]!=='mix'||src.length<2)return u;const r=u[u.length-1];return [r].concat(u.slice(0,-1).map(g=>g-r))}
-function sendGains(){if(node&&node.setGains)node.setGains(engineGains());BGH.update();[...$('parts').children].forEach((r,i)=>{r.classList.toggle('off',gains()[i]===0);const m=r.querySelector('.m'),so=r.querySelector('.s');m.classList.toggle('on',muted[i]);so.classList.toggle('on',solo===i);m.setAttribute('aria-pressed',!!muted[i]);so.setAttribute('aria-pressed',solo===i)});save()}
-const PRESETS=[['Full band',()=>{solo=-1;muted=parts.map(()=>false)}],['No piano (you play it)',()=>{solo=-1;muted=parts.map(k=>k==='piano')},'piano'],['Piano only',()=>{solo=parts.indexOf('piano')},'piano'],['No guitar (you play it)',()=>{solo=-1;muted=parts.map(k=>k==='guitar')},'guitar'],['Guitar only',()=>{solo=parts.indexOf('guitar')},'guitar'],['No vocals',()=>{solo=-1;muted=parts.map(k=>k==='vocals')},'vocals'],['Vocals only',()=>{solo=parts.indexOf('vocals')},'vocals'],['Drums + bass',()=>{solo=-1;muted=parts.map(k=>k!=='drums'&&k!=='bass')},'drums'],['No drums',()=>{solo=-1;muted=parts.map(k=>k==='drums')},'vocals']];
+function sendGains(){solo=sset.size?Math.min(...sset):-1;if(node&&node.setGains)node.setGains(engineGains());BGH.update();[...$('parts').children].forEach((r,i)=>{r.classList.toggle('off',gains()[i]===0);const m=r.querySelector('.m'),so=r.querySelector('.s');m.classList.toggle('on',muted[i]);so.classList.toggle('on',sset.has(i));m.setAttribute('aria-pressed',!!muted[i]);so.setAttribute('aria-pressed',sset.has(i))});save()}
+const PRESETS=[['Full band',()=>{solo=-1;sset.clear();muted=parts.map(()=>false)}],['No piano (you play it)',()=>{solo=-1;sset.clear();muted=parts.map(k=>k==='piano')},'piano'],['Piano only',()=>{solo=parts.indexOf('piano');sset=new Set(solo>=0?[solo]:[])},'piano'],['No guitar (you play it)',()=>{solo=-1;sset.clear();muted=parts.map(k=>k==='guitar')},'guitar'],['Guitar only',()=>{solo=parts.indexOf('guitar');sset=new Set(solo>=0?[solo]:[])},'guitar'],['No vocals',()=>{solo=-1;sset.clear();muted=parts.map(k=>k==='vocals')},'vocals'],['Vocals only',()=>{solo=parts.indexOf('vocals');sset=new Set(solo>=0?[solo]:[])},'vocals'],['Drums + bass',()=>{solo=-1;sset.clear();muted=parts.map(k=>k!=='drums'&&k!=='bass')},'drums'],['No drums',()=>{solo=-1;sset.clear();muted=parts.map(k=>k==='drums')},'vocals']];
 function buildMix(){PN.other=parts.includes('guitar')||parts.includes('piano')?'Other':'Everything else';const box=$('parts');box.innerHTML='';$('mix').hidden=parts.length<2;$('mixChips').innerHTML='';
  PRESETS.forEach(([n,f,need])=>{if(need&&!parts.includes(need))return;const b=document.createElement('button');b.textContent=n;b.onclick=()=>{f();sendGains()};$('mixChips').appendChild(b)});
  parts.forEach((k,i)=>{const r=document.createElement('div');r.className='part';r.innerHTML=`<b>${partLabel(k)}</b><input type="range" min="0" max="150" step="5" value="${pg[i]}" aria-label="${PN[k]||k} volume"><button class="m" aria-label="Mute ${PN[k]||k}">M</button><button class="s" aria-label="Solo ${PN[k]||k}">S</button>`;
-  r.querySelector('input').oninput=e=>{pg[i]=+e.target.value;sendGains()};r.querySelector('.m').onclick=()=>{muted[i]=!muted[i];if(solo===i)solo=-1;sendGains()};r.querySelector('.s').onclick=()=>{solo=solo===i?-1:i;sendGains()};box.appendChild(r)});sendGains()}
+  r.querySelector('input').oninput=e=>{pg[i]=+e.target.value;sendGains()};r.querySelector('.m').onclick=()=>{muted[i]=!muted[i];sendGains()};r.querySelector('.s').onclick=()=>{if(sset.has(i))sset.delete(i);else sset.add(i);sendGains()};box.appendChild(r)});sendGains()}
 function loopRange(){if(!$('loop').checked)return [0,0];return A!=null&&B!=null?[A,B]:[0,dur]}
 function apply(){const r=rate(),k=semi(),kk=+$('key').value,tc=+$('tune').value;
  if(node){const [ls,le]=loopRange();node.schedule({rate:r,semitones:k,loopStart:ls,loopEnd:le});if(gain&&!BGH.on)gain.gain.setTargetAtTime(vol(),ctx.currentTime,0.02)}BGH.update();
@@ -227,7 +233,7 @@ let wake=0;function start(){if(!ready)return;unlock();BGH.unlock();status('');cl
 function stop(){if(!node)return;clearTimeout(wake);pos=now();if(!own&&S)POS.set(pos);jump({active:false}); /* late reports from the running engine would move the paused spot back */playing=false;$('play').textContent='▶';$('play').setAttribute('aria-label','Play')}
 $('play').onclick=async()=>{if(!ready)return;if(playing)stop();else start()};
 function onLoop(){if($('ramp').checked){const mx=+$('rampMax').value,nv=Math.min(mx,+$('speed').value+ +$('rampStep').value);$('speed').value=nv;apply()}}
-let lastTxt='',lastVal=-1;function tick(){if(ready){const t=now(),tx=fmt(t),v=Math.round(1000*t/dur);if(tx!==lastTxt){$('cur').textContent=lastTxt=tx}if(v!==lastVal&&!scrub){$('seek').value=lastVal=v}
+let lastTxt='',lastVal=-1;function tick(){if(ready){const t=now(),tx=(MU&&MU.tick(t,rate()),fmt(t)),v=Math.round(1000*t/dur);if(tx!==lastTxt){$('cur').textContent=lastTxt=tx}if(v!==lastVal&&!scrub){$('seek').value=lastVal=v}
   if(playing){if(!own&&S&&performance.now()-posSaved>1000){posSaved=performance.now();POS.set(t)}if(t+0.25<lastPos)onLoop(); // wrapped back to the loop start
    if(A!=null&&B!=null&&!$('loop').checked&&t>=B)stop();else if(t>=dur-0.15&&!$('loop').checked){stop();seek(0)}
    lastPos=t}}
@@ -239,7 +245,7 @@ const nudge=(i,d)=>{const el=$(i);el.value=Math.max(+el.min,Math.min(+el.max,+el
 ['speed','key','tune','vol'].forEach(i=>$(i).oninput=apply);
 $('sdn').onclick=()=>nudge('speed',-5);$('sup').onclick=()=>nudge('speed',5);$('kdn').onclick=()=>nudge('key',-1);$('kup').onclick=()=>nudge('key',1);$('tdn').onclick=()=>nudge('tune',-5);$('tup').onclick=()=>nudge('tune',5);$('vdn').onclick=()=>nudge('vol',-10);$('vup').onclick=()=>nudge('vol',10);
 $('back').onclick=()=>seek(now()-10);$('fwd').onclick=()=>seek(now()+10);
-$('reset').onclick=()=>{$('speed').value=100;$('key').value=0;$('tune').value=0;$('vol').value=100;$('ramp').checked=false;A=B=null;solo=-1;muted=parts.map(()=>false);pg=parts.map(()=>100);buildMix();showAB();apply()};
+$('reset').onclick=()=>{$('speed').value=100;$('key').value=0;$('tune').value=0;$('vol').value=100;$('ramp').checked=false;A=B=null;solo=-1;sset.clear();muted=parts.map(()=>false);pg=parts.map(()=>100);buildMix();showAB();apply()};
 $('loop').onchange=()=>{apply()};
 function showAB(){const xr=$('xrep');if(xr)xr.hidden=!(A!=null&&B!=null);const el=$('ab');if(A!=null&&dur){const b=B!=null?B:now();el.style.display='block';el.style.left=(100*A/dur)+'%';el.style.width=Math.max(0.5,100*(b-A)/dur)+'%'}else el.style.display='none';
  $('abTxt').textContent=A==null?'Loop a tough section: tap "Set A" at its start, "Set B" at its end.':B==null?'A = '+fmt(A)+'. Now tap "Set B" at the end of the section.':'Looping '+fmt(A)+' to '+fmt(B)+'.';apply()}
@@ -279,11 +285,19 @@ if(!S){$('title').textContent=qs?'Song not found':'Song Dissector';$('sub').text
 else{document.title=S.t+' · Song Dissector';$('title').textContent=S.t;$('sub').textContent=S.sub||'Play-along';if(S.tracks){const tk=$('trk');tk.hidden=false;S.tracks.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n;b.className=i===TI?'on':'';b.setAttribute('aria-pressed',i===TI);b.onclick=()=>{if(i===TI)return;const q=new URLSearchParams(location.search);q.set('t',i);location.search=q.toString()};tk.appendChild(b)})}restore();apply();
  restName=S.rest||'other';const pl=(S.parts||[]).map(k=>({k,src:'audio/'+id+'/'+k+'.mp3',boost:S.boost||1}));
  L0=S.rest?[{k:'mix',src:'audio/'+id+'/mix.mp3',boost:1}].concat(pl):pl.length?pl:[{k:'mix',src:S.f,boost:1}];
- if(!XP){arm(L0,1);const p0=AT!=null?AT:POS.get();if(p0!=null&&p0>2){pos=p0;$('cur').textContent=fmt(p0);status('Tap "▶" to pick up at '+fmt(p0)+'.')}}
+ if(MU)MU.refresh(); if(!XP){arm(L0,1);const p0=AT!=null?AT:POS.get();if(p0!=null&&p0>2){pos=p0;$('cur').textContent=fmt(p0);status('Tap "▶" to pick up at '+fmt(p0)+'.')}}
  else{ // opened from the Export button inside Notion: load and make the MP3 right away (no sound needed), then Save takes one tap
   if([...$('xn').options].some(o=>+o.value===XP))$('xn').value=XP;setTimeout(async()=>{try{await loadParts(await Split.withStored(L0,CK,status),1);$('play').onclick=()=>{if(!ready)return;if(playing)stop();else start()};$('xbtn').scrollIntoView({block:'center'});exportMp3()}catch(e){if(e&&e.message==='superseded')return;console.error(e);err('The song didn’t load. Check your connection and reload the page.');status('')}},0)}}
 // Inside Notion: scrolling away removes the embed and stops the sound, so offer the same song and spot in its own tab (2026-12-03.3)
 if(window.EmbedPop)EmbedPop.add(document.querySelector('.transport'),()=>own||!S?location.origin+location.pathname:fullUrl(0,ready?now():pos),()=>{if(playing)stop()});
+// Copy my settings link (2026-12-10.2, owner request): the song with the speed, key, tune, loop and parts as set now, to paste into a song page or text to a student. Inside Notion the clipboard can be blocked, so the link also shows in a box.
+function addCopyLink(){const tr=document.querySelector('.transport');if(!tr||!S||own)return;const b=document.createElement('button');b.type='button';b.id='cpl';b.className='ghostbtn';b.textContent='Copy my settings link';b.style.margin='8px 0 0';
+ const box=document.createElement('textarea');box.readOnly=true;box.hidden=true;box.rows=3;box.style.cssText='width:100%;margin-top:8px;font-size:13px;box-sizing:border-box';
+ const host=document.querySelector('.chma-pop')||tr;host.parentNode.insertBefore(b,host.nextSibling);b.parentNode.insertBefore(box,b.nextSibling);
+ b.addEventListener('click',async()=>{const u=fullUrl(0,0);let ok=false;try{await navigator.clipboard.writeText(u);ok=true}catch(e){}
+  if(!ok){box.hidden=false;box.value=u;box.focus();box.select();try{ok=document.execCommand('copy')}catch(e){}}
+  b.textContent=ok?'Link copied':'Select the link below and copy it';clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent='Copy my settings link'},3000)})}
+setTimeout(addCopyLink,0); // after the page's own state is set up
 // Load your own song: decoded on this device only, never uploaded. Same speed, key and loop controls.
 $('file').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value=''; /* picking the same file again works too */if(!f)return;
  const name=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim()||'Your song';KEY='songplayer:own:'+f.name;
@@ -341,7 +355,7 @@ async function exportMp3(){if(xRun){cancelX();return}if(!ready||!curList)return;
    const e=enc.encodeBuffer(m<blk?li.subarray(0,m):li,m<blk?ri.subarray(0,m):ri);if(e.length)ps.push(new Uint8Array(e));
    if(i%(blk*100)===0){xst.textContent='Making the MP3… '+Math.round(100*i/N)+'%';await new Promise(z=>setTimeout(z,0));chk()}}
   const e=enc.flush();if(e.length)ps.push(new Uint8Array(e));
-  const u=gains(),nm=q=>(PN[q]||q).toLowerCase(),pOff=parts.filter((_,i)=>u[i]===0),pOn=parts.filter((_,i)=>u[i]>0),desc=solo>=0?(PN[parts[solo]]||parts[solo])+' only':!pOff.length?'':pOn.length<=pOff.length?pOn.map(nm).join(' + ')+' only':pOff.map(q=>'no '+nm(q)).join(' ');
+  const u=gains(),nm=q=>(PN[q]||q).toLowerCase(),pOff=parts.filter((_,i)=>u[i]===0),pOn=parts.filter((_,i)=>u[i]>0),desc=sset.size?[...sset].sort((a,b)=>a-b).map(q=>nm(parts[q])).join(' + ')+' only':!pOff.length?'':pOn.length<=pOff.length?pOn.map(nm).join(' + ')+' only':pOff.map(q=>'no '+nm(q)).join(' ');
   const fn=[$('title').textContent,Math.round(r*100)+'%',k?(k>0?'+':'')+k+' key':'',desc,sec?fmt(a0).replace(':','m')+'-'+fmt(a1).replace(':','m')+(reps>1?' x'+reps:''):''].filter(Boolean).join(' - ').replace(/[^\w\-+% ]+/g,'').replace(/\s+/g,' ').trim()+'.mp3';
   if(lastX)URL.revokeObjectURL(lastX.url);const blob=new Blob(ps,{type:'audio/mpeg'});lastX={blob,fn,url:URL.createObjectURL(blob)};
   xst.innerHTML='Ready: '+(blob.size/1048576).toFixed(1)+' MB · <button type="button" id="xsave" style="padding:0 12px">Save MP3…</button>';$('xsave').onclick=saveX;
@@ -370,8 +384,9 @@ SP=Split.attachUI({$,inFrame,auto:QP.get('split')==='1',ready:()=>ready,parts:()
  source:()=>own?(ownFile?{src:ownFile,name:ownFile.name}:null):S?{src:curList&&curList.length===1?curList[0].src:S.f,name:CK}:null,
  fullUrl:()=>own||!S?null:fullUrl(0)+'&split=1',
  useParts:async list=>{const was=playing,at=now();await loadParts(list,1);seek(at);if(was)start()}});
-window.__sp={exp:exportMp3,ctx:()=>ctx,lastX:()=>lastX,level:()=>{if(!an)return 0;const b=new Float32Array(2048);an.getFloatTimeDomainData(b);let q=0;for(const v of b)q+=v*v;return Math.sqrt(q/2048)},solo:i=>{solo=i;sendGains()},mute:(i,v)=>{muted[i]=v;sendGains()},split:Split,state:()=>({ready,playing,pos:now(),dur,A,B,parts,gains:gains(),eng:engineGains()}),seek,start,stop,bg:()=>Object.assign(BGH.debug()||{},{gain:gain&&gain.gain.value})};
-</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:12px 0 8px;font-family:ui-monospace,Menlo,monospace">Song Dissector · Version 2026-12-03.3</p><p class="appver" style="text-align:center;font-size:10px;opacity:.5;margin:0 0 10px">Time-stretch: Signalsmith Stretch (MIT). Part splitting: Demucs v4 by Meta AI (code MIT): htdemucs_6s for 6 parts (weights CC BY-NC 4.0, per its author) and htdemucs for 4 parts, run on your device with ONNX Runtime Web (MIT, Microsoft).</p>
+import('./music.js').then(m=>{MU=m.mountMusic($('music'),{sources:()=>(curList||L0||[]).map(p=>({k:p.k,kind:p.k==='mix'?'mix':p.k,label:p.k==='mix'?'Whole song':(PN[p.k]||p.k),src:p.src})),title:()=>(S&&S.t)||(ownFile&&ownFile.name&&ownFile.name.replace(/\.[^.]+$/,''))||'Song',hasRest:()=>{const l=curList||L0;return !!(l&&l.length>1&&l[0].k==='mix'&&restName)},err:m=>{err(m)}})}).catch(e=>{$('music').hidden=true;console.warn('music panel',e)});
+window.__sp={exp:exportMp3,ctx:()=>ctx,lastX:()=>lastX,level:()=>{if(!an)return 0;const b=new Float32Array(2048);an.getFloatTimeDomainData(b);let q=0;for(const v of b)q+=v*v;return Math.sqrt(q/2048)},solo:i=>{if(i<0)sset.clear();else if(sset.has(i))sset.delete(i);else sset.add(i);sendGains()},mute:(i,v)=>{muted[i]=v;sendGains()},split:Split,state:()=>({ready,playing,pos:now(),dur,A,B,parts,gains:gains(),eng:engineGains()}),seek,start,stop,bg:()=>Object.assign(BGH.debug()||{},{gain:gain&&gain.gain.value})};
+</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:12px 0 8px;font-family:ui-monospace,Menlo,monospace">Song Dissector · Version 2026-12-20.1</p><p class="appver" style="text-align:center;font-size:10px;opacity:.5;margin:0 0 10px">Time-stretch: Signalsmith Stretch (MIT). Part splitting: Demucs v4 by Meta AI (code MIT): htdemucs_6s for 6 parts (weights CC BY-NC 4.0, per its author) and htdemucs for 4 parts, run on your device with ONNX Runtime Web (MIT, Microsoft).</p>
 <style>.chma-share{margin-left:auto;min-height:44px;padding:0 12px;white-space:nowrap}</style><script src="../shared/share.js"></script><script>/* Share this app: a small button in the brand header, next to the version (shared/share.js adds the short link + studio site). A song opened from a ?s= link adds its own link as an extra line. */(function(){function add(){try{if(window.chmaHead)chmaHead()}catch(e){}const h=document.querySelector(".chma-head");if(!h||h.querySelector(".chma-share"))return;const b=document.createElement("button");b.type="button";b.className="chma-share";b.textContent="Share this app";b.setAttribute("aria-label","Share this app");b.addEventListener("click",()=>{let t="Song Dissector: slow any song down, change the key, loop a section, and split it into parts.";try{const s=window.__songShare&&window.__songShare();if(s)t+="\n"+s.t+": "+s.u}catch(e){}chmaShare.share({app:"song-player",text:t})});h.insertBefore(b,h.querySelector(".chma-ver"))}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",add);else add()})();</script>
 <div id="chma-beta" style="position:fixed;left:calc(8px + env(safe-area-inset-left,0px));top:calc(8px + env(safe-area-inset-top,0px));z-index:2147483647;background:#c4302b;color:#fff;font:700 12px/1 -apple-system,Helvetica,Arial,sans-serif;letter-spacing:.08em;padding:6px 9px;border-radius:6px;pointer-events:none;opacity:.92">BETA</div>
 </body></html>
