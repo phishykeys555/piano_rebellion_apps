@@ -19,12 +19,12 @@ Every app shows its version at the bottom of the page: `Version YYYY-MM-DD.N` (d
 | Note Sprint | 2026-11-13.4 |
 | Key Finder | 2026-11-13.3 |
 | Rhythm Trainer | 2026-11-13.4 |
-| Modal Metronome | 2026-11-13.5 |
+| Modal Metronome | 2026-11-27.10 (beta) |
 | Hanon Speed Trainer | 2026-11-13.1 |
 | Major 7th Play-Along | 2026-11-11.8 |
 | Song Dissector | 2026-11-11.12 |
 | Strobe Tuner (Guitar Revolution) | 2026-11-13.1 |
-| Chord Cosmos | 2026-12-23.1 (beta) |
+| Chord Cosmos | 2026-12-23.1 |
 | Fab Fours (find the four groups of four; was Groupies) | 2026-11-13.7 |
 | Ear Trainer | 2026-11-13.4 |
 | Meter Master (internal-clock trainer) | 2026-11-13.4 |
