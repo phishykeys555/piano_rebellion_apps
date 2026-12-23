@@ -287,7 +287,7 @@ const cv=document.getElementById('cv'),cx=cv.getContext('2d');
 let W,H,sc=1,ky=1,sel=null,route=[],glowT=0;
 function size(){const d=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);
   let mx=0,my=0;nodes.forEach(n=>{mx=Math.max(mx,Math.abs(n.x));my=Math.max(my,Math.abs(n.y));});ky=clamp(H/W,1,1.6);sc=Math.min(W/2/(mx+40),H/2/(my*ky+40));}
-addEventListener('resize',size);
+addEventListener('resize',size);if(window.ResizeObserver)new ResizeObserver(()=>{if(cv.clientWidth!==W||cv.clientHeight!==H)size();}).observe(cv);
 const sx=n=>W/2+n.x*sc, sy=n=>H/2+n.y*sc*ky;
 function arrow(x1,y1,x2,y2,col,dash,w,r){
   const a=Math.atan2(y2-y1,x2-x1),mx=(x1+x2)/2-(y2-y1)*.12,my=(y1+y2)/2+(x2-x1)*.12;
