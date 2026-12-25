@@ -66,6 +66,18 @@
   .chip{padding:6px 10px;min-height:40px;border-width:2px;border-radius:10px;font-weight:700}
   .chip small{font-weight:600;color:var(--muted);margin-left:6px;font-size:12px}
   .chip.on{background:#1d1f24;box-shadow:0 0 0 2px var(--sel)}
+  #pent{margin-top:10px;padding:10px 12px;background:#0a0b0d;border:1px solid var(--line);border-radius:10px;font-size:14px}
+  #pent[hidden]{display:none}
+  #pent h3{margin:0 0 2px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--hi)}
+  #pent .pl{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  #pent .ps{display:block;width:100%;text-align:left;padding:8px 10px;min-height:44px;border-width:2px;border-radius:10px;line-height:1.35}
+  #pent .ps b{font-size:15px}
+  #pent .ps i{font-style:normal;font-weight:700;color:var(--hi);margin-left:6px}
+  #pent .ps small{display:block;color:var(--muted);font-size:12px;margin-top:2px;font-weight:400}
+  #pent .ps[aria-pressed=true]{background:#1d1f24;box-shadow:0 0 0 2px var(--sel)}
+  #ppads{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:10px}
+  #ppads button{min-height:52px;padding:4px 0;border-width:2px;border-radius:10px;font-weight:700;font-size:15px;touch-action:manipulation}
+  #ppads button.hit{background:#1d1f24;box-shadow:0 0 0 2px var(--sel)}
   .chip.now{background:#f1f5f9;color:#0f172a}
   .chip.now small{color:#334155}
   #dlk a{color:var(--hi);font-size:13px}
@@ -87,7 +99,7 @@
 </head>
 <body>
 <header><div class="stripe"></div><div class="in">
-  <div class="head"><a class="logo" href="https://clarendonhillsmusicacademy.com/" target="_blank" rel="noopener" aria-label="Clarendon Hills Music Academy website"><img src="../shared/chma-logo-dark.png" alt="Clarendon Hills Music Academy" width="90" height="44"></a><div class="ver">Version 2026-12-23.1</div></div>
+  <div class="head"><a class="logo" href="https://clarendonhillsmusicacademy.com/" target="_blank" rel="noopener" aria-label="Clarendon Hills Music Academy website"><img src="../shared/chma-logo-dark.png" alt="Clarendon Hills Music Academy" width="90" height="44"></a><div class="ver">Version 2026-12-25.1</div></div>
   <h1>Chord <em>Cosmos</em></h1>
   <div class="sub">Tap a chord. It plays until you tap the next one. Record what you find.</div>
 </div></header>
@@ -103,6 +115,7 @@
 <div id="sst" role="status" aria-live="polite"></div>
 </div>
 <div id="why" aria-live="polite">Tap any chord to begin. Each change you make is explained here.</div>
+<div id="pent" hidden></div>
 <div class="card">
   <div class="snd">
     <div><label for="inst">Sound</label><select id="inst">
@@ -225,7 +238,7 @@
   <p>Note names use flats on the map to keep it simple (Ab also stands for G sharp). The theory notes spell each chord tone the textbook way (D = D F# A, E7 = E G# B D). Where that would need Cb, Fb or a double flat, the simple name is shown.</p>
 </details>
 </div>
-<footer><p class="appver">Chord Cosmos · Version 2026-12-23.1</p>Grand piano: Salamander Grand Piano by Alexander Holm, CC BY 3.0. Other instruments, plus the taiko and woodblock hits: Musyng Kite soundfont samples from midi-js-soundfonts, CC BY-SA 3.0. Other drum sounds are made in the app.</footer>
+<footer><p class="appver">Chord Cosmos · Version 2026-12-25.1</p>Grand piano: Salamander Grand Piano by Alexander Holm, CC BY 3.0. Other instruments, plus the taiko and woodblock hits: Musyng Kite soundfont samples from midi-js-soundfonts, CC BY-SA 3.0. Other drum sounds are made in the app.</footer>
 </div>
 <script>
 const N=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
@@ -747,7 +760,53 @@ function why(p,id){const b=byId[id],e=p&&p!==id?explain(byId[p],b):null;
   let h=e?'<b>'+byId[p].name+' &rarr; '+b.name+'</b><span class="k">'+e[0]+'</span><br>'+e[1]
          :'<b>'+b.name+'</b><span class="k">'+KIND[b.t][0]+'</span><br>'+KIND[b.t][1];
   h+='<small>'+b.name+' = '+notes+'. Next, the map suggests: '+adj[id].map(i=>byId[i].name).join(', ')+'</small>';
-  $('why').innerHTML=h;}
+  $('why').innerHTML=h;pentShow(id);}
+// ---------- pentatonics: five-note scales that fit over the chosen chord ----------
+const PMAJ=[0,2,4,7,9],PMIN=[0,3,5,7,10];
+// each entry: [steps above the chord root where the scale starts, scale shape, scale name, plain reason]
+const PENT={
+  M:[[0,PMAJ,'major pentatonic','The home choice. Every note sits well, so nothing can sound wrong.'],
+     [7,PMAJ,'major pentatonic','Start it on the chord\u2019s 5th. It adds the major 7th and the 9th for an open, modern sound.'],
+     [2,PMAJ,'major pentatonic','Start it on the chord\u2019s 2nd. It adds the raised 4th for a bright, floating Lydian color.']],
+  m:[[0,PMIN,'minor pentatonic','The home choice. Every note sits well over a minor chord.'],
+     [7,PMIN,'minor pentatonic','Start it on the chord\u2019s 5th. It adds the 9th for a richer, more modern sound.'],
+     [2,PMIN,'minor pentatonic','Start it on the chord\u2019s 2nd. It adds the major 6th for a Dorian color.']],
+  D:[[0,PMAJ,'major pentatonic','The safe choice. It leaves out the 7th, so it sounds sweet and settled.'],
+     [0,PMIN,'minor pentatonic','The blues choice. Its minor 3rd rubs against the chord\u2019s major 3rd, and that rub is the blues sound.'],
+     [6,PMAJ,'major pentatonic','The outside choice, a tritone away. Every note pulls hard, so use it just before the chord resolves.']],
+  S:[[10,PMAJ,'major pentatonic','Start it a whole step below the root. It holds the root, 2nd, 4th, 5th and flat 7th: the classic sus sound.'],
+     [5,PMAJ,'major pentatonic','Start it on the chord\u2019s 4th. It leans on the 4th and adds the 6th for a warmer color.']],
+  d:[[0,[0,3,5,6,9],'five-note set','No ordinary pentatonic fits a diminished chord. This set is the four chord notes plus one passing note, the 4th.']],
+  A:[[0,[0,2,4,6,8],'whole-tone five','No ordinary pentatonic fits an augmented chord. These five notes are a whole step apart, the same dreamy sound as the chord.',1]]};
+PENT.Q=PENT.S;
+let pentId=null,pentI=0,pentTok=0;
+// whole-tone five: spell on five letters in a row (C D E F# G#), falling back to the plain name when that needs a double sharp or flat
+function spd(r,pc,d){r=md(r);pc=md(pc);const li=(LET.indexOf(N[r][0])+d)%7;let a=md(pc-NAT[li]);if(a>6)a-=12;const x=LET[li]+(a===1?'#':a===-1?'b':'');return a<-1||a>1||x==='Cb'||x==='Fb'||x==='E#'||x==='B#'?N[pc]:x;}
+function pentNotes(b,e){const r=md(b.r+e[0]);return e[1].map((x,i)=>e[4]?spd(r,r+x,i):sp(r,r+x));}
+function pentMidi(b,e){let lo=60+md(b.r+e[0]);if(lo>66)lo-=12;return e[1].map(x=>lo+x).concat(lo+12);}
+function pentShow(id){const el=$('pent'),b=byId[id],L=PENT[b.t];if(!L){el.hidden=true;return;}
+  if(pentId!==id){pentId=id;pentI=0;}
+  let h='<h3>Pentatonics that fit '+b.name+'</h3><div class="pl">';
+  L.forEach((e,i)=>{const nn=pentNotes(b,e);
+    h+='<button class="ps" data-i="'+i+'" aria-pressed="'+(i===pentI)+'"><b>'+nn[0]+' '+e[2]+'</b><i>'+nn.join(' ')+'</i><small>'+e[3]+'</small></button>';});
+  h+='</div><div id="ppads" role="group" aria-label="Play the chosen scale one note at a time"></div><div class="hint">Tap a scale to hear it. Then use the six pads to make up a melody while the chord plays.</div>';
+  el.innerHTML=h;el.hidden=false;pentPads();}
+function pentPads(){const b=byId[pentId],e=PENT[b.t][pentI],nn=pentNotes(b,e),mm=pentMidi(b,e);
+  $('ppads').innerHTML=mm.map((m,i)=>'<button data-m="'+m+'" aria-label="'+nn[i%5]+(i===5?' high':'')+'">'+nn[i%5]+'</button>').join('');}
+function pentNote(m,t,dur){const v=strike(m,1,t,.8,false,.012,LAY[0]);if(v)release(v,t+dur,.18);}
+function pentPlay(){const k=++pentTok,b=byId[pentId],e=PENT[b.t][pentI],mm=pentMidi(b,e);
+  ready(()=>{if(!ac){msg('Sound is not available here.');return;}
+    const t0=ac.currentTime+.05,st=.26,pads=$('ppads').children;
+    mm.forEach((m,i)=>{pentNote(m,t0+i*st,st*1.6);
+      setTimeout(()=>{if(k!==pentTok)return;for(const x of pads)x.classList.remove('hit');if(pads[i])pads[i].classList.add('hit');},(i*st+.05)*1000);});
+    setTimeout(()=>{if(k!==pentTok)return;for(const x of pads)x.classList.remove('hit');},(mm.length*st+.2)*1000);});}
+$('pent').addEventListener('click',ev=>{const s=ev.target.closest('.ps');if(!s||pentId==null)return;
+  pentI=+s.dataset.i;for(const x of $('pent').querySelectorAll('.ps'))x.setAttribute('aria-pressed',x===s);pentPads();pentPlay();});
+$('pent').addEventListener('pointerdown',ev=>{const p=ev.target.closest('#ppads button');if(!p)return;ev.preventDefault();pentTok++;
+  const m=+p.dataset.m;p.classList.add('hit');setTimeout(()=>p.classList.remove('hit'),160);
+  ready(()=>{if(!ac){msg('Sound is not available here.');return;}pentNote(m,ac.currentTime+.01,.5);});});
+$('pent').addEventListener('keydown',ev=>{const p=ev.target.closest('#ppads button');if(!p||(ev.key!=='Enter'&&ev.key!==' '))return;ev.preventDefault();
+  const m=+p.dataset.m;ready(()=>{if(ac)pentNote(m,ac.currentTime+.01,.5);});});
 // ---------- song: record, edit, play, export ----------
 const song=[];let songSel=-1,snap=null;
 const rec={on:false,cur:null,t:0,b:0,spb:1};
