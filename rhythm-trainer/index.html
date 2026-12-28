@@ -276,7 +276,9 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text!important;user-
     <div class="cxbar" id="cxBar" hidden title="How hard this rhythm is within the round"><span>COMPLEXITY</span><i><b id="cxFill"></b></i></div>
     <div class="paper" style="position:relative"><svg id="bar" role="img" aria-label="Rhythm to tap"></svg><div class="scoreflash" id="scoreFlash" aria-live="polite"></div><div class="cntflash" id="cntFlash" aria-hidden="true"></div></div>
     <div class="msg" id="msg" role="status" aria-live="polite"><div class="v">Press Start</div><div class="c">You'll hear one bar of clicks first. Start tapping on beat 1 of the next bar.</div></div>
+    <div class="row" id="calNudge" hidden style="justify-content:center;gap:8px;margin:6px 0"><button class="primary" id="calNudgeGo">Calibrate timing</button><button class="ghost" id="calNudgeNo">Not now</button></div>
     <div class="seg" id="inSeg" role="group" aria-label="How you answer"><button data-in="tap"><span aria-hidden="true">👆</span> Tap</button><button data-in="clap"><span aria-hidden="true">👏</span> Clap or snap</button><button data-in="drum" title="Drum pad: a stick on a practice pad. Graded on when each hit lands, never on how long."><svg aria-hidden="true" viewBox="0 0 20 20" width="15" height="15" style="vertical-align:-2px"><ellipse cx="9" cy="14" rx="8" ry="3.5" fill="currentColor" opacity=".55"/><path d="M5 2l7 10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg> Drum pad</button><button data-in="note"><span aria-hidden="true">🎹</span> One note</button><button data-in="midi"><span aria-hidden="true">🎛️</span> MIDI</button></div>
+    <div class="row" id="micQuick" style="justify-content:center;margin:6px 0"><button class="ghost" id="micQuickBtn"><span aria-hidden="true">🎤</span> Use my microphone</button></div>
     <div id="midiBox" hidden><div class="micp"><label for="midiSel">MIDI keyboard</label><select id="midiSel"><option value="all">All connected devices</option></select></div>
       <p class="tip" style="margin-top:6px"><span class="mled" id="midiLed" aria-hidden="true"></span><span id="midiKey">MIDI light: press a key and it flashes green when the device above is heard.</span></p>
       <p class="tip" id="midiStat" role="status" aria-live="polite" style="margin-top:6px">Plug in a MIDI keyboard and play any key with each note. Key down = the note starts, key up = you let go (long notes are graded on both).</p></div>
@@ -675,10 +677,15 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text!important;user-
   // One note mode: the shortest gap between two hits of your note, under 60% of a 16th at this tempo (16ths at 160 BPM are 94 ms apart)
   const noteRefr=()=>Math.min(0.08,0.55*u16());
   const countWords=()=>{ const M=MT(); return M.compound?"1 2 3 4 5 6":[...Array(M.beats)].map((_,i)=>i+1).join(" · ") };
+  // 2026-12-28.1 (student feedback: Hear it silent on an iPad right after a video call): resume() can hang forever when the browser's audio is still held by another app,
+  // which left Start and Hear it dead. Wait at most 1.5 s, try once more, and say what to do instead of freezing.
+  async function audioUp(a){ const tryOnce=()=>Promise.race([a.resume().then(()=>true,()=>false),new Promise(r=>setTimeout(()=>r(false),1500))]);
+    if(a.state==="running") return true; await tryOnce(); if(a.state==="running") return true; await tryOnce(); if(a.state==="running") return true;
+    msg("bad","No sound yet","Your device is holding the audio. Close any call or video app, make sure the silent switch is off and the volume is up, then tap again."); return false }
   async function play(mode,at,opt){ // mode: "test" | "hear"; at = loop: the count bar starts exactly here (its clicks were already scheduled)
     if(run||starting||calHook) return; const S0=sess; starting=true; let a;
     // waiting for the audio or the microphone can take a while: a second press, Stop, or the clock running out in that gap must not start a second bar
-    try{ a=ctx(); await a.resume(); await sndReady(); if(inMode==="midi"&&mode==="test") await midiStart(); if(micMode()&&mode==="test"&&!mic) await micStart($("micSel").value||undefined)
+    try{ a=ctx(); if(!(await audioUp(a))){ return } await sndReady(); if(inMode==="midi"&&mode==="test") await midiStart(); if(micMode()&&mode==="test"&&!mic) await micStart($("micSel").value||undefined)
       // Clap / One note: the round-screen music must be fully out of the speaker (plus 250 ms) before the count-in, so the mic never takes it for a hit;
       // then the mic's onset baselines and its learned click level start fresh
       if(mode==="test"&&micMode()){ let w; while((w=hypeWait())>0&&sess===S0&&!(S0&&S0.stopped)) await new Promise(r=>setTimeout(r,Math.min(w,250)));
@@ -686,7 +693,7 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text!important;user-
     } finally{ starting=false }
     if(run||calHook||sess!==S0||(S0&&S0.stopped)) return;
     if(document.hidden){ if(sess||arc) abortRun(); return } // a page hidden while waiting never starts a bar it can't draw (a challenge stops, as it does when hidden mid-bar)
-    taps=[]; rels=[]; padDown(); if(mic&&mic.nd) try{ mic.nd.port.postMessage({refr:Math.max(0.03,noteRefr()-0.01)}) }catch(e){} $("results").hidden=true; if(mode==="test") $("again").hidden=true; $("go").disabled=!sess; $("hear").disabled=true; // Hear it after a try keeps "Retry" (2026-11-24.1)
+    $("calNudge").hidden=true; taps=[]; rels=[]; padDown(); if(mic&&mic.nd) try{ mic.nd.port.postMessage({refr:Math.max(0.03,noteRefr()-0.01)}) }catch(e){} $("results").hidden=true; if(mode==="test") $("again").hidden=true; $("go").disabled=!sess; $("hear").disabled=true; // Hear it after a try keeps "Retry" (2026-11-24.1)
     const M=MT(), SP=spb(), U=SP/M.beatU; // this bar's tempo, fixed for the whole bar (count-in, clicks, cursor and grading)
     const CNTMODE=mode==="hear"&&!!(opt&&opt.count), pre=at!=null&&at+M.beats*SP>a.currentTime+0.05, t0=pre?at:a.currentTime+0.15-(mode==="hear"&&!CNTMODE?M.beats*SP:0), start=t0+M.beats*SP, end=start+M.units*U; // Hear it starts right away (no silent bar)
     // while you play into the mic, the clicks in your bar are softer so the mic hears you, not them
@@ -882,7 +889,7 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text!important;user-
       if(top.length){ c=top.map(x=>x.t).join("\n")+(inMode==="midi"&&latMidi==null&&errs.length>=3&&Math.abs(avg)>25&&Math.max(...errs)-Math.min(...errs)<40?` (Every note ${Math.round(Math.abs(avg))} ms ${avg>0?"late":"early"}? That's keyboard delay: tap "Calibrate" once.)`:"");
         if(ringed.size){ res.focus=ringed; drawBar(res) } }
       else if(score>=90&&!missed.length&&!extras.length) c=c.replace(/^Tight\. /,"") }
-    msg(cls,v,c);
+    msg(cls,v,c); calNudgeShow(score,errs,avg);
     lastGrade={score,coach:c,cpts:Math.max(0,cp-0.5*extras.length),holds:holds.map(h=>({s:h.s,end:h.end,len:h.len,tied:h.tied,g:h.g,err:h.err==null?null:Math.round(h.err*1000)})),v,c};
     afterGrade({score,perfect,ok:okN,notes:notes.length,errs,missed:missed.length,extras:extras.length,cpts:lastGrade.cpts,holdN:holds.length,holdOk:holds.filter(h=>h.g==="perfect"||h.g==="good").length}) }
   // "Half note on "3": let go early by 1 beat." (6/8 counts eighths, so it says eighths)
@@ -893,6 +900,10 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text!important;user-
     const by=q>=1?`${half(q)} ${word}${q>1?"s":""}`:q===0.5?(M.compound?"a 16th":"half a beat"):`${Math.round(Math.abs(h.err)*1000)} ms`;
     return h.g==="early"?`${on}: let go early by ${by}. ${h.tied?"Hold it through the tie":"Hold it"} to ${endW}.`:`${on}: held too long by ${by}. Let go ${h.beforeRest?"on the rest":"at "+endW}${h.beforeRest?` (${endW})`:""}.` }
   let lastStart=0, lastU=0.25*60/72, lastHolds=false, lastHoldX=1, lastGrade=null;
+  // 2026-12-28.1 (student feedback): a low score with every miss the same way early or late is usually the device delay, so offer Calibrate right there, once per input, never again after "Not now"
+  function calNudgeShow(score,errs,avg){ const n=$("calNudge"); if(!n) return; const have=inMode==="note"?latNote:inMode==="clap"?latClap:inMode==="midi"?latMidi:latency, k="calNudge_"+inMode;
+    const sd=errs.length>1?Math.sqrt(errs.reduce((a,b)=>a+(b-avg)*(b-avg),0)/errs.length):999;
+    n.hidden=!(score<60&&errs.length>=3&&Math.abs(avg)>=40&&sd<=Math.max(30,Math.abs(avg)*0.5)&&have==null&&!store.get(k,false)) }
   function msg(cls,v,c){ const el=$("msg"); el.className="msg"+(cls?" "+cls:""); el.querySelector(".v").textContent=v; el.querySelector(".c").textContent=c||"" }
   // ---------- modes: Single tries (default) · Challenge (same shape as Note Sprint) ----------
   // Points per rhythm: 1 for every perfect note (within 21 ms at 72 BPM, see tWin), ½ for a good one (within ~56 ms), −½ for an extra tap,
@@ -1085,7 +1096,7 @@ function lockUI(){ const on=!!(run||sess||arc); document.body.classList.toggle("
   function countLoad(){ ctx(); const v=voiceKey(), t0=performance.now(), need=[]; CWORDS.forEach(w=>{ need.push("$"+v+"/"+w,"$"+v+"/"+w+"_s") }); need.forEach(loadSnd);
     return new Promise(r=>{ const k=()=>{ if(need.every(p=>SBUF[p])||performance.now()-t0>4000) r(); else setTimeout(k,40) }; k() }) }
   [["vcSel","vc","warm_f"],["csSel","cs","auto"]].forEach(([id,k,d])=>{ const el=$(id); el.value=store.get(k,d); if(el.value!==store.get(k,d)) el.value=d; el.addEventListener("change",e=>{ store.set(k,e.target.value); if(id==="vcSel") countLoad() }) });
-  fastPress($("hearCount"),async()=>{ if(run||starting||calHook) return; if(!bar) newBar(); const a=ctx(); await a.resume(); await countLoad(); play("hear",null,{count:true}) });
+  fastPress($("hearCount"),async()=>{ if(run||starting||calHook) return; if(!bar) newBar(); const a=ctx(); if(!(await audioUp(a))) return; await countLoad(); play("hear",null,{count:true}) });
   new MutationObserver(()=>{ $("hearCount").disabled=$("hear").disabled }).observe($("hear"),{attributes:true,attributeFilter:["disabled"]});
   // phones: when a try starts, scroll so the staff, the pad and the Start bar share the screen
   function playView(){ try{ if(wideMQ&&wideMQ.matches) return; const r=($("pad").hidden?$("go"):$("pad")).getBoundingClientRect(), st=document.querySelector(".stats").getBoundingClientRect(); if(r.bottom>innerHeight-70||st.top<0) window.scrollBy({top:st.top-8,behavior:"smooth"}) }catch(e){} }
@@ -1125,6 +1136,8 @@ function lockUI(){ const on=!!(run||sess||arc); document.body.classList.toggle("
 
   // ---------- calibration: play along with 12 clicks; the first 2 are skipped, the median of the rest becomes that input's correction ----------
   let calHook=null;
+  $("calNudgeGo").addEventListener("click",()=>{ $("calNudge").hidden=true; $("cal").click() });
+  $("calNudgeNo").addEventListener("click",()=>{ $("calNudge").hidden=true; store.set("calNudge_"+inMode,true) });
   const inName=m=>m==="clap"?"Clap":m==="note"?"Note":m==="midi"?"MIDI":"Tap";
   const calLabel=()=>{ const v=inMode==="note"?latNote:inMode==="clap"?latClap:inMode==="midi"?latMidi:latency; $("calTxt").textContent=v!=null?`${inName(inMode)} offset ${v} ms`:"" }; calLabel();
   $("cal").addEventListener("click",async()=>{ if(run||calHook||starting||sess||arc) return; const a=ctx(); await a.resume(); if(run||calHook||starting||sess||arc) return; if(inMode==="midi"&&!(await midiStart())){ $("calTxt").textContent="Connect a MIDI keyboard first (see the message above)."; return } if(micMode()&&!mic&&!(await micStart($("micSel").value||undefined))){ $("calTxt").textContent="Turn on the microphone first (see the message above), or switch to \"Tap\"."; return }
@@ -1520,11 +1533,13 @@ class NoteFlux{
     const a=ctx(); await a.resume(); $("padCal").disabled=true; padC={phase:"quiet",room:0,lvs:[],pks:[],to:0}; try{ mic.det.port.postMessage({thr:DET_THR*0.3,hd:0.05}) }catch(e){} $("padCalTxt").textContent="Quiet for a moment…";
     const t0=a.currentTime+0.15; for(let i=0;i<4;i++) click(t0+i*0.25,i===0,true);
     setTimeout(()=>{ if(!padC) return; const L=padC.lvs.slice().sort((x,y)=>x-y); padC.room=L.length?L[Math.min(L.length-1,Math.floor(L.length*0.85))]:0; padC.phase="hits"; $("padCalTxt").textContent="Now hit your pad 8 times, some soft, some loud."; padC.to=setTimeout(padDone,15000) },1400) });
+  // 2026-12-28.1 (student feedback): the microphone is one tap away from any input. It switches to One note and turns the mic on.
+  $("micQuickBtn").addEventListener("click",()=>{ if(run||starting||sess||arc||calHook) return; if(!micMode()) setIn("note"); if(!mic&&!micBusy) micStart($("micSel").value||undefined) });
   function placeMic(){ const mb=$("micBox"); if(wideMQ&&wideMQ.matches){ if(mb.parentNode!==$("micSlot")) $("micSlot").appendChild(mb) } else if(mb.previousElementSibling!==$("inSeg")) $("inSeg").after(mb) }
   placeMic(); if(wideMQ){ try{ wideMQ.addEventListener("change",placeMic) }catch(e){ try{ wideMQ.addListener(placeMic) }catch(_){} } }
   function setIn(m){ hypeStop(120); const dm=m==="drum"; if(dm) m="clap"; if(dm!==drum){ drum=dm; store.set("drum",dm) } document.body.classList.toggle("drummode",drum); document.querySelectorAll(".drumonly").forEach(e=>e.hidden=!drum); if($("holdsRow")) $("holdsRow").hidden=drum; if(mic&&mic.det) detTune(mic.det); if(typeof stats==="function") try{ stats() }catch(e){} try{ if(bar&&!run) drawBar(curRes) }catch(e){}
     const was=inMode; inMode=m; if(mic&&m!=="tap"&&(was==="note")!==(m==="note")) micStart($("micSel").value||undefined); store.set("in",m); document.querySelectorAll("#inSeg button").forEach(b=>b.setAttribute("aria-pressed",String(drum?b.dataset.in==="drum":b.dataset.in===m)));
-    $("micBox").hidden=!micMode(); $("midiBox").hidden=m!=="midi"; if(micMode()&&!mic&&!micBusy) micHint(); document.querySelectorAll(".noteonly").forEach(e=>e.hidden=m!=="note"); $("pad").textContent="TAP"; $("pad").hidden=m!=="tap"; $("tapBox").hidden=m!=="tap"; tapPrep(); if(m!=="tap") releaseAll(); /* 2026-11-13.4: the pad shows in Tap only (Space still taps in MIDI) */ if(!micMode()) micStop(); if(m==="midi") midiStart(); calLabel(); if(typeof clkUI==="function") try{ clkUI() }catch(e){} }
+    $("micBox").hidden=!micMode(); $("micQuick").hidden=micMode(); $("midiBox").hidden=m!=="midi"; if(micMode()&&!mic&&!micBusy) micHint(); document.querySelectorAll(".noteonly").forEach(e=>e.hidden=m!=="note"); $("pad").textContent="TAP"; $("pad").hidden=m!=="tap"; $("tapBox").hidden=m!=="tap"; tapPrep(); if(m!=="tap") releaseAll(); /* 2026-11-13.4: the pad shows in Tap only (Space still taps in MIDI) */ if(!micMode()) micStop(); if(m==="midi") midiStart(); calLabel(); if(typeof clkUI==="function") try{ clkUI() }catch(e){} }
   // ---------- MIDI input (Chrome, Edge, Opera; not Safari) ----------
   // note-on (velocity > 0) = a press, note-off = a release, each on the audio clock of what you heard (getOutputTimestamp), so holds are exact
   let midiAcc=null, midiAsk=null; const keyIn=()=>inMode==="tap"||inMode==="midi";
@@ -1568,6 +1583,6 @@ class NoteFlux{
   if(document.fonts) document.fonts.ready.then(()=>{ if(!run) drawBar(curRes) });
 })();
 </script>
-<p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Rhythm Trainer · Version 2026-12-02.2</p>
+<p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Rhythm Trainer · Version 2026-12-28.1</p>
 </body>
 </html>
