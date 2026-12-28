@@ -2038,7 +2038,7 @@ const NKSATR=4,NKSAT=[0.6,1.25];let nkSatC=null,nkLinC=null;
 function nkSatCurve(on){if(!nkSatC){const N=4097,T=NKSAT[0],Cc=NKSAT[1];nkSatC=new Float32Array(N);nkLinC=new Float32Array(N);for(let i=0;i<N;i++){const x=i/(N-1)*2-1,u=Math.abs(x)*NKSATR,y=u<=T?u:T+(Cc-T)*Math.tanh((u-T)/(Cc-T));nkLinC[i]=x;nkSatC[i]=Math.sign(x)*y/NKSATR}}return on?nkSatC:nkLinC}
 // kit-in-a-room mix for the multi-sampled kits: kick out of the plate, the short room for the dry kits, and a gentler master compressor (glue, not squash)
 // 2026-11-27.15 jazz balance: at jazz dynamics the Jazz kit's ride sat about 10 dB lower against the bass than the Vintage kit's ride playing the same part, and with the kick now feathered the cymbal IS the drummer. Make-up for the jazz grooves on the Jazz kit only.
-const JZMK={ride:2,hat:1.6,snare:1.5};function nkJz(d){if(PKG[curName]!=='jazz'||nkId()!=='jazz')return 1;return (window.__JZ||JZMK)[d.replace(/\d$/,'')]||1}
+const JZMK={ride:2.3,hat:1.6,snare:1.5};function nkJz(d){if(PKG[curName]!=='jazz'||nkId()!=='jazz')return 1;return (window.__JZ||JZMK)[d.replace(/\d$/,'')]||1}
 function nkMix(){const id=nkId(),S=id&&NKS[id],on=!!(S&&S.ready),M=on?NKM[id]:null;
  try{if(MX&&MX.kRv)MX.kRv.gain.value=on?0:1;if(MX&&MX.rmS)MX.rmS.gain.value=on?M.room:0;if(MX&&MX.sat&&MX.satOn!==on){MX.sat.curve=nkSatCurve(on);MX.satOn=on}
   if(comp){const q=on?(window.__NKC||[-12,2,20,0.02,0.2]):[-10,3,30,0.003,0.25];comp.threshold.value=q[0];comp.ratio.value=q[1];comp.knee.value=q[2];comp.attack.value=q[3];comp.release.value=q[4]}
@@ -5502,7 +5502,7 @@ prInit();prDraw();
   if(sp.get('xp')){setSel($('xlen'),sp.get('xp'));history.replaceState(null,'',location.pathname);$('xst').textContent='Your settings from Notion are loaded. Tap Export to build and save your MP3.';setTimeout(()=>{if(window.mmShowTab)mmShowTab('Export');$('xbtn').scrollIntoView({block:'center'});$('xbtn').focus()},300)}}})();
 ['xby','xtimes','xci','bon','kon','arr','ab','cb','av','ac','prog','cprog','bpc','fe','bmode','kmode','rbars','pre','ts'].forEach(id=>{const e=$(id);if(e)e.addEventListener('change',()=>setTimeout(xInfo,0))});xInfo();
 
-</script><script>(function(){const C=['#e8412c','#f28c28','#f6c33b','#efe6d2'];document.querySelectorAll('.sec>h4').forEach((h,i)=>h.style.setProperty('--band',C[i%4]))})();</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Modal Metronome · Version 2026-12-09.2</p>
+</script><script>(function(){const C=['#e8412c','#f28c28','#f6c33b','#efe6d2'];document.querySelectorAll('.sec>h4').forEach((h,i)=>h.style.setProperty('--band',C[i%4]))})();</script><p class="appver" style="text-align:center;font-size:11px;opacity:.6;margin:18px 0 10px;font-family:ui-monospace,Menlo,monospace">Modal Metronome · Version 2026-12-28.1</p>
 <script>/* 2026-11-29.1: the sliders that follow the groove until they are touched (Loose to tight, Simple to busy). The saved value is "auto" or a number. */
 (function(){const $=id=>document.getElementById(id),sv=()=>{try{if(typeof window.save==='function')window.save()}catch(e){}};
  [['dtg','dtgr','dtga'],['kbusy','kbusyr','kbusya']].forEach(([h,r,b])=>{const H=$(h),R=$(r),B=$(b);if(!H||!R)return;
